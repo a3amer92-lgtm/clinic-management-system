@@ -1,0 +1,20 @@
+import type { LucideIcon } from "lucide-react";
+
+/** A leaf screen, or a screen that groups child screens (submenu). */
+export interface NavScreen {
+  /** URL-safe id, unique within its module. Used to build the route path. */
+  id: string;
+  /** Arabic label shown in the sidebar and breadcrumb. */
+  label: string;
+  /** Present when this screen is a submenu grouping child screens. */
+  children?: NavScreen[];
+}
+
+/** A top-level module in the sidebar (e.g. الاستقبال, المعمل, ...). */
+export interface NavModule {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  /** Empty for modules with a single page (e.g. the dashboard). */
+  screens: NavScreen[];
+}
