@@ -1,11 +1,11 @@
 import { NavLink, useLocation } from "react-router-dom";
-import { LayoutGrid, Users, CalendarClock, ListOrdered } from "lucide-react";
+import { Stethoscope, Syringe, CalendarPlus, Search } from "lucide-react";
 
 const TABS = [
-  { to: "/reception/home", label: "نظرة عامة", icon: LayoutGrid, match: "home" },
-  { to: "/reception/patients/list", label: "المرضى", icon: Users, match: "patients" },
-  { to: "/reception/appointments/schedule", label: "المواعيد", icon: CalendarClock, match: "appointments" },
-  { to: "/reception/queue", label: "قائمة الانتظار", icon: ListOrdered, match: "queue" },
+  { to: "/reception/clinic-reception", label: "استقبال العيادات", icon: Stethoscope },
+  { to: "/reception/surgery-reception", label: "استقبال العمليات", icon: Syringe },
+  { to: "/reception/book-appointment", label: "حجز موعد", icon: CalendarPlus },
+  { to: "/reception/search", label: "البحث عن مريض", icon: Search },
 ];
 
 /**
@@ -19,7 +19,7 @@ export default function ReceptionTabs() {
   return (
     <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mb-1">
       {TABS.map((tab) => {
-        const isActive = pathname.includes(`/reception/${tab.match}`);
+        const isActive = pathname.startsWith(tab.to);
         const Icon = tab.icon;
         return (
           <NavLink

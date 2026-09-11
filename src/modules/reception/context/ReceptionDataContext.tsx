@@ -1,42 +1,30 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import { APPOINTMENTS, DOCTORS, PATIENTS, TODAY, WAITING_QUEUE } from "../data/mockData";
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { DOCTORS as SEED_DOCTORS, type Doctor } from "../../../shared/data/doctors";
+import { CLINIC_RECEPTIONS, PATIENTS, SEED_APPOINTMENTS, SURGERY_RECEPTIONS } from "../data/mockData";
 import type {
-  Appointment, AppointmentInput, AppointmentStatus, Doctor, Patient, PatientInput,
-  QueueStatus, WaitingQueueItem,
+  Appointment, AppointmentInput, ClinicReceptionInput, ClinicReceptionRecord,
+  ClinicReceptionStatus, Patient, SurgeryReceptionInput, SurgeryReceptionRecord,
+  SurgeryReceptionStatus,
 } from "../types";
-
-interface ReceptionStats {
-  todaysPatients: number;
-  todaysAppointments: number;
-  waitingCount: number;
-  arrivedCount: number;
-  remainingCount: number;
-  needsActionCount: number;
-}
 
 interface ReceptionDataValue {
   patients: Patient[];
   doctors: Doctor[];
-  appointments: Appointment[];
-  waitingQueue: WaitingQueueItem[];
-  stats: ReceptionStats;
-
-  selectedPatientId: string | null;
-  setSelectedPatientId: (id: string | null) => void;
-
+  addDoctor: (name: string, specialty: string) => Doctor;
   getPatientById: (id: string) => Patient | undefined;
-  getDoctorById: (id: string) => Doctor | undefined;
   searchPatients: (query: string) => Patient[];
-  addPatient: (input: PatientInput) => Patient;
 
-  todaysAppointmentsList: Appointment[];
+  appointments: Appointment[];
   bookAppointment: (input: AppointmentInput) => Appointment;
-  updateAppointmentStatus: (id: string, status: AppointmentStatus) => void;
-  checkInAppointment: (id: string) => void;
+  cancelAppointment: (id: string) => void;
 
-  addToQueue: (patientId: string, doctorId: string, appointmentId?: string) => WaitingQueueItem;
-  updateQueueStatus: (id: string, status: QueueStatus) => void;
-  postponeQueueItem: (id: string) => void;
+  clinicReceptions: ClinicReceptionRecord[];
+  addClinicReception: (input: ClinicReceptionInput) => ClinicReceptionRecord;
+  updateClinicReceptionStatus: (id: string, status: ClinicReceptionStatus) => void;
+
+  surgeryReceptions: SurgeryReceptionRecord[];
+  addSurgeryReception: (input: SurgeryReceptionInput) => SurgeryReceptionRecord;
+  updateSurgeryReceptionStatus: (id: string, status: SurgeryReceptionStatus) => void;
 }
 
 const ReceptionDataContext = createContext<ReceptionDataValue | null>(null);
@@ -47,128 +35,91 @@ function nowIso() {
 
 export function ReceptionDataProvider({ children }: { children: ReactNode }) {
   const [patients, setPatients] = useState<Patient[]>(PATIENTS);
-  const [appointments, setAppointments] = useState<Appointment[]>(APPOINTMENTS);
-  const [waitingQueue, setWaitingQueue] = useState<WaitingQueueItem[]>(WAITING_QUEUE);
-  const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
+  const [doctors, setDoctors] = useState<Doctor[]>(SEED_DOCTORS);
+  const [appointments, setAppointments] = useState<Appointment[]>(SEED_APPOINTMENTS);
+  const [clinicReceptions, setClinicReceptions] = useState<ClinicReceptionRecord[]>(CLINIC_RECEPTIONS);
+  const [surgeryReceptions, setSurgeryReceptions] = useState<SurgeryReceptionRecord[]>(SURGERY_RECEPTIONS);
+
+  function addDoctor(name: string, specialty: string): Doctor {
+    const doctor: Doctor = { id: `d${Date.now()}`, name, specialty };
+    setDoctors((prev) => [...prev, doctor]);
+    return doctor;
+  }
 
   function getPatientById(id: string) {
     return patients.find((p) => p.id === id);
   }
 
-  function getDoctorById(id: string) {
-    return DOCTORS.find((d) => d.id === id);
-  }
-
   function searchPatients(query: string): Patient[] {
     const q = query.trim().toLowerCase();
-    if (!q) return [];
+    if (!q) return patients;
     return patients.filter((p) =>
-      p.fullName.toLowerCase().includes(q) ||
-      p.fileNumber.includes(q) ||
-      p.phone.includes(q) ||
-      p.nationalId.includes(q)
+      p.fullName.toLowerCase().includes(q) || p.fileNumber.includes(q) || p.phone.includes(q) || p.nationalId.includes(q)
     );
   }
 
-  function addPatient(input: PatientInput): Patient {
+  /** Ensures a lightweight Patient record exists for a name/phone/nationalId
+   * combo typed inline on a reception form, so future searches find them. */
+  function ensurePatient(patientId: string | undefined, fullName: string, phone: string, nationalId?: string): string | undefined {
+    if (patientId) return patientId;
+    const existing = patients.find((p) => p.phone === phone && p.fullName === fullName);
+    if (existing) return existing.id;
+    if (!fullName || !phone) return undefined;
     const maxFile = patients.reduce((max, p) => Math.max(max, Number(p.fileNumber) || 0), 10000);
     const patient: Patient = {
-      ...input,
-      id: `p${Date.now()}`,
-      fileNumber: String(maxFile + 1),
-      createdAt: nowIso(),
+      id: `p${Date.now()}`, fileNumber: String(maxFile + 1), fullName, phone,
+      nationalId: nationalId ?? "", createdAt: nowIso(),
     };
     setPatients((prev) => [patient, ...prev]);
-    return patient;
+    return patient.id;
   }
 
   function bookAppointment(input: AppointmentInput): Appointment {
-    const appointment: Appointment = {
-      ...input,
-      id: `a${Date.now()}`,
-      status: "confirmed",
-      createdAt: nowIso(),
-    };
+    const patientId = ensurePatient(input.patientId, input.patientName, input.phone);
+    const appointment: Appointment = { ...input, patientId, id: `a${Date.now()}`, createdAt: nowIso() };
     setAppointments((prev) => [...prev, appointment]);
     return appointment;
   }
 
-  function updateAppointmentStatus(id: string, status: AppointmentStatus) {
-    setAppointments((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)));
+  function cancelAppointment(id: string) {
+    setAppointments((prev) => prev.filter((a) => a.id !== id));
   }
 
-  function addToQueue(patientId: string, doctorId: string, appointmentId?: string): WaitingQueueItem {
-    let created!: WaitingQueueItem;
-    setWaitingQueue((prev) => {
-      const nextOrder = prev.reduce((max, q) => Math.max(max, q.order), 0) + 1;
-      created = {
-        id: `q${Date.now()}`,
-        order: nextOrder,
-        patientId,
-        doctorId,
-        appointmentId,
-        arrivedAt: nowIso(),
-        status: "waiting",
-      };
-      return [...prev, created];
-    });
-    return created;
-  }
-
-  function checkInAppointment(id: string) {
-    const appointment = appointments.find((a) => a.id === id);
-    if (!appointment) return;
-    setAppointments((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, status: "arrived", arrivedAt: nowIso() } : a))
-    );
-    addToQueue(appointment.patientId, appointment.doctorId, appointment.id);
-  }
-
-  function updateQueueStatus(id: string, status: QueueStatus) {
-    setWaitingQueue((prev) => prev.map((q) => (q.id === id ? { ...q, status } : q)));
-    if (status === "withDoctor") {
-      const item = waitingQueue.find((q) => q.id === id);
-      if (item?.appointmentId) updateAppointmentStatus(item.appointmentId, "withDoctor");
-    }
-  }
-
-  function postponeQueueItem(id: string) {
-    setWaitingQueue((prev) => {
-      const nextOrder = prev.reduce((max, q) => Math.max(max, q.order), 0) + 1;
-      return prev.map((q) => (q.id === id ? { ...q, status: "postponed", order: nextOrder } : q));
-    });
-  }
-
-  const todaysAppointmentsList = useMemo(
-    () => appointments.filter((a) => a.date === TODAY).sort((a, b) => a.time.localeCompare(b.time)),
-    [appointments]
-  );
-
-  const stats: ReceptionStats = useMemo(() => {
-    const todaysPatients = new Set(todaysAppointmentsList.map((a) => a.patientId)).size;
-    const arrivedCount = todaysAppointmentsList.filter((a) =>
-      a.status === "arrived" || a.status === "withDoctor" || a.status === "completed"
-    ).length;
-    const remainingCount = todaysAppointmentsList.filter((a) => a.status === "confirmed").length;
-    const waitingCount = waitingQueue.filter((q) => q.status === "waiting").length;
-    const needsActionCount = waitingQueue.filter((q) => q.status === "waiting" || q.status === "postponed").length;
-
-    return {
-      todaysPatients,
-      todaysAppointments: todaysAppointmentsList.length,
-      waitingCount,
-      arrivedCount,
-      remainingCount,
-      needsActionCount,
+  function addClinicReception(input: ClinicReceptionInput): ClinicReceptionRecord {
+    const patientId = ensurePatient(input.patientId, input.patientName, input.phone, input.nationalId);
+    const record: ClinicReceptionRecord = {
+      ...input, patientId, id: `cr${Date.now()}`, status: "new", createdAt: nowIso(),
     };
-  }, [todaysAppointmentsList, waitingQueue]);
+    setClinicReceptions((prev) => [record, ...prev]);
+    return record;
+  }
+
+  function updateClinicReceptionStatus(id: string, status: ClinicReceptionStatus) {
+    setClinicReceptions((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+  }
+
+  function addSurgeryReception(input: SurgeryReceptionInput): SurgeryReceptionRecord {
+    const patientId = ensurePatient(input.patientId, input.patientName, input.phone);
+    const record: SurgeryReceptionRecord = {
+      ...input, patientId, id: `sr${Date.now()}`, status: "scheduled", createdAt: nowIso(),
+    };
+    setSurgeryReceptions((prev) => [record, ...prev]);
+    return record;
+  }
+
+  function updateSurgeryReceptionStatus(id: string, status: SurgeryReceptionStatus) {
+    setSurgeryReceptions((prev) =>
+      prev.map((r) => (r.id === id
+        ? { ...r, status, arrivalTime: status === "arrived" && !r.arrivalTime ? nowIso() : r.arrivalTime }
+        : r))
+    );
+  }
 
   const value: ReceptionDataValue = {
-    patients, doctors: DOCTORS, appointments, waitingQueue, stats,
-    selectedPatientId, setSelectedPatientId,
-    getPatientById, getDoctorById, searchPatients, addPatient,
-    todaysAppointmentsList, bookAppointment, updateAppointmentStatus, checkInAppointment,
-    addToQueue, updateQueueStatus, postponeQueueItem,
+    patients, doctors, addDoctor, getPatientById, searchPatients,
+    appointments, bookAppointment, cancelAppointment,
+    clinicReceptions, addClinicReception, updateClinicReceptionStatus,
+    surgeryReceptions, addSurgeryReception, updateSurgeryReceptionStatus,
   };
 
   return <ReceptionDataContext.Provider value={value}>{children}</ReceptionDataContext.Provider>;

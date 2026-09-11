@@ -5,7 +5,6 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../auth/AuthContext";
 import { findModule } from "../data/navigation";
-import InstallAppButton from "./InstallAppButton";
 
 export default function Header() {
   const { user, logout } = useAuth();
@@ -56,8 +55,6 @@ export default function Header() {
       </div>
 
       <div className="flex items-center gap-2 mr-auto lg:mr-0">
-        <InstallAppButton />
-
         <button className="relative w-9 h-9 rounded-xl hover:bg-slate-50 flex items-center justify-center text-slate-500">
           <Bell className="w-[18px] h-[18px]" />
           <span className="absolute top-1.5 left-2 w-1.5 h-1.5 bg-rose-500 rounded-full" />

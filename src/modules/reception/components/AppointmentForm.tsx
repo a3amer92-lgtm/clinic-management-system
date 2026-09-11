@@ -7,19 +7,21 @@ import { VISIT_TYPE_LABELS } from "../types";
 
 interface AppointmentFormProps {
   initialPatientId?: string;
-  onBooked: (appointment: Appointment) => void;
-  onCancel?: () => void;
+  onBooked?: (appointment: Appointment) => void;
 }
 
 const inputClass =
   "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-100 focus:border-teal-300";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1.5";
 const errorClass = "text-xs text-rose-600 mt-1";
+const NEW_PATIENT = "__new__";
 
-export default function AppointmentForm({ initialPatientId, onBooked, onCancel }: AppointmentFormProps) {
+export default function AppointmentForm({ initialPatientId, onBooked }: AppointmentFormProps) {
   const { patients, doctors, bookAppointment } = useReceptionData();
 
-  const [patientId, setPatientId] = useState(initialPatientId ?? "");
+  const [patientChoice, setPatientChoice] = useState(initialPatientId ?? NEW_PATIENT);
+  const [patientName, setPatientName] = useState("");
+  const [phone, setPhone] = useState("");
   const [doctorId, setDoctorId] = useState("");
   const [date, setDate] = useState(TODAY);
   const [time, setTime] = useState("");
@@ -27,13 +29,17 @@ export default function AppointmentForm({ initialPatientId, onBooked, onCancel }
   const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [successAppointment, setSuccessAppointment] = useState<Appointment | null>(null);
+  const [success, setSuccess] = useState<Appointment | null>(null);
 
+  const isNewPatient = patientChoice === NEW_PATIENT;
   const selectedDoctor = doctors.find((d) => d.id === doctorId);
 
   function validate(): boolean {
     const e: Record<string, string> = {};
-    if (!patientId) e.patientId = "اختر المريض";
+    if (isNewPatient) {
+      if (!patientName.trim()) e.patientName = "اسم المريض مطلوب";
+      if (!phone.trim()) e.phone = "رقم الهاتف مطلوب";
+    }
     if (!doctorId) e.doctorId = "اختر الطبيب";
     if (!date) e.date = "التاريخ مطلوب";
     if (!time) e.time = "الوقت مطلوب";
@@ -43,30 +49,32 @@ export default function AppointmentForm({ initialPatientId, onBooked, onCancel }
 
   function handleSubmit() {
     if (!validate()) return;
-    const appointment = bookAppointment({ patientId, doctorId, date, time, visitType, reason, notes });
-    setSuccessAppointment(appointment);
-    onBooked(appointment);
+    const patient = !isNewPatient ? patients.find((p) => p.id === patientChoice) : undefined;
+    const appointment = bookAppointment({
+      patientId: patient?.id,
+      patientName: patient?.fullName ?? patientName,
+      phone: patient?.phone ?? phone,
+      doctorId, date, time, visitType, reason, notes,
+    });
+    setSuccess(appointment);
+    onBooked?.(appointment);
   }
 
-  if (successAppointment) {
-    const patient = patients.find((p) => p.id === successAppointment.patientId);
+  function reset() {
+    setSuccess(null);
+    setPatientChoice(NEW_PATIENT); setPatientName(""); setPhone("");
+    setDoctorId(""); setTime(""); setReason(""); setNotes(""); setVisitType("new");
+  }
+
+  if (success) {
     return (
       <div className="flex flex-col items-center text-center gap-3 py-6">
         <div className="w-14 h-14 rounded-2xl bg-teal-50 flex items-center justify-center">
           <CheckCircle2 className="w-7 h-7 text-teal-700" />
         </div>
         <h4 className="font-semibold text-slate-800">تم حجز الموعد بنجاح</h4>
-        <p className="text-sm text-slate-500">
-          {patient?.fullName} — {successAppointment.date} الساعة {successAppointment.time}
-        </p>
-        <button
-          onClick={() => {
-            setSuccessAppointment(null);
-            setPatientId(initialPatientId ?? "");
-            setDoctorId(""); setTime(""); setReason(""); setNotes(""); setVisitType("new");
-          }}
-          className="mt-2 bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors"
-        >
+        <p className="text-sm text-slate-500">{success.patientName} — {success.date} الساعة {success.time}</p>
+        <button onClick={reset} className="mt-2 bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors">
           حجز موعد آخر
         </button>
       </div>
@@ -77,23 +85,35 @@ export default function AppointmentForm({ initialPatientId, onBooked, onCancel }
     <div className="flex flex-col gap-4">
       <div>
         <label className={labelClass}>اختيار المريض *</label>
-        <select className={inputClass} value={patientId} onChange={(e) => setPatientId(e.target.value)}>
-          <option value="">— اختر المريض —</option>
+        <select className={inputClass} value={patientChoice} onChange={(e) => setPatientChoice(e.target.value)}>
+          <option value={NEW_PATIENT}>مريض جديد (بدون ملف)</option>
           {patients.map((p) => (
             <option key={p.id} value={p.id}>{p.fullName} — ملف {p.fileNumber}</option>
           ))}
         </select>
-        {errors.patientId && <p className={errorClass}>{errors.patientId}</p>}
       </div>
+
+      {isNewPatient && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className={labelClass}>اسم المريض *</label>
+            <input className={inputClass} value={patientName} onChange={(e) => setPatientName(e.target.value)} />
+            {errors.patientName && <p className={errorClass}>{errors.patientName}</p>}
+          </div>
+          <div>
+            <label className={labelClass}>رقم الهاتف *</label>
+            <input className={inputClass} dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01xxxxxxxxx" />
+            {errors.phone && <p className={errorClass}>{errors.phone}</p>}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className={labelClass}>الطبيب *</label>
           <select className={inputClass} value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
             <option value="">— اختر الطبيب —</option>
-            {doctors.map((d) => (
-              <option key={d.id} value={d.id}>{d.name}</option>
-            ))}
+            {doctors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select>
           {errors.doctorId && <p className={errorClass}>{errors.doctorId}</p>}
         </div>
@@ -119,9 +139,7 @@ export default function AppointmentForm({ initialPatientId, onBooked, onCancel }
       <div>
         <label className={labelClass}>نوع الزيارة</label>
         <select className={inputClass} value={visitType} onChange={(e) => setVisitType(e.target.value as VisitType)}>
-          {Object.entries(VISIT_TYPE_LABELS).map(([key, label]) => (
-            <option key={key} value={key}>{label}</option>
-          ))}
+          {Object.entries(VISIT_TYPE_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
       </div>
 
@@ -135,16 +153,9 @@ export default function AppointmentForm({ initialPatientId, onBooked, onCancel }
         <textarea className={inputClass} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="اختياري" />
       </div>
 
-      <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
-        <button onClick={handleSubmit} className="bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors">
-          تأكيد الحجز
-        </button>
-        {onCancel && (
-          <button onClick={onCancel} className="text-slate-500 hover:text-slate-700 text-sm font-medium px-4 py-2.5 rounded-xl transition-colors mr-auto">
-            إلغاء
-          </button>
-        )}
-      </div>
+      <button onClick={handleSubmit} className="bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors mt-1">
+        تأكيد الحجز
+      </button>
     </div>
   );
 }

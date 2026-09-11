@@ -5,10 +5,14 @@ import {
 import type { NavModule } from "../types/navigation";
 
 /**
- * Single source of truth for the sidebar navigation AND the generated routes.
- * Add a screen here and it automatically appears in the sidebar and gets a
- * working route rendering the shared UnderDevelopment placeholder, until the
- * module owner replaces it with a real page.
+ * Single source of truth for the TopNav navigation AND the generated routes.
+ * Add a screen here and it automatically appears in the module's dropdown and
+ * gets a working route rendering the shared UnderDevelopment placeholder,
+ * until the module owner replaces it with a real page.
+ *
+ * By design, no module has its own "home"/dashboard screen — the single
+ * "لوحة التحكم الرئيسية" (dashboard module, no screens) is the only
+ * dashboard in the system. Every module screen here is an operational page.
  */
 export const MODULES: NavModule[] = [
   { id: "dashboard", label: "لوحة التحكم", icon: LayoutDashboard, screens: [] },
@@ -17,7 +21,7 @@ export const MODULES: NavModule[] = [
     screens: [
       { id: "general", label: "الإعدادات العامة" },
       {
-        id: "users", label: "المستخدمون", children: [
+        id: "users", label: "إدارة المستخدمين", children: [
           { id: "list", label: "قائمة المستخدمين" },
           { id: "add", label: "إضافة مستخدم" },
           { id: "edit", label: "تعديل مستخدم" },
@@ -25,11 +29,20 @@ export const MODULES: NavModule[] = [
         ]
       },
       {
-        id: "roles", label: "الأدوار والصلاحيات", children: [
+        id: "roles", label: "الصلاحيات", children: [
           { id: "roles", label: "الأدوار" },
           { id: "permissions", label: "الصلاحيات" },
         ]
       },
+      { id: "doctors", label: "الأطباء والتخصصات" },
+      {
+        id: "appointments", label: "إدارة المواعيد", children: [
+          { id: "list", label: "قائمة المواعيد" },
+          { id: "settings", label: "إعدادات الحجز" },
+        ]
+      },
+      { id: "visit-types", label: "أنواع الزيارات" },
+      { id: "working-hours", label: "أوقات العمل" },
       {
         id: "system", label: "إعدادات النظام", children: [
           { id: "general", label: "الإعدادات العامة" },
@@ -38,7 +51,6 @@ export const MODULES: NavModule[] = [
           { id: "notifications", label: "الإشعارات" },
         ]
       },
-      { id: "appointments", label: "إعدادات المواعيد" },
       { id: "invoices", label: "إعدادات الفواتير" },
       { id: "printing", label: "إعدادات الطباعة" },
     ]
@@ -46,33 +58,15 @@ export const MODULES: NavModule[] = [
   {
     id: "reception", label: "الاستقبال", icon: ClipboardList,
     screens: [
-      { id: "home", label: "لوحة تحكم الاستقبال" },
-      {
-        id: "patients", label: "المرضى", children: [
-          { id: "list", label: "قائمة المرضى" },
-          { id: "add", label: "إضافة مريض" },
-          { id: "file", label: "ملف المريض" },
-        ]
-      },
-      { id: "visit", label: "تسجيل زيارة" },
-      {
-        id: "appointments", label: "المواعيد", children: [
-          { id: "book", label: "حجز موعد" },
-          { id: "schedule", label: "جدول المواعيد" },
-        ]
-      },
-      { id: "checkin", label: "تسجيل الوصول" },
-      { id: "queue", label: "قائمة الانتظار" },
-      { id: "referrals", label: "الإحالات" },
-      { id: "insurance", label: "التأمين" },
-      { id: "invoices", label: "الفواتير" },
-      { id: "payments", label: "المدفوعات" },
+      { id: "clinic-reception", label: "استقبال العيادات" },
+      { id: "surgery-reception", label: "استقبال العمليات" },
+      { id: "book-appointment", label: "حجز موعد" },
+      { id: "search", label: "البحث عن مريض" },
     ]
   },
   {
     id: "laboratory", label: "المعمل", icon: FlaskConical,
     screens: [
-      { id: "home", label: "لوحة تحكم المعمل" },
       {
         id: "requests", label: "طلبات التحاليل", children: [
           { id: "new", label: "طلب تحليل جديد" },
@@ -98,7 +92,6 @@ export const MODULES: NavModule[] = [
   {
     id: "operations", label: "العمليات", icon: Syringe,
     screens: [
-      { id: "home", label: "لوحة تحكم العمليات" },
       { id: "list", label: "قائمة العمليات" },
       { id: "book", label: "حجز عملية" },
       { id: "schedule", label: "جدول العمليات" },
@@ -115,7 +108,6 @@ export const MODULES: NavModule[] = [
   {
     id: "inventory", label: "المخازن", icon: Package,
     screens: [
-      { id: "home", label: "لوحة تحكم المخازن" },
       {
         id: "items", label: "الأصناف", children: [
           { id: "categories", label: "تصنيفات الأصناف" },
@@ -141,7 +133,6 @@ export const MODULES: NavModule[] = [
   {
     id: "crm", label: "CRM", icon: Users2,
     screens: [
-      { id: "home", label: "لوحة تحكم CRM" },
       { id: "customers", label: "العملاء / المرضى" },
       { id: "leads", label: "العملاء المحتملون" },
       { id: "followups", label: "المتابعات" },
@@ -157,7 +148,6 @@ export const MODULES: NavModule[] = [
   {
     id: "hr", label: "الموارد البشرية", icon: UserCog,
     screens: [
-      { id: "home", label: "لوحة تحكم الموارد البشرية" },
       {
         id: "employees", label: "الموظفون", children: [
           { id: "add", label: "إضافة موظف" },
@@ -187,7 +177,6 @@ export const MODULES: NavModule[] = [
   {
     id: "cashier", label: "النقدية", icon: Wallet,
     screens: [
-      { id: "home", label: "لوحة تحكم النقدية" },
       {
         id: "vaults", label: "الخزائن", children: [
           { id: "open", label: "فتح الخزينة" },
@@ -207,7 +196,6 @@ export const MODULES: NavModule[] = [
   {
     id: "reports", label: "التقارير", icon: BarChart3,
     screens: [
-      { id: "home", label: "لوحة تحكم التقارير" },
       { id: "patients", label: "تقارير المرضى" },
       {
         id: "reception", label: "تقارير الاستقبال", children: [

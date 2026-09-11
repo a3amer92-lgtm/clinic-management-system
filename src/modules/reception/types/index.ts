@@ -1,100 +1,111 @@
 // Domain types for the Reception module. Mock-data / local-state phase —
 // no backend contracts yet, but these mirror the shape a future API would use.
+import type { VisitType } from "../../../shared/data/visitTypes";
+
+export type { VisitType };
+export { VISIT_TYPE_LABELS } from "../../../shared/data/visitTypes";
 
 export type Gender = "male" | "female";
-export type MaritalStatus = "single" | "married" | "divorced" | "widowed";
 
+/** Minimal patient identity, captured inline while receiving a patient —
+ * Reception no longer owns a full Patient Profile module. */
 export interface Patient {
   id: string;
   fileNumber: string;
   fullName: string;
   phone: string;
-  phoneAlt?: string;
   nationalId: string;
-  birthDate: string; // ISO date (yyyy-mm-dd)
-  gender: Gender;
-  maritalStatus?: MaritalStatus;
-  email?: string;
-  address?: string;
-  insuranceProvider?: string;
-  notes?: string;
-  lastVisit?: string; // ISO date
-  lastDoctorId?: string;
+  gender?: Gender;
   createdAt: string; // ISO datetime
 }
 
-/** Fields collected by the "register new patient" form. */
-export type PatientInput = Omit<Patient, "id" | "fileNumber" | "createdAt" | "lastVisit" | "lastDoctorId">;
+export type PatientInput = Omit<Patient, "id" | "fileNumber" | "createdAt">;
 
-export interface Doctor {
-  id: string;
-  name: string;
-  specialty: string;
-}
-
-export type VisitType = "new" | "followup" | "consultation" | "emergency";
-
-export const VISIT_TYPE_LABELS: Record<VisitType, string> = {
-  new: "كشف جديد",
-  followup: "متابعة",
-  consultation: "استشارة",
-  emergency: "طوارئ",
-};
-
-export type AppointmentStatus =
-  | "confirmed" | "arrived" | "waiting" | "withDoctor" | "completed" | "cancelled" | "noShow";
-
-export const APPOINTMENT_STATUS_LABELS: Record<AppointmentStatus, string> = {
-  confirmed: "مؤكد",
-  arrived: "حضر",
-  waiting: "في الانتظار",
-  withDoctor: "مع الطبيب",
-  completed: "مكتمل",
-  cancelled: "ملغي",
-  noShow: "لم يحضر",
-};
-
-export interface Appointment {
-  id: string;
-  patientId: string;
+/** A future visit booked from Reception. Management/configuration of the
+ * appointment system itself (hours, durations, doctor schedules, visit
+ * types, statuses) lives in Settings — Reception only creates bookings. */
+export interface AppointmentInput {
+  patientId?: string;
+  patientName: string;
+  phone: string;
   doctorId: string;
   date: string; // ISO date
   time: string; // "HH:mm"
   visitType: VisitType;
   reason?: string;
   notes?: string;
-  status: AppointmentStatus;
-  arrivedAt?: string; // ISO datetime
-  createdAt: string; // ISO datetime
 }
 
-/** Fields collected by the "book appointment" form. */
-export interface AppointmentInput {
-  patientId: string;
-  doctorId: string;
-  date: string;
-  time: string;
-  visitType: VisitType;
-  reason?: string;
-  notes?: string;
+export interface Appointment extends AppointmentInput {
+  id: string;
+  createdAt: string;
 }
 
-export type QueueStatus = "waiting" | "called" | "withDoctor" | "postponed" | "cancelled";
+/** "استقبال العيادات" — operational clinic-reception record (not a patient
+ * profile): tracks a patient's reception status for today's clinic visit. */
+export type ClinicReceptionStatus = "new" | "received" | "waiting" | "withDoctor" | "completed" | "cancelled";
 
-export const QUEUE_STATUS_LABELS: Record<QueueStatus, string> = {
+export const CLINIC_RECEPTION_STATUS_LABELS: Record<ClinicReceptionStatus, string> = {
+  new: "جديد",
+  received: "تم الاستقبال",
   waiting: "في الانتظار",
-  called: "تم الاستدعاء",
   withDoctor: "مع الطبيب",
-  postponed: "مؤجل",
+  completed: "مكتمل",
   cancelled: "ملغي",
 };
 
-export interface WaitingQueueItem {
-  id: string;
-  order: number;
-  patientId: string;
+export interface ClinicReceptionInput {
+  patientId?: string;
+  patientName: string;
+  fileNumber?: string;
+  phone: string;
+  nationalId: string;
   doctorId: string;
-  appointmentId?: string;
-  arrivedAt: string; // ISO datetime
-  status: QueueStatus;
+  visitType: VisitType;
+  receptionDate: string; // ISO date
+  receptionTime: string; // "HH:mm"
+  notes?: string;
+}
+
+export interface ClinicReceptionRecord extends ClinicReceptionInput {
+  id: string;
+  status: ClinicReceptionStatus;
+  createdAt: string;
+}
+
+/** "استقبال العمليات" — operational surgery-reception record: tracks a
+ * patient's reception/readiness status for a scheduled operation. */
+export type SurgeryReceptionStatus =
+  | "scheduled" | "arrived" | "preparing" | "readyForSurgery"
+  | "inOperatingRoom" | "completed" | "dischargedFromOperations" | "cancelled";
+
+export const SURGERY_RECEPTION_STATUS_LABELS: Record<SurgeryReceptionStatus, string> = {
+  scheduled: "مجدولة",
+  arrived: "وصل المريض",
+  preparing: "قيد التجهيز",
+  readyForSurgery: "جاهز للعملية",
+  inOperatingRoom: "داخل غرفة العمليات",
+  completed: "انتهت العملية",
+  dischargedFromOperations: "خرج من العمليات",
+  cancelled: "ملغي",
+};
+
+export interface SurgeryReceptionInput {
+  patientId?: string;
+  patientName: string;
+  fileNumber?: string;
+  phone: string;
+  surgeryType: string;
+  surgeonId: string;
+  department: string;
+  surgeryDate: string; // ISO date
+  surgeryTime: string; // "HH:mm"
+  notes?: string;
+}
+
+export interface SurgeryReceptionRecord extends SurgeryReceptionInput {
+  id: string;
+  status: SurgeryReceptionStatus;
+  arrivalTime?: string; // ISO datetime
+  createdAt: string;
 }

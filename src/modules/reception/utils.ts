@@ -1,13 +1,3 @@
-export function calcAge(birthDate: string): number {
-  const b = new Date(birthDate);
-  if (Number.isNaN(b.getTime())) return 0;
-  const today = new Date();
-  let age = today.getFullYear() - b.getFullYear();
-  const m = today.getMonth() - b.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < b.getDate())) age--;
-  return age;
-}
-
 export function formatDate(iso?: string): string {
   if (!iso) return "—";
   const d = new Date(iso);
@@ -15,7 +5,8 @@ export function formatDate(iso?: string): string {
   return d.toLocaleDateString("ar-EG", { year: "numeric", month: "short", day: "numeric" });
 }
 
-export function genderLabel(gender: "male" | "female"): string {
+export function genderLabel(gender?: "male" | "female"): string {
+  if (!gender) return "—";
   return gender === "male" ? "ذكر" : "أنثى";
 }
 
