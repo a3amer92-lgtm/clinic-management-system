@@ -23,3 +23,5 @@ dist-ssr
 *.sln
 *.sw?
 .tmp.driveupload/
+# النسخ الاحتياطية الحقيقية لا تُرفع أبداً
+clinic-backup-*.json

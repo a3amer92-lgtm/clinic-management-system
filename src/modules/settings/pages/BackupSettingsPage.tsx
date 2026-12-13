@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Download, Upload, CheckCircle2, AlertTriangle } from "lucide-react";
+import DemoBackupSection from "../components/DemoBackupSection";
 
 /** مفاتيح بيانات النظام المخزَّنة في المتصفح (تبدأ بـ clinic.). لا تشمل جلسة الدخول ولا إعدادات المظهر. */
 const DATA_PREFIX = "clinic.";
@@ -133,6 +134,8 @@ export default function BackupSettingsPage() {
           </p>
         )}
       </div>
+
+      <DemoBackupSection />
     </div>
   );
 }

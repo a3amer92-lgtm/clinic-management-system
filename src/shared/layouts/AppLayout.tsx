@@ -3,6 +3,7 @@ import { TodayBookingsProvider } from "../context/TodayBookingsContext";
 import { ToolbarProvider } from "../context/ToolbarContext";
 import { ServicesCatalogProvider } from "../context/ServicesCatalogContext";
 import { ContractsProvider } from "../context/ContractsContext";
+import DemoFirstRunPrompt from "../../modules/settings/components/DemoFirstRunPrompt";
 import TopNav from "../components/TopNav";
 import Header from "../components/Header";
 import { WindowManagerProvider } from "../windows/WindowManagerContext";
@@ -24,6 +25,7 @@ export default function AppLayout() {
         <Header />
         <TopNav />
         <RecentScreensTracker />
+        <DemoFirstRunPrompt />
 
         <main className="flex-1 overflow-y-auto px-4 lg:px-6 pb-4 lg:pb-6 pt-2 lg:pt-3 bg-slate-50 dark:bg-slate-950 transition-colors">
           <WindowHost />
