@@ -4,13 +4,15 @@ import { useWindowManager } from "../windows/WindowManagerContext";
 interface WindowsMenuListProps {
   /** يُستدعى بعد أي إجراء يستدعي إغلاق القائمة (انتقال/إغلاق الكل). */
   onDone?: () => void;
+  /** يغلّف التنقل (تستخدمه قائمة الموبايل لتغلق نفسها أولاً). */
+  run?: (action: () => void) => void;
 }
 
 /**
  * محتوى قائمة «النوافذ»: الشاشات المفتوحة فعليًا (من WindowManager وليس قائمة ثابتة)،
  * والنافذة النشطة مميّزة، وتتحدث تلقائيًا مع الفتح والإغلاق.
  */
-export default function WindowsMenuList({ onDone }: WindowsMenuListProps) {
+export default function WindowsMenuList({ onDone, run = (action) => action() }: WindowsMenuListProps) {
   const { windows, activeKey, dirtyKeys, focusWindow, closeWindow, closeAll } = useWindowManager();
 
   return (
@@ -31,7 +33,7 @@ export default function WindowsMenuList({ onDone }: WindowsMenuListProps) {
             <button
               role="menuitemradio"
               aria-checked={isActive}
-              onClick={() => { focusWindow(w.key); onDone?.(); }}
+              onClick={() => run(() => { focusWindow(w.key); onDone?.(); })}
               className="flex-1 min-w-0 flex items-center gap-2 text-right px-3 py-2"
             >
               <span
@@ -56,7 +58,7 @@ export default function WindowsMenuList({ onDone }: WindowsMenuListProps) {
             <button
               aria-label={`إغلاق ${w.title}`}
               title="إغلاق"
-              onClick={() => closeWindow(w.key)}
+              onClick={() => run(() => closeWindow(w.key))}
               className={`w-7 h-7 mx-1 shrink-0 rounded-md flex items-center justify-center transition-colors
                 ${isActive ? "text-primary-600 hover:bg-primary-100 dark:text-primary-300 dark:hover:bg-primary-900" : "text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-600 hover:text-slate-600 dark:hover:text-slate-200"}`}
             >
@@ -70,7 +72,7 @@ export default function WindowsMenuList({ onDone }: WindowsMenuListProps) {
       <button
         role="menuitem"
         disabled={windows.length === 0}
-        onClick={() => { closeAll(); onDone?.(); }}
+        onClick={() => run(() => { closeAll(); onDone?.(); })}
         className="w-full text-right px-3 py-2 text-sm rounded-lg transition-colors text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-40 disabled:pointer-events-none"
       >
         إغلاق جميع النوافذ

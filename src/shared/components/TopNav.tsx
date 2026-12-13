@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { AppWindow, CalendarDays, ChevronDown, Plus, Search, Copy, ClipboardPaste, Printer, Save, Trash2, X } from "lucide-react";
 import { MODULES } from "../data/navigation";
-import type { NavModule, NavScreen } from "../types/navigation";
+import type { NavModule } from "../types/navigation";
 import Toolbar, { type ToolbarAction } from "../ui/Toolbar";
 import { useTodayBookingsControl } from "../context/TodayBookingsContext";
 import { useToolbar } from "../context/ToolbarContext";
@@ -168,21 +168,6 @@ export default function TopNav() {
 
   const openModuleData = MODULES.find((m) => m.id === openModuleId);
 
-  // --- Mobile-only vertical modules list ---------------------------------
-  const [mobileOpenId, setMobileOpenId] = useState<string | null>(null);
-
-  useEffect(() => {
-    setMobileOpenId(null);
-  }, [location.pathname]);
-
-  function toggleMobileModule(mod: NavModule) {
-    if (!mod.screens.length) {
-      go(`/${mod.id}`);
-      return;
-    }
-    setMobileOpenId((prev) => (prev === mod.id ? null : mod.id));
-  }
-
   return (
     <>
       {/* Desktop / tablet: شريط مضغوط (48px) = مجموعة التنقل + مجموعة أدوات النظام */}
@@ -270,9 +255,9 @@ export default function TopNav() {
         </div>
       )}
 
-      {/* Mobile: modules stacked vertically, one per row */}
-      <nav className="lg:hidden flex flex-col gap-2 p-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-colors">
-        {bookings && (
+      {/* الموبايل: الموديولات في القائمة الجانبية (MobileNavDrawer)؛ يبقى هنا زر «حجوزات اليوم» فقط. */}
+      {bookings && (
+        <div className="lg:hidden p-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
           <button
             onClick={bookings.toggle}
             aria-pressed={bookings.visible}
@@ -290,123 +275,8 @@ export default function TopNav() {
               </span>
             )}
           </button>
-        )}
-        {MODULES.map((mod) => {
-          const Icon = mod.icon;
-          const isActive = activeModuleId === mod.id;
-          const isExpanded = mobileOpenId === mod.id;
-          const hasScreens = mod.screens.length > 0;
-
-          return (
-            <div key={mod.id} className="w-full">
-              <button
-                onClick={() => toggleMobileModule(mod)}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-sm transition-colors
-                  ${isActive || isExpanded
-                    ? "bg-primary-50 dark:bg-primary-950/40 border-primary-100 dark:border-primary-800 text-primary-700 dark:text-primary-300 font-semibold"
-                    : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-slate-700"}`}
-              >
-                <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                <span className="flex-1 text-right">{mod.label}</span>
-                {hasScreens && (
-                  <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
-                )}
-              </button>
-
-              {hasScreens && isExpanded && (
-                <div className="mt-1.5 mr-1 pr-3 border-r-2 border-primary-100 dark:border-primary-800 flex flex-col gap-0.5">
-                  <DropdownItems
-                    moduleId={mod.id}
-                    screens={mod.screens}
-                    currentPath={location.pathname}
-                    onNavigate={go}
-                  />
-                </div>
-              )}
-            </div>
-          );
-        })}
-
-        <div className="w-full">
-          <button
-            onClick={() => setMobileOpenId((prev) => (prev === WINDOWS_MENU_ID ? null : WINDOWS_MENU_ID))}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl border text-sm transition-colors
-              ${mobileOpenId === WINDOWS_MENU_ID
-                ? "bg-primary-50 dark:bg-primary-950/40 border-primary-100 dark:border-primary-800 text-primary-700 dark:text-primary-300 font-semibold"
-                : "bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-slate-700"}`}
-          >
-            <AppWindow className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-            <span className="flex-1 text-right">النوافذ</span>
-            {windows.length > 0 && (
-              <span className="min-w-5 h-5 px-1.5 rounded-full bg-primary-700 text-white text-[11px] leading-5 font-semibold text-center">
-                {windows.length}
-              </span>
-            )}
-            <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${mobileOpenId === WINDOWS_MENU_ID ? "rotate-180" : ""}`} />
-          </button>
-          {mobileOpenId === WINDOWS_MENU_ID && (
-            <div className="mt-1.5 mr-1 pr-3 border-r-2 border-primary-100 dark:border-primary-800">
-              <WindowsMenuList onDone={() => setMobileOpenId(null)} />
-            </div>
-          )}
         </div>
-      </nav>
-    </>
-  );
-}
-
-interface DropdownItemsProps {
-  moduleId: string;
-  screens: NavScreen[];
-  currentPath: string;
-  onNavigate: (path: string) => void;
-  parentPath?: string;
-  depth?: number;
-}
-
-/** Renders a module's screens (and nested children) as a flat vertical list. */
-function DropdownItems({ moduleId, screens, currentPath, onNavigate, parentPath, depth = 0 }: DropdownItemsProps) {
-  return (
-    <>
-      {screens.map((screen) => {
-        const path = parentPath ? `${parentPath}/${screen.id}` : `/${moduleId}/${screen.path ?? screen.id}`;
-        const hasChildren = !!screen.children?.length;
-        const isActive = currentPath === path;
-
-        if (hasChildren) {
-          return (
-            <div key={screen.id} className={depth > 0 ? "mt-0.5" : ""}>
-              <p className="px-3 pt-2 pb-1 text-xs font-semibold text-slate-500 dark:text-slate-400 text-right">
-                {screen.label}
-              </p>
-              <div className="flex flex-col gap-0.5">
-                <DropdownItems
-                  moduleId={moduleId}
-                  screens={screen.children!}
-                  currentPath={currentPath}
-                  onNavigate={onNavigate}
-                  parentPath={path}
-                  depth={depth + 1}
-                />
-              </div>
-            </div>
-          );
-        }
-
-        return (
-          <button
-            key={screen.id}
-            onClick={() => onNavigate(path)}
-            className={`w-full text-right px-3 py-2 text-sm rounded-lg transition-colors
-              ${depth > 0 ? "pr-5" : ""}
-              ${isActive
-                ? "bg-primary-50 text-primary-700 font-semibold dark:bg-primary-950/50 dark:text-primary-300"
-                : "text-slate-700 dark:text-slate-200 hover:bg-primary-50 hover:text-primary-700 dark:hover:bg-slate-700 dark:hover:text-primary-300"}`}
-          >
-            {screen.label}
-          </button>
-        );
-      })}
+      )}
     </>
   );
 }

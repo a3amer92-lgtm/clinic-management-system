@@ -6,8 +6,7 @@ import { useWindowManager } from "../../shared/windows/WindowManagerContext";
 import { resolveScreen } from "../../shared/windows/resolveScreen";
 import { listLeaves } from "../hr/services/leavesStore";
 import { readRecent } from "./recentScreens";
-import building from "./assets/building.png";
-import team from "./assets/team.png";
+import banner from "./assets/banner.webp";
 import reception from "./assets/reception.png";
 import hr from "./assets/hr.png";
 import laboratory from "./assets/laboratory.png";
@@ -61,20 +60,13 @@ export default function WelcomePage() {
 
   return (
     <div className="-mx-4 lg:-mx-6 -mt-2 lg:-mt-3 -mb-4 lg:-mb-6 min-h-[calc(100vh-100px)] px-4 lg:px-10 pb-4 bg-[#edf4fe] text-slate-800 dark:bg-slate-950 dark:text-slate-100">
+      {/* صورة الترحيب بعرض الشاشة كاملاً، بنسبتها الأصلية دون قص */}
+      <header className="-mx-4 lg:-mx-10 mb-4">
+        <h1 className="sr-only">مرحباً بك في نظام العيادات</h1>
+        <img src={banner} width={2048} height={768} alt="أهلاً وسهلاً، مرحباً بك في نظام العيادات" className="block w-full h-auto dark:brightness-[.8]" />
+      </header>
+
       <div className="max-w-[1600px] mx-auto flex flex-col gap-4">
-        {/* في RTL: العنوان يمينًا والمبنى يسارًا كما في التصميم */}
-        <header className="flex items-center justify-between gap-4">
-          <div className="flex-1 flex items-center justify-center gap-4 pt-4">
-            <img src={team} alt="" className="hidden sm:block w-20 xl:w-28" />
-            <div className="text-center">
-              {user?.name && <p className="text-sm text-slate-500 dark:text-slate-400">أهلًا، {user.name}</p>}
-              <h1 className="text-2xl xl:text-4xl font-extrabold leading-normal xl:whitespace-nowrap text-[#14307a] dark:text-primary-200">مرحباً بك في نظام العيادات</h1>
-              <p className="text-base xl:text-2xl text-slate-500 dark:text-slate-400">نتمنى لك يوماً مثمراً وعملاً ناجحاً</p>
-              <span className="block mx-auto mt-3 w-48 h-1 rounded-full bg-gradient-to-l from-transparent via-primary-300 to-transparent" />
-            </div>
-          </div>
-          <img src={building} alt="مبنى العيادة" className="hidden md:block w-[54%] h-auto max-h-[44vh] object-contain object-left [mask-image:linear-gradient(to_right,transparent,black_18%,black_82%,transparent),linear-gradient(to_bottom,transparent,black_22%,black_78%,transparent)] [mask-composite:intersect] dark:brightness-[.7] dark:saturate-[.85]" />
-        </header>
 
         <div className="flex">
           <h2 className="flex items-center gap-2 px-5 py-2 rounded-xl bg-primary-100 dark:bg-primary-950 font-bold text-lg text-[#14307a] dark:text-primary-200">

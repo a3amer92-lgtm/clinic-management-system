@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../auth/AuthContext";
 import { ThemeToggle } from "../ui";
+import MobileNavDrawer from "./MobileNavDrawer";
 import { useWindowManager } from "../windows/WindowManagerContext";
 
 export default function Header() {
@@ -34,7 +35,7 @@ export default function Header() {
   });
 
   return (
-    <header className="relative h-14 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center px-4 lg:px-6 shrink-0 transition-colors">
+    <header className="relative max-lg:sticky max-lg:top-0 max-lg:z-30 h-14 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center px-4 lg:px-6 shrink-0 transition-colors">
 
       {/* حقل المستخدم على أقصى الشمال */}
       <div className="absolute left-4 lg:left-6">
@@ -98,6 +99,7 @@ export default function Header() {
 
       {/* المجموعة على أقصى اليمين */}
       <div className="absolute right-4 lg:right-6 flex items-center gap-3 pointer-events-none">
+        <MobileNavDrawer />
         <div className="w-8 h-8 rounded-xl bg-primary-700 flex items-center justify-center shrink-0">
           <Stethoscope className="w-4 h-4 text-white" strokeWidth={1.75} />
         </div>
