@@ -8,7 +8,7 @@ interface AddToQueueModalProps {
 }
 
 const inputClass =
-  "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-100 focus:border-teal-300";
+  "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1.5";
 
 export default function AddToQueueModal({ onClose, onAdded }: AddToQueueModalProps) {
@@ -49,7 +49,7 @@ export default function AddToQueueModal({ onClose, onAdded }: AddToQueueModalPro
         </div>
         {error && <p className="text-xs text-rose-600">{error}</p>}
         <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
-          <button onClick={handleAdd} className="bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors">
+          <button onClick={handleAdd} className="bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors">
             إضافة للقائمة
           </button>
           <button onClick={onClose} className="text-slate-500 hover:text-slate-700 text-sm font-medium px-4 py-2.5 rounded-xl transition-colors mr-auto">

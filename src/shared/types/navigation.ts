@@ -6,6 +6,12 @@ export interface NavScreen {
   id: string;
   /** Arabic label shown in the sidebar and breadcrumb. */
   label: string;
+  /**
+   * Optional route path relative to the module (e.g. "attendance/details").
+   * Lets a top-level item keep an existing nested URL while appearing directly
+   * in the module menu. Defaults to `id` when omitted.
+   */
+  path?: string;
   /** Present when this screen is a submenu grouping child screens. */
   children?: NavScreen[];
 }

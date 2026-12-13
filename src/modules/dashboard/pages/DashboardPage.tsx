@@ -12,6 +12,7 @@ import { useReceptionData } from "../../reception/context/ReceptionDataContext";
 import { findModule } from "../../../shared/data/navigation";
 import ModuleSection from "../components/ModuleSection";
 import MiniStatCard from "../components/MiniStatCard";
+import { Button, Card } from "../../../shared/ui";
 import {
   LABORATORY_CARDS, INVENTORY_CARDS, CRM_CARDS, HR_CARDS, CASHIER_CARDS,
   REPORTS_CARDS, SETTINGS_QUICK_LINKS,
@@ -29,8 +30,6 @@ export default function DashboardPage() {
   const navigate = useNavigate();
   const { appointments, clinicReceptions, surgeryReceptions } = useReceptionData();
 
-  // Reception section — computed live from the shared mock data (single
-  // source of truth also used by the Reception module itself).
   const todaysAppointments = appointments.filter((a) => a.date === TODAY);
   const bookingsMadeToday = appointments.filter((a) => a.createdAt.startsWith(TODAY));
   const todaysClinicReceptions = clinicReceptions.filter((r) => r.receptionDate === TODAY);
@@ -42,8 +41,6 @@ export default function DashboardPage() {
     { label: "حجوزات اليوم", value: bookingsMadeToday.length, icon: CalendarPlus, tone: "sky" as const },
   ];
 
-  // Operations section — computed from Reception's surgery-reception records,
-  // the only operations-related mock data currently backed by real state.
   const todaysSurgeries = surgeryReceptions.filter((r) => r.surgeryDate === TODAY);
   const operationsCards = [
     { label: "العمليات المجدولة", value: surgeryReceptions.filter((r) => r.status === "scheduled").length, icon: CalendarClock, tone: "sky" as const },
@@ -59,38 +56,42 @@ export default function DashboardPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-xl font-bold text-slate-800">مرحبًا، {user?.name}</h1>
-        <p className="text-sm text-slate-500 mt-1">لوحة التحكم الرئيسية — نظرة شاملة على كل أقسام النظام في مكان واحد</p>
+        <h1 className="text-page-title text-slate-800 dark:text-slate-100">مرحبًا، {user?.name}</h1>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">لوحة التحكم الرئيسية — نظرة شاملة على كل أقسام النظام في مكان واحد</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5">
-          <h2 className="font-semibold text-slate-800 mb-3">آخر الأنشطة</h2>
+        <Card className="lg:col-span-2">
+          <h2 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">آخر الأنشطة</h2>
           <ul className="flex flex-col gap-3">
             {ACTIVITIES.map((a, i) => (
               <li key={i} className="flex gap-3 text-sm">
-                <span className="w-1.5 h-1.5 rounded-full bg-teal-600 mt-2 shrink-0" />
-                <span className="flex-1 text-slate-600">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary-600 mt-2 shrink-0" />
+                <span className="flex-1 text-slate-600 dark:text-slate-300">
                   {a.text}
-                  <span className="block text-xs text-slate-400 mt-0.5">{a.time}</span>
+                  <span className="block text-xs text-slate-400 dark:text-slate-500 mt-0.5">{a.time}</span>
                 </span>
               </li>
             ))}
           </ul>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-5">
-          <h2 className="font-semibold text-slate-800 mb-3">التنبيهات</h2>
+        </Card>
+        <Card>
+          <h2 className="font-semibold text-slate-800 dark:text-slate-100 mb-3">التنبيهات</h2>
           <ul className="flex flex-col gap-2">
             {NOTIFICATIONS.map((n, i) => (
               <li
                 key={i}
-                className={`text-xs rounded-lg px-3 py-2 ${n.tone === "warning" ? "bg-amber-50 text-amber-700" : "bg-sky-50 text-sky-700"}`}
+                className={`text-xs rounded-lg px-3 py-2 ${
+                  n.tone === "warning"
+                    ? "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400"
+                    : "bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400"
+                }`}
               >
                 {n.text}
               </li>
             ))}
           </ul>
-        </div>
+        </Card>
       </div>
 
       <ModuleSection title="الاستقبال" icon={moduleIcon("reception")} viewAllPath="/reception">
@@ -100,36 +101,53 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-semibold text-slate-700">المواعيد خلال الأسبوع</h3>
-              <span className="text-xs text-slate-400">آخر 7 أيام</span>
+              <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">المواعيد خلال الأسبوع</h3>
+              <span className="text-xs text-slate-400 dark:text-slate-500">آخر 7 أيام</span>
             </div>
             <div className="h-52" dir="ltr">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={APPOINTMENTS_DATA}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" className="text-slate-200 dark:text-slate-700" stroke="currentColor" vertical={false} />
                   <XAxis dataKey="day" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                  <Tooltip cursor={{ fill: "#f1f5f9" }} contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 12 }} />
-                  <Bar dataKey="value" fill="#0f766e" radius={[6, 6, 0, 0]} barSize={24} />
+                  <Tooltip
+                    cursor={{ fill: "rgba(148, 163, 184, 0.1)" }}
+                    contentStyle={{
+                      borderRadius: 12,
+                      border: "1px solid var(--color-slate-700)",
+                      fontSize: 12,
+                      background: "var(--color-slate-900)",
+                      color: "var(--color-slate-100)",
+                    }}
+                  />
+                  <Bar dataKey="value" fill="#2554C7" radius={[6, 6, 0, 0]} barSize={24} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-slate-700 mb-3">توزيع المرضى</h3>
+            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-3">توزيع المرضى</h3>
             <div className="h-40" dir="ltr">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie data={PATIENT_MIX} dataKey="value" nameKey="name" innerRadius={38} outerRadius={60} paddingAngle={3}>
                     {PATIENT_MIX.map((entry, i) => <Cell key={entry.name} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
                   </Pie>
-                  <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 12 }} />
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: 12,
+                      border: "1px solid var(--color-slate-700)",
+                      fontSize: 12,
+                      background: "var(--color-slate-900)",
+                      color: "var(--color-slate-100)",
+                    }}
+                  />
                 </PieChart>
               </ResponsiveContainer>
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-2">
               {PATIENT_MIX.map((p, i) => (
-                <span key={p.name} className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                <span key={p.name} className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                   <span className="w-2 h-2 rounded-full" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
                   {p.name}
                 </span>
@@ -175,16 +193,24 @@ export default function DashboardPage() {
         </div>
         <div>
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-slate-700">الإيرادات الشهرية</h3>
-            <span className="text-xs text-slate-400">آخر 6 أشهر — بالآلاف</span>
+            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">الإيرادات الشهرية</h3>
+            <span className="text-xs text-slate-400 dark:text-slate-500">آخر 6 أشهر — بالآلاف</span>
           </div>
           <div className="h-48" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={REVENUE_DATA}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" className="text-slate-200 dark:text-slate-700" stroke="currentColor" vertical={false} />
                 <XAxis dataKey="month" tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fontSize: 11, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 12 }} />
+                <Tooltip
+                  contentStyle={{
+                    borderRadius: 12,
+                    border: "1px solid var(--color-slate-700)",
+                    fontSize: 12,
+                    background: "var(--color-slate-900)",
+                    color: "var(--color-slate-100)",
+                  }}
+                />
                 <Line type="monotone" dataKey="value" stroke="#0369a1" strokeWidth={2.5} dot={{ r: 4, fill: "#0369a1" }} />
               </LineChart>
             </ResponsiveContainer>
@@ -201,13 +227,14 @@ export default function DashboardPage() {
       <ModuleSection title="الإعدادات" icon={moduleIcon("settings")} viewAllPath="/settings" defaultOpen={false}>
         <div className="flex flex-wrap gap-2">
           {SETTINGS_QUICK_LINKS.map((l) => (
-            <button
+            <Button
               key={l.path}
+              variant="outline"
+              size="sm"
               onClick={() => navigate(l.path)}
-              className="text-xs font-medium px-3.5 py-2 rounded-xl bg-slate-50 text-slate-600 hover:bg-teal-50 hover:text-teal-700 transition-colors"
             >
               {l.label}
-            </button>
+            </Button>
           ))}
         </div>
       </ModuleSection>

@@ -28,13 +28,13 @@ export default function AppointmentsTable() {
         <table className="w-full text-sm">
           <thead>
             <tr className="text-right text-xs text-slate-400 border-b border-slate-100">
-              <th className="py-2 font-medium">الوقت</th>
-              <th className="py-2 font-medium">المريض</th>
-              <th className="py-2 font-medium">الطبيب</th>
-              <th className="py-2 font-medium">التخصص</th>
-              <th className="py-2 font-medium">نوع الزيارة</th>
-              <th className="py-2 font-medium">الحالة</th>
-              <th className="py-2 font-medium">الإجراءات</th>
+              <th className="py-2 font-semibold">الوقت</th>
+              <th className="py-2 font-semibold">المريض</th>
+              <th className="py-2 font-semibold">الطبيب</th>
+              <th className="py-2 font-semibold">التخصص</th>
+              <th className="py-2 font-semibold">نوع الزيارة</th>
+              <th className="py-2 font-semibold">الحالة</th>
+              <th className="py-2 font-semibold">الإجراءات</th>
             </tr>
           </thead>
           <tbody>
@@ -53,7 +53,7 @@ export default function AppointmentsTable() {
                       {a.status === "confirmed" && (
                         <button
                           onClick={() => checkInAppointment(a.id)}
-                          className="flex items-center gap-1 text-xs font-medium text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-lg px-2.5 py-1.5 transition-colors"
+                          className="flex items-center gap-1 text-xs font-medium text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-lg px-2.5 py-1.5 transition-colors"
                         >
                           <UserCheck className="w-3.5 h-3.5" /> تسجيل وصول
                         </button>
@@ -61,7 +61,7 @@ export default function AppointmentsTable() {
                       <select
                         value={a.status}
                         onChange={(e) => updateAppointmentStatus(a.id, e.target.value as AppointmentStatus)}
-                        className="text-xs border border-slate-200 rounded-lg px-2 py-1.5 text-slate-600 bg-white focus:outline-none focus:ring-2 focus:ring-teal-100"
+                        className="text-xs border border-slate-200 rounded-lg px-2 py-1.5 text-slate-600 bg-white focus:outline-none focus:ring-2 focus:ring-primary-100"
                       >
                         {STATUS_OPTIONS.map((s) => (
                           <option key={s} value={s}>{APPOINTMENT_STATUS_LABELS[s]}</option>
@@ -95,7 +95,7 @@ export default function AppointmentsTable() {
                 {a.status === "confirmed" && (
                   <button
                     onClick={() => checkInAppointment(a.id)}
-                    className="flex items-center gap-1 text-xs font-medium text-teal-700 bg-teal-50 rounded-lg px-2.5 py-1.5"
+                    className="flex items-center gap-1 text-xs font-medium text-primary-700 bg-primary-50 rounded-lg px-2.5 py-1.5"
                   >
                     <UserCheck className="w-3.5 h-3.5" /> تسجيل وصول
                   </button>

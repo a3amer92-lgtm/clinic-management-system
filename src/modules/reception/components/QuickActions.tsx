@@ -8,8 +8,8 @@ interface QuickActionsProps {
   onAddToQueue: () => void;
 }
 
-const ACTION_STYLE = "flex flex-col items-center justify-center gap-2 bg-white border border-slate-200 rounded-2xl py-4 px-3 text-center hover:border-teal-300 hover:bg-teal-50/40 transition-colors";
-const ICON_STYLE = "w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center";
+const ACTION_STYLE = "flex flex-col items-center justify-center gap-2 bg-white border border-slate-200 rounded-2xl py-4 px-3 text-center hover:border-primary-300 hover:bg-primary-50/40 transition-colors";
+const ICON_STYLE = "w-10 h-10 rounded-xl bg-primary-50 text-primary-700 flex items-center justify-center";
 
 export default function QuickActions({
   onAddPatient, onBookAppointment, onSearchPatient, onCheckIn, onAddToQueue,

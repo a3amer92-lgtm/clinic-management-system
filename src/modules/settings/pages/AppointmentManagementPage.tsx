@@ -20,7 +20,7 @@ export default function AppointmentManagementPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-lg font-bold text-slate-800">إدارة المواعيد</h1>
+        <h1 className="text-page-title text-slate-800">إدارة المواعيد</h1>
         <p className="text-sm text-slate-500 mt-0.5">كل المواعيد المحجوزة من الاستقبال — عرض وإلغاء</p>
       </div>
 
@@ -33,13 +33,13 @@ export default function AppointmentManagementPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-right text-xs text-slate-400 border-b border-slate-100">
-                    <th className="py-2 font-medium">التاريخ</th>
-                    <th className="py-2 font-medium">الوقت</th>
-                    <th className="py-2 font-medium">المريض</th>
-                    <th className="py-2 font-medium">الطبيب</th>
-                    <th className="py-2 font-medium">نوع الزيارة</th>
-                    <th className="py-2 font-medium">سبب الزيارة</th>
-                    <th className="py-2 font-medium">إجراءات</th>
+                    <th className="py-2 font-semibold">التاريخ</th>
+                    <th className="py-2 font-semibold">الوقت</th>
+                    <th className="py-2 font-semibold">المريض</th>
+                    <th className="py-2 font-semibold">الطبيب</th>
+                    <th className="py-2 font-semibold">نوع الزيارة</th>
+                    <th className="py-2 font-semibold">سبب الزيارة</th>
+                    <th className="py-2 font-semibold">إجراءات</th>
                   </tr>
                 </thead>
                 <tbody>

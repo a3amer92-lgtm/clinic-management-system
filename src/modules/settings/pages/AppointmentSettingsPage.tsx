@@ -2,7 +2,7 @@ import { useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 
 const inputClass =
-  "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-100 focus:border-teal-300";
+  "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1.5";
 
 export default function AppointmentSettingsPage() {
@@ -20,7 +20,7 @@ export default function AppointmentSettingsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-lg font-bold text-slate-800">إعدادات المواعيد والحجز</h1>
+        <h1 className="text-page-title text-slate-800">إعدادات المواعيد والحجز</h1>
         <p className="text-sm text-slate-500 mt-0.5">التحكم في مدة الموعد والفترات الزمنية وقواعد الحجز</p>
       </div>
 
@@ -39,14 +39,14 @@ export default function AppointmentSettingsPage() {
             <input type="number" min={1} className={inputClass} dir="ltr" value={bookingWindowDays} onChange={(e) => setBookingWindowDays(Number(e.target.value))} />
           </div>
           <div className="flex items-center gap-2 pt-6">
-            <input type="checkbox" id="allowSameDay" checked={allowSameDay} onChange={(e) => setAllowSameDay(e.target.checked)} className="w-4 h-4 accent-teal-700" />
+            <input type="checkbox" id="allowSameDay" checked={allowSameDay} onChange={(e) => setAllowSameDay(e.target.checked)} className="w-4 h-4 accent-primary-700" />
             <label htmlFor="allowSameDay" className="text-sm text-slate-600">السماح بالحجز في نفس اليوم</label>
           </div>
         </div>
 
         <button
           onClick={handleSave}
-          className="flex items-center gap-2 bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors mt-6"
+          className="flex items-center gap-2 bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors mt-6"
         >
           {saved ? <CheckCircle2 className="w-4 h-4" /> : null}
           {saved ? "تم الحفظ" : "حفظ الإعدادات"}

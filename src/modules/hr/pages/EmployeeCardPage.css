@@ -1,0 +1,258 @@
+/*
+ * كارت الموظف — نسخة مطابقة للتصميم المعتمد (1452 × 1083).
+ * كل المقاسات بوحدة --u = عرض الشاشة ÷ 1452، فتبقى النِّسب مطابقة للتصميم عند أي عرض
+ * (بدون transform/zoom). القواعد داخل @layer components مع !important لتغلب قواعد الوضع الليلي العامة.
+ */
+/* يثبّت ترتيب الطبقات حتى لو تحمّل هذا الملف قبل index.css (وإلا تتغلب قواعد base على components). */
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* ---------- لوحة الألوان: نفس ألوان النظام (Primary Blue + Slate) من Tailwind theme ---------- */
+  .ec-stage {
+    --ec-bg: var(--color-slate-50);
+    --ec-card: #fff;
+    --ec-border: var(--color-slate-200);
+    --ec-border-strong: var(--color-slate-300);
+    --ec-text: var(--color-slate-800);
+    --ec-label: var(--color-slate-700);
+    --ec-muted: var(--color-slate-500);
+    --ec-input: #fff;
+    --ec-primary: var(--color-primary-700);
+    --ec-primary-hover: var(--color-primary-800);
+    --ec-primary-soft: var(--color-primary-50);
+    --ec-primary-border: var(--color-primary-200);
+    --ec-primary-text: var(--color-primary-700);
+    --ec-focus: var(--color-primary-400);
+    --ec-focus-ring: var(--color-primary-100);
+    --ec-hover: var(--color-primary-50);
+    --ec-shadow: rgba(15, 23, 42, 0.06);
+    /* ألوان دلالية هادئة (نفس أسلوب rose / emerald / sky / slate في المشروع) */
+    --ec-rose: var(--color-rose-50);   --ec-rose-b: var(--color-rose-200);
+    --ec-green: var(--color-emerald-50); --ec-green-b: var(--color-emerald-200);
+    --ec-sky: var(--color-sky-50);     --ec-sky-b: var(--color-sky-200);
+    --ec-grey: var(--color-slate-100); --ec-grey-b: var(--color-slate-200);
+    --ec-row: var(--color-slate-100);
+  }
+  .dark .ec-stage {
+    --ec-bg: var(--color-slate-950);
+    --ec-card: var(--color-slate-900);
+    --ec-border: var(--color-slate-700);
+    --ec-border-strong: var(--color-slate-600);
+    --ec-text: var(--color-slate-100);
+    --ec-label: var(--color-slate-200);
+    --ec-muted: var(--color-slate-400);
+    --ec-input: var(--color-slate-800);
+    --ec-primary: var(--color-primary-600);
+    --ec-primary-hover: var(--color-primary-700);
+    --ec-primary-soft: color-mix(in srgb, var(--color-primary-950) 40%, transparent);
+    --ec-primary-border: var(--color-primary-800);
+    --ec-primary-text: var(--color-primary-400);
+    --ec-focus: var(--color-primary-400);
+    --ec-focus-ring: color-mix(in srgb, var(--color-primary-900) 50%, transparent);
+    --ec-hover: color-mix(in srgb, var(--color-primary-950) 40%, transparent);
+    --ec-shadow: rgba(0, 0, 0, 0.35);
+    --ec-rose: color-mix(in srgb, var(--color-rose-950) 30%, transparent);   --ec-rose-b: var(--color-rose-900);
+    --ec-green: color-mix(in srgb, var(--color-emerald-950) 30%, transparent); --ec-green-b: var(--color-emerald-900);
+    --ec-sky: color-mix(in srgb, var(--color-sky-950) 30%, transparent);     --ec-sky-b: var(--color-sky-900);
+    --ec-grey: var(--color-slate-800); --ec-grey-b: var(--color-slate-700);
+    --ec-row: var(--color-slate-800);
+  }
+
+  .ec-stage {
+    --u: calc(100cqw / 1452);
+    position: relative;
+    width: 100%;
+    max-width: 1452px;
+    margin-inline: auto;
+    aspect-ratio: 1452 / 1013; /* 1083 − 70 (ارتفاع الهيدر المحذوف) */
+    container-type: inline-size;
+    direction: rtl;
+    overflow: hidden;
+    color: var(--ec-text);
+    font-family: var(--font-sans);
+    background: var(--ec-bg);
+    user-select: none;
+  }
+  .ec-stage * { box-sizing: border-box; }
+  .ec-abs { position: absolute; }
+
+  .ec-panel {
+    position: absolute;
+    border-radius: calc(16 * var(--u));
+    border: 1px solid var(--ec-border);
+    background: var(--ec-card);
+    box-shadow: 0 calc(2 * var(--u)) calc(8 * var(--u)) var(--ec-shadow);
+  }
+
+  .ec-lbl {
+    position: absolute;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    line-height: 1;
+    color: var(--ec-label);
+    font-weight: 500;
+  }
+  .ec-lbl.blue { color: var(--ec-primary-text); font-weight: 600; }
+  .ec-lbl.white { color: #fff; }
+
+  /* ---------- الحقول ---------- */
+  .ec-stage input[type="text"],
+  .ec-stage input[type="password"],
+  .ec-stage textarea,
+  .ec-stage .ec-btn {
+    position: absolute;
+    margin: 0;
+    padding: 0 calc(8 * var(--u));
+    font-family: inherit;
+    font-weight: 500;
+    color: var(--ec-text) !important;
+    outline: none;
+    border-radius: calc(6 * var(--u));
+    text-align: right;
+    user-select: text;
+  }
+  .ec-stage input:focus,
+  .ec-stage textarea:focus {
+    border-color: var(--ec-focus) !important;
+    box-shadow: 0 0 0 calc(2 * var(--u)) var(--ec-focus-ring);
+  }
+  .ec-stage .ec-line {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--ec-border-strong) !important;
+    border-radius: 0 !important;
+    
+  }
+  .ec-stage .ec-box {
+    background: var(--ec-input) !important;
+    border: 1px solid var(--ec-border-strong) !important;
+  }
+  .ec-stage .ec-ghost {
+    background: var(--ec-bg) !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--ec-border-strong) !important;
+    border-radius: calc(4 * var(--u));
+  }
+  .ec-stage .ec-plain { background: transparent !important; border: 0 !important; }
+  .ec-stage .ec-yel {
+    background: var(--ec-input) !important;
+    border: 1px solid var(--ec-border-strong) !important;
+  }
+  .ec-stage .ec-pink {
+    background: var(--ec-rose) !important;
+    border: 1px solid var(--ec-rose-b) !important;
+  }
+  .ec-stage .ec-sa {
+    background: var(--ec-sky) !important;
+    border: 1px solid var(--ec-sky-b) !important;
+  }
+  .ec-stage .ec-sb {
+    background: var(--ec-green) !important;
+    border: 1px solid var(--ec-green-b) !important;
+  }
+  .ec-stage .ec-cyan {
+    background: var(--ec-sky) !important;
+    border: 1px solid var(--ec-sky-b) !important;
+  }
+  .ec-stage .ec-grey {
+    background: var(--ec-grey) !important;
+    border: 1px solid var(--ec-grey-b) !important;
+  }
+  .ec-stage .ec-name {
+    background: var(--ec-primary-soft) !important;
+    border: 1px solid var(--ec-primary-border) !important;
+    border-radius: calc(12 * var(--u));
+  }
+  .ec-stage input.ec-name { font-weight: 800; }
+  .ec-stage select.ec-line {
+    position: absolute; margin: 0; padding: 0 calc(8 * var(--u));
+    font-family: inherit; color: var(--ec-text); outline: none; cursor: pointer;
+  }
+  .ec-stage select.ec-line:focus { border-bottom-color: var(--ec-focus) !important; }
+  .ec-stage select option { background: var(--ec-input); color: var(--ec-text); }
+  .ec-stage .ec-center { text-align: center; }
+  .ec-stage .ec-ltr { direction: ltr; text-align: left; }
+  .ec-stage input.ec-bold, .ec-stage textarea.ec-bold { font-weight: 700; }
+  .ec-stage .ec-err { box-shadow: 0 0 0 calc(2 * var(--u)) rgba(220, 38, 38, 0.65) !important; }
+  .ec-stage input::-webkit-calendar-picker-indicator {
+    opacity: 0; position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer;
+  }
+  .ec-stage ::placeholder { color: var(--ec-muted) !important; }
+
+  /* ---------- مربعات الاختيار وأزرار الاختيار ---------- */
+  .ec-stage input[type="checkbox"] {
+    -webkit-appearance: none; appearance: none;
+    position: absolute; margin: 0;
+    width: calc(20 * var(--u)); height: calc(20 * var(--u));
+    border: calc(1.5 * var(--u)) solid var(--ec-border-strong);
+    border-radius: calc(5 * var(--u));
+    background: var(--ec-input) !important;
+    cursor: pointer;
+  }
+  .ec-stage input[type="checkbox"]:hover,
+  .ec-stage input[type="radio"]:hover { border-color: var(--ec-primary); }
+  .ec-stage input[type="checkbox"]:focus-visible,
+  .ec-stage input[type="radio"]:focus-visible {
+    border-color: var(--ec-focus);
+    box-shadow: 0 0 0 calc(2 * var(--u)) var(--ec-focus-ring);
+  }
+  .ec-stage input[type="checkbox"]:checked {
+    border: calc(2 * var(--u)) solid var(--ec-primary);
+    background: var(--ec-input) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10.5l4 4 8-9' fill='none' stroke='%230f766e' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat !important;
+  }
+  .ec-stage input[type="radio"] {
+    -webkit-appearance: none; appearance: none;
+    position: absolute; margin: 0;
+    width: calc(22 * var(--u)); height: calc(22 * var(--u));
+    border: calc(1.5 * var(--u)) solid var(--ec-border-strong);
+    border-radius: 50%;
+    background: var(--ec-input) !important;
+    cursor: pointer;
+  }
+  .ec-stage input[type="radio"]:checked {
+    border-color: var(--ec-primary);
+    background: radial-gradient(circle, var(--ec-primary) 0 36%, var(--ec-input) 40% 100%) !important;
+  }
+
+  /* ---------- الأزرار ---------- */
+  .ec-stage button { font: inherit; cursor: pointer; }
+  .ec-stage .ec-link {
+    position: absolute; background: none; border: 0; padding: 0;
+    color: var(--ec-primary-text); font-weight: 600; white-space: nowrap; line-height: 1;
+    display: flex; align-items: center;
+  }
+  .ec-stage .ec-link:hover { color: var(--ec-primary-hover); text-decoration: underline; }
+  .dark .ec-stage .ec-link:hover { color: var(--color-primary-300); }
+  /* شريط تمرير الجدول (يمثّل التصميم) */
+  .ec-stage .ec-sb-btn {
+    position: absolute; width: calc(12 * var(--u)); height: calc(12 * var(--u));
+    border: 0; background: none; padding: 0; color: var(--ec-muted);
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ---------- الطباعة: يطبع الكارت بنفس تصميم الشاشة ---------- */
+  @media print {
+    @page { size: A4 landscape; margin: 6mm; }
+    html, body { height: auto !important; overflow: hidden !important; }
+    body * { visibility: hidden !important; }
+    .ec-stage, .ec-stage * { visibility: visible !important; }
+    .ec-stage {
+      position: absolute !important; left: 0; top: 0;
+      width: 262mm !important; max-width: none !important; margin: 0 !important;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    /* الطباعة دائماً بالألوان الفاتحة المعتمدة حتى لو الشاشة في الوضع الداكن */
+    .dark .ec-stage {
+      --ec-bg: var(--color-slate-50); --ec-card: #fff; --ec-border: var(--color-slate-200);
+      --ec-border-strong: var(--color-slate-300); --ec-text: var(--color-slate-800); --ec-label: var(--color-slate-700);
+      --ec-muted: var(--color-slate-500); --ec-input: #fff; --ec-primary: var(--color-primary-700);
+      --ec-primary-hover: var(--color-primary-800); --ec-primary-soft: var(--color-primary-50);
+      --ec-primary-border: var(--color-primary-200); --ec-primary-text: var(--color-primary-700);
+      --ec-rose: var(--color-rose-50); --ec-rose-b: var(--color-rose-200);
+      --ec-green: var(--color-emerald-50); --ec-green-b: var(--color-emerald-200);
+      --ec-sky: var(--color-sky-50); --ec-sky-b: var(--color-sky-200);
+      --ec-grey: var(--color-slate-100); --ec-grey-b: var(--color-slate-200); --ec-row: var(--color-slate-100);
+    }
+  }
+}

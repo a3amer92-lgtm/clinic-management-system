@@ -8,7 +8,7 @@ export default function PatientSearchPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-lg font-bold text-slate-800">البحث عن مريض</h1>
+        <h1 className="text-page-title text-slate-800">البحث عن مريض</h1>
         <p className="text-sm text-slate-500 mt-0.5">ابحث عن مريض موجود لحجز موعد أو استقباله للعيادة أو العملية</p>
       </div>
 

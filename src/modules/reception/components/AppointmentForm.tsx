@@ -4,6 +4,7 @@ import { useReceptionData } from "../context/ReceptionDataContext";
 import { TODAY } from "../data/mockData";
 import type { Appointment, VisitType } from "../types";
 import { VISIT_TYPE_LABELS } from "../types";
+import { useWindowDirty } from "../../../shared/windows/WindowManagerContext";
 
 interface AppointmentFormProps {
   initialPatientId?: string;
@@ -11,7 +12,7 @@ interface AppointmentFormProps {
 }
 
 const inputClass =
-  "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-100 focus:border-teal-300";
+  "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1.5";
 const errorClass = "text-xs text-rose-600 mt-1";
 const NEW_PATIENT = "__new__";
@@ -30,6 +31,9 @@ export default function AppointmentForm({ initialPatientId, onBooked }: Appointm
   const [notes, setNotes] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [success, setSuccess] = useState<Appointment | null>(null);
+
+  // نظام النوافذ: تنبيه قبل إغلاق الشاشة لو بها بيانات حجز لم تُحفظ (لا أثر له خارج النوافذ).
+  useWindowDirty(!success && (patientName.trim() !== "" || phone.trim() !== "" || doctorId !== "" || time !== "" || reason.trim() !== "" || notes.trim() !== ""));
 
   const isNewPatient = patientChoice === NEW_PATIENT;
   const selectedDoctor = doctors.find((d) => d.id === doctorId);
@@ -69,12 +73,12 @@ export default function AppointmentForm({ initialPatientId, onBooked }: Appointm
   if (success) {
     return (
       <div className="flex flex-col items-center text-center gap-3 py-6">
-        <div className="w-14 h-14 rounded-2xl bg-teal-50 flex items-center justify-center">
-          <CheckCircle2 className="w-7 h-7 text-teal-700" />
+        <div className="w-14 h-14 rounded-2xl bg-primary-50 flex items-center justify-center">
+          <CheckCircle2 className="w-7 h-7 text-primary-700" />
         </div>
         <h4 className="font-semibold text-slate-800">تم حجز الموعد بنجاح</h4>
         <p className="text-sm text-slate-500">{success.patientName} — {success.date} الساعة {success.time}</p>
-        <button onClick={reset} className="mt-2 bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors">
+        <button onClick={reset} className="mt-2 bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors">
           حجز موعد آخر
         </button>
       </div>
@@ -153,7 +157,7 @@ export default function AppointmentForm({ initialPatientId, onBooked }: Appointm
         <textarea className={inputClass} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="اختياري" />
       </div>
 
-      <button onClick={handleSubmit} className="bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors mt-1">
+      <button onClick={handleSubmit} className="bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors mt-1">
         تأكيد الحجز
       </button>
     </div>

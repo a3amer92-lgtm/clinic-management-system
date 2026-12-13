@@ -34,7 +34,7 @@ export default function ReceptionDashboardPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-xl font-bold text-slate-800">الاستقبال</h1>
+        <h1 className="text-page-title text-slate-800">الاستقبال</h1>
         <p className="text-sm text-slate-500 mt-1">إدارة المرضى والمواعيد والاستقبال اليومي</p>
       </div>
 
@@ -58,7 +58,7 @@ export default function ReceptionDashboardPage() {
       <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
         <div className="flex items-center justify-between mb-3">
           <h2 className="font-semibold text-slate-800">مواعيد اليوم</h2>
-          <button onClick={() => navigate("/reception/appointments/schedule")} className="text-xs font-medium text-teal-700 hover:text-teal-800">
+          <button onClick={() => navigate("/reception/appointments/schedule")} className="text-xs font-medium text-primary-700 hover:text-primary-800">
             عرض الكل
           </button>
         </div>
@@ -68,7 +68,7 @@ export default function ReceptionDashboardPage() {
       <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
         <div className="flex items-center justify-between mb-3">
           <h2 className="font-semibold text-slate-800">قائمة الانتظار</h2>
-          <button onClick={() => navigate("/reception/queue")} className="text-xs font-medium text-teal-700 hover:text-teal-800">
+          <button onClick={() => navigate("/reception/queue")} className="text-xs font-medium text-primary-700 hover:text-primary-800">
             عرض الكل
           </button>
         </div>

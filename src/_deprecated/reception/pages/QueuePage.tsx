@@ -12,12 +12,12 @@ export default function QueuePage() {
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-lg font-bold text-slate-800">قائمة الانتظار</h1>
+          <h1 className="text-page-title text-slate-800">قائمة الانتظار</h1>
           <p className="text-sm text-slate-500 mt-0.5">استدعاء المرضى وتحويلهم للطبيب وإدارة ترتيب الانتظار</p>
         </div>
         <button
           onClick={() => setAdding(true)}
-          className="flex items-center gap-1.5 bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors shrink-0"
+          className="flex items-center gap-1.5 bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors shrink-0"
         >
           <ListPlus className="w-4 h-4" /> إضافة إلى القائمة
         </button>

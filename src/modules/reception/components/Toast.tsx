@@ -15,7 +15,7 @@ export default function Toast({ message, onDone }: ToastProps) {
   return (
     <div className="fixed bottom-4 inset-x-0 flex justify-center z-[60] px-4">
       <div className="flex items-center gap-2 bg-slate-800 text-white text-sm rounded-xl px-4 py-3 shadow-lg max-w-sm">
-        <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0" />
+        <CheckCircle2 className="w-4 h-4 text-primary-400 shrink-0" />
         <span>{message}</span>
       </div>
     </div>

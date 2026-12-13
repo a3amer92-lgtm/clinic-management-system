@@ -9,7 +9,7 @@ export default function AppointmentBookPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-lg font-bold text-slate-800">حجز موعد</h1>
+        <h1 className="text-page-title text-slate-800">حجز موعد</h1>
         <p className="text-sm text-slate-500 mt-0.5">اختر المريض والطبيب والموعد المناسب</p>
       </div>
 

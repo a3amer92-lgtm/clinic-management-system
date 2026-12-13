@@ -34,7 +34,7 @@ export default function PatientSearch({ onBookAppointment, onClinicReception, on
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-slate-300 absolute right-3 top-1/2 -translate-y-1/2" />
           <input
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-100 focus:border-teal-300"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300"
             placeholder="اكتب اسم المريض أو رقم الملف أو الهاتف..."
             value={query}
             onChange={(e) => runSearch(e.target.value)}
@@ -57,12 +57,12 @@ export default function PatientSearch({ onBookAppointment, onClinicReception, on
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-right text-xs text-slate-400 border-b border-slate-100">
-                    <th className="py-2 font-medium">رقم الملف</th>
-                    <th className="py-2 font-medium">اسم المريض</th>
-                    <th className="py-2 font-medium">الهاتف</th>
-                    <th className="py-2 font-medium">الرقم القومي</th>
-                    <th className="py-2 font-medium">الجنس</th>
-                    <th className="py-2 font-medium">إجراءات</th>
+                    <th className="py-2 font-semibold">رقم الملف</th>
+                    <th className="py-2 font-semibold">اسم المريض</th>
+                    <th className="py-2 font-semibold">الهاتف</th>
+                    <th className="py-2 font-semibold">الرقم القومي</th>
+                    <th className="py-2 font-semibold">الجنس</th>
+                    <th className="py-2 font-semibold">إجراءات</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -118,7 +118,7 @@ function ActionIcon({ title, icon: Icon, onClick }: { title: string; icon: typeo
     <button
       title={title}
       onClick={onClick}
-      className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-teal-50 hover:text-teal-700 transition-colors"
+      className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:bg-primary-50 hover:text-primary-700 transition-colors"
     >
       <Icon className="w-4 h-4" />
     </button>
@@ -129,7 +129,7 @@ function MobileActionBtn({ label, onClick }: { label: string; onClick: () => voi
   return (
     <button
       onClick={onClick}
-      className="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-50 text-slate-600 active:bg-teal-50 active:text-teal-700"
+      className="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-50 text-slate-600 active:bg-primary-50 active:text-primary-700"
     >
       {label}
     </button>

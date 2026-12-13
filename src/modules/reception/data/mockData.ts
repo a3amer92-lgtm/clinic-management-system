@@ -21,17 +21,17 @@ export const CLINIC_RECEPTIONS: ClinicReceptionRecord[] = [
   {
     id: "cr1", patientId: "p1", patientName: "أحمد محمد علي", fileNumber: "10001", phone: "01001234567",
     nationalId: "29005011234567", doctorId: "d1", visitType: "followup",
-    receptionDate: TODAY, receptionTime: "09:00", status: "completed", createdAt: `${TODAY}T07:00:00`,
+    receptionDate: TODAY, receptionTime: "09:00", status: "completed", paid: true, createdAt: `${TODAY}T07:00:00`,
   },
   {
     id: "cr2", patientId: "p3", patientName: "محمد سعيد عبد الله", fileNumber: "10003", phone: "01223456789",
     nationalId: "28808033456789", doctorId: "d3", visitType: "consultation",
-    receptionDate: TODAY, receptionTime: "10:00", status: "withDoctor", createdAt: `${TODAY}T07:05:00`,
+    receptionDate: TODAY, receptionTime: "10:00", status: "withDoctor", paid: true, createdAt: `${TODAY}T07:05:00`,
   },
   {
     id: "cr3", patientId: "p5", patientName: "يوسف كريم فتحي", fileNumber: "10005", phone: "01145678901",
     nationalId: "31509125678901", doctorId: "d5", visitType: "new",
-    receptionDate: TODAY, receptionTime: "10:30", status: "waiting", createdAt: `${TODAY}T07:10:00`,
+    receptionDate: TODAY, receptionTime: "10:30", status: "waiting", paid: false, createdAt: `${TODAY}T07:10:00`,
   },
   {
     id: "cr4", patientName: "خالد نبيل عزت", fileNumber: "10007", phone: "01067891234",

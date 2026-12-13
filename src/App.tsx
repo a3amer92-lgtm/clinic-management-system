@@ -4,6 +4,7 @@ import ProtectedRoute from "./auth/ProtectedRoute";
 import LoginPage from "./auth/LoginPage";
 import AppLayout from "./shared/layouts/AppLayout";
 import DashboardPage from "./modules/dashboard/pages/DashboardPage";
+import WelcomePage from "./modules/welcome/WelcomePage";
 
 import { settingsRoutes } from "./modules/settings/routes";
 import { receptionRoutes } from "./modules/reception/routes";
@@ -29,7 +30,8 @@ export default function App() {
               </ProtectedRoute>
             }
           >
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/" element={<Navigate to="/workspace" replace />} />
+            <Route path="/workspace" element={<WelcomePage />} />
             <Route path="/dashboard" element={<DashboardPage />} />
 
             {settingsRoutes}

@@ -5,7 +5,20 @@ import DoctorsSettingsPage from "./pages/DoctorsSettingsPage";
 import AppointmentManagementPage from "./pages/AppointmentManagementPage";
 import AppointmentSettingsPage from "./pages/AppointmentSettingsPage";
 import VisitTypesSettingsPage from "./pages/VisitTypesSettingsPage";
+import ServicesCatalogPage from "./pages/ServicesCatalogPage";
+import ContractsSettingsPage from "./pages/ContractsSettingsPage";
 import WorkingHoursSettingsPage from "./pages/WorkingHoursSettingsPage";
+import BackupSettingsPage from "./pages/BackupSettingsPage";
+// شاشات الموارد البشرية التي تُدار من الإعدادات (الملفات باقية في موديول hr لأنها تعتمد على خدماته).
+import EmployeesListPage from "../hr/pages/EmployeesListPage";
+import AddEmployeePage from "../hr/pages/AddEmployeePage";
+import ShiftsPage from "../hr/pages/ShiftsPage";
+import EmployeeCardPage from "../hr/pages/EmployeeCardPage";
+import LeaveSystemsPage from "../hr/pages/LeaveSystemsPage";
+import PermissionSystemsPage from "../hr/pages/PermissionSystemsPage";
+import DepartmentsPage from "./pages/DepartmentsPage";
+import SalarySystemsPage from "./pages/SalarySystemsPage";
+import MasterDataPage from "./pages/MasterDataPage";
 
 /**
  * Routes for the "settings" module. Screen ids/labels still come from the
@@ -19,7 +32,7 @@ const module = findModule("settings")!;
 const firstScreenId = module.screens[0]?.id;
 
 // Screens fully handled here (skipped when falling back to buildModuleRoutes).
-const HANDLED_IDS = new Set(["doctors", "appointments", "visit-types", "working-hours"]);
+const HANDLED_IDS = new Set(["doctors", "appointments", "visit-types", "services", "contracts", "working-hours", "backup", "hr", "org-structure", "master-data"]);
 const remainingScreens = module.screens.filter((s) => !HANDLED_IDS.has(s.id));
 
 export const settingsRoutes = (
@@ -30,6 +43,23 @@ export const settingsRoutes = (
 
     <Route path="doctors" element={<DoctorsSettingsPage />} />
 
+    {/* «الهيكل التنظيمي»: الأقسام والمسميات والوحدات والفروع والغرف. */}
+    <Route path="org-structure">
+      <Route index element={<Navigate to="departments" replace />} />
+      <Route path="departments" element={<DepartmentsPage />} />
+      <Route path="units" element={<MasterDataPage key="units" kind="units" />} />
+      <Route path="job-titles" element={<MasterDataPage key="jobTitles" kind="jobTitles" />} />
+      <Route path="branches" element={<MasterDataPage key="branches" kind="branches" />} />
+      <Route path="rooms" element={<MasterDataPage key="rooms" kind="rooms" />} />
+    </Route>
+
+    <Route path="master-data">
+      <Route index element={<Navigate to="governorates" replace />} />
+      <Route path="governorates" element={<MasterDataPage key="governorates" kind="governorates" />} />
+      <Route path="areas" element={<MasterDataPage key="areas" kind="areas" />} />
+      <Route path="nationalities" element={<MasterDataPage key="nationalities" kind="nationalities" />} />
+    </Route>
+
     {/* "إدارة المواعيد" — the booked-appointments list moved out of Reception,
         plus its own booking-rule settings (slot duration, buffer, same-day). */}
     <Route path="appointments">
@@ -39,7 +69,22 @@ export const settingsRoutes = (
     </Route>
 
     <Route path="visit-types" element={<VisitTypesSettingsPage />} />
+    <Route path="services" element={<ServicesCatalogPage />} />
+    <Route path="contracts" element={<ContractsSettingsPage />} />
     <Route path="working-hours" element={<WorkingHoursSettingsPage />} />
+    <Route path="backup" element={<BackupSettingsPage />} />
+
+    {/* الإعدادات ← الموارد البشرية: قائمة الموظفين وإضافتهم ومواعيد الشيفتات وكارت الموظف */}
+    <Route path="hr">
+      <Route index element={<Navigate to="employees" replace />} />
+      <Route path="employees" element={<EmployeesListPage />} />
+      <Route path="add-employee" element={<AddEmployeePage />} />
+      <Route path="shifts" element={<ShiftsPage />} />
+      <Route path="employee-card" element={<EmployeeCardPage />} />
+      <Route path="salary-systems" element={<SalarySystemsPage />} />
+      <Route path="leave-systems" element={<LeaveSystemsPage />} />
+      <Route path="permission-systems" element={<PermissionSystemsPage />} />
+    </Route>
 
     {buildModuleRoutes(module.label, remainingScreens)}
   </Route>

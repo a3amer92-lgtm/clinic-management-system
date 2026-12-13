@@ -5,7 +5,7 @@ import { TODAY } from "../data/mockData";
 import { VISIT_TYPE_LABELS, type VisitType } from "../types";
 
 const inputClass =
-  "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-100 focus:border-teal-300";
+  "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1.5";
 const errorClass = "text-xs text-rose-600 mt-1";
 
@@ -44,18 +44,18 @@ export default function VisitPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-lg font-bold text-slate-800">تسجيل زيارة</h1>
+        <h1 className="text-page-title text-slate-800">تسجيل زيارة</h1>
         <p className="text-sm text-slate-500 mt-0.5">تسجيل زيارة فورية (بدون موعد مسبق) وإضافة المريض مباشرة لقائمة الانتظار</p>
       </div>
 
       <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 max-w-lg">
         {success ? (
           <div className="flex flex-col items-center text-center gap-3 py-6">
-            <div className="w-14 h-14 rounded-2xl bg-teal-50 flex items-center justify-center">
-              <CheckCircle2 className="w-7 h-7 text-teal-700" />
+            <div className="w-14 h-14 rounded-2xl bg-primary-50 flex items-center justify-center">
+              <CheckCircle2 className="w-7 h-7 text-primary-700" />
             </div>
             <h4 className="font-semibold text-slate-800">تم تسجيل الزيارة وإضافة المريض لقائمة الانتظار</h4>
-            <button onClick={reset} className="mt-2 bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors">
+            <button onClick={reset} className="mt-2 bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors">
               تسجيل زيارة أخرى
             </button>
           </div>
@@ -99,7 +99,7 @@ export default function VisitPage() {
 
             <button
               onClick={handleSubmit}
-              className="flex items-center justify-center gap-2 bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors mt-2"
+              className="flex items-center justify-center gap-2 bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors mt-2"
             >
               <Stethoscope className="w-4 h-4" /> تسجيل الزيارة
             </button>

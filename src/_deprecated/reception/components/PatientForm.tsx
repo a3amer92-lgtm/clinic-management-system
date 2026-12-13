@@ -8,7 +8,7 @@ interface PatientFormProps {
 }
 
 const inputClass =
-  "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-100 focus:border-teal-300";
+  "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1.5";
 const errorClass = "text-xs text-rose-600 mt-1";
 
@@ -107,7 +107,7 @@ export default function PatientForm({ onSaved, onCancel }: PatientFormProps) {
             <input type="email" className={inputClass} dir="ltr" value={values.email} onChange={(e) => update("email", e.target.value)} placeholder="اختياري" />
           </div>
           <div className="sm:col-span-2">
-            <label className={labelClass}>العنوان</label>
+            <label className={labelClass}>المنطقة</label>
             <input className={inputClass} value={values.address} onChange={(e) => update("address", e.target.value)} placeholder="اختياري" />
           </div>
         </div>
@@ -130,13 +130,13 @@ export default function PatientForm({ onSaved, onCancel }: PatientFormProps) {
       <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
         <button
           onClick={() => handleSave(false)}
-          className="bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors"
+          className="bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors"
         >
           حفظ المريض
         </button>
         <button
           onClick={() => handleSave(true)}
-          className="bg-teal-50 hover:bg-teal-100 text-teal-800 text-sm font-medium px-4 py-2.5 rounded-xl transition-colors"
+          className="bg-primary-50 hover:bg-primary-100 text-primary-800 text-sm font-medium px-4 py-2.5 rounded-xl transition-colors"
         >
           حفظ وفتح الملف
         </button>

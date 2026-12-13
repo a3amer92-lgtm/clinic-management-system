@@ -1,11 +1,7 @@
 import { NavLink, useLocation } from "react-router-dom";
-import { Stethoscope, Syringe, CalendarPlus, Search } from "lucide-react";
+import { Stethoscope } from "lucide-react";
 
-const TABS = [
-  { to: "/reception/clinic-reception", label: "استقبال العيادات", icon: Stethoscope },
-  { to: "/reception/surgery-reception", label: "استقبال العمليات", icon: Syringe },
-  { to: "/reception/book-appointment", label: "حجز موعد", icon: CalendarPlus },
-  { to: "/reception/search", label: "البحث عن مريض", icon: Search },
+const TABS: { to: string; label: string; icon: typeof Stethoscope }[] = [
 ];
 
 /**
@@ -15,6 +11,9 @@ const TABS = [
  */
 export default function ReceptionTabs() {
   const { pathname } = useLocation();
+
+  // لو مفيش tabs، ما تعرضش حاجة
+  if (TABS.length === 0) return null;
 
   return (
     <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mb-1">
@@ -26,7 +25,7 @@ export default function ReceptionTabs() {
             key={tab.to}
             to={tab.to}
             className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm whitespace-nowrap shrink-0 transition-colors
-              ${isActive ? "bg-teal-700 text-white font-medium" : "bg-white border border-slate-200 text-slate-600 font-medium hover:border-teal-200 hover:text-teal-700"}`}
+              ${isActive ? "bg-primary-700 text-white font-medium" : "bg-white border border-slate-200 text-slate-600 font-medium hover:border-primary-200 hover:text-primary-700"}`}
           >
             <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
             {tab.label}

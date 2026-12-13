@@ -3,7 +3,7 @@ import { CLINIC_RECEPTION_STATUS_LABELS, SURGERY_RECEPTION_STATUS_LABELS } from 
 
 const CLINIC_TONES: Record<ClinicReceptionStatus, string> = {
   new: "bg-sky-50 text-sky-700",
-  received: "bg-teal-50 text-teal-700",
+  received: "bg-primary-50 text-primary-700",
   waiting: "bg-amber-50 text-amber-700",
   withDoctor: "bg-violet-50 text-violet-700",
   completed: "bg-slate-100 text-slate-600",
@@ -12,7 +12,7 @@ const CLINIC_TONES: Record<ClinicReceptionStatus, string> = {
 
 const SURGERY_TONES: Record<SurgeryReceptionStatus, string> = {
   scheduled: "bg-sky-50 text-sky-700",
-  arrived: "bg-teal-50 text-teal-700",
+  arrived: "bg-primary-50 text-primary-700",
   preparing: "bg-amber-50 text-amber-700",
   readyForSurgery: "bg-violet-50 text-violet-700",
   inOperatingRoom: "bg-indigo-50 text-indigo-700",

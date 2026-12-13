@@ -1,5 +1,7 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { DOCTORS as SEED_DOCTORS, type Doctor } from "../../../shared/data/doctors";
+import { useAuth } from "../../../auth/AuthContext";
+import { nextFileNumber, nextVisitNo } from "../numbering";
 import { CLINIC_RECEPTIONS, PATIENTS, SEED_APPOINTMENTS, SURGERY_RECEPTIONS } from "../data/mockData";
 import type {
   Appointment, AppointmentInput, ClinicReceptionInput, ClinicReceptionRecord,
@@ -21,6 +23,8 @@ interface ReceptionDataValue {
   clinicReceptions: ClinicReceptionRecord[];
   addClinicReception: (input: ClinicReceptionInput) => ClinicReceptionRecord;
   updateClinicReceptionStatus: (id: string, status: ClinicReceptionStatus) => void;
+  /** تحديث خدمات/مدفوعات زيارة محفوظة (الحساب المالي) دون المساس ببقية السجل. */
+  updateClinicReceptionBilling: (id: string, patch: Partial<Pick<ClinicReceptionRecord, "services" | "payments" | "paid">>) => void;
 
   surgeryReceptions: SurgeryReceptionRecord[];
   addSurgeryReception: (input: SurgeryReceptionInput) => SurgeryReceptionRecord;
@@ -34,11 +38,18 @@ function nowIso() {
 }
 
 export function ReceptionDataProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
   const [patients, setPatients] = useState<Patient[]>(PATIENTS);
   const [doctors, setDoctors] = useState<Doctor[]>(SEED_DOCTORS);
   const [appointments, setAppointments] = useState<Appointment[]>(SEED_APPOINTMENTS);
   const [clinicReceptions, setClinicReceptions] = useState<ClinicReceptionRecord[]>(CLINIC_RECEPTIONS);
   const [surgeryReceptions, setSurgeryReceptions] = useState<SurgeryReceptionRecord[]>(SURGERY_RECEPTIONS);
+
+  // نسخ متزامنة من آخر حالة: تمنع تكرار رقم الملف/الزيارة لو استُدعي التسجيل مرتين قبل إعادة الرسم
+  const patientsRef = useRef(patients);
+  const receptionsRef = useRef(clinicReceptions);
+  useEffect(() => { patientsRef.current = patients; }, [patients]);
+  useEffect(() => { receptionsRef.current = clinicReceptions; }, [clinicReceptions]);
 
   function addDoctor(name: string, specialty: string): Doctor {
     const doctor: Doctor = { id: `d${Date.now()}`, name, specialty };
@@ -60,18 +71,24 @@ export function ReceptionDataProvider({ children }: { children: ReactNode }) {
 
   /** Ensures a lightweight Patient record exists for a name/phone/nationalId
    * combo typed inline on a reception form, so future searches find them. */
-  function ensurePatient(patientId: string | undefined, fullName: string, phone: string, nationalId?: string): string | undefined {
-    if (patientId) return patientId;
-    const existing = patients.find((p) => p.phone === phone && p.fullName === fullName);
-    if (existing) return existing.id;
+  function ensurePatientRecord(patientId: string | undefined, fullName: string, phone: string, nationalId?: string): { id: string; fileNumber?: string } | undefined {
+    const current = patientsRef.current;
+    if (patientId) return { id: patientId, fileNumber: current.find((p) => p.id === patientId)?.fileNumber };
+    const existing = current.find((p) => p.phone === phone && p.fullName === fullName);
+    if (existing) return { id: existing.id, fileNumber: existing.fileNumber };
     if (!fullName || !phone) return undefined;
-    const maxFile = patients.reduce((max, p) => Math.max(max, Number(p.fileNumber) || 0), 10000);
+    // رقم ملف جديد (يبدأ من 1) — يُنشأ مرة واحدة فقط لأول تسجيل للمريض
     const patient: Patient = {
-      id: `p${Date.now()}`, fileNumber: String(maxFile + 1), fullName, phone,
+      id: `p${Date.now()}`, fileNumber: nextFileNumber(current), fullName, phone,
       nationalId: nationalId ?? "", createdAt: nowIso(),
     };
+    patientsRef.current = [patient, ...current];
     setPatients((prev) => [patient, ...prev]);
-    return patient.id;
+    return { id: patient.id, fileNumber: patient.fileNumber };
+  }
+
+  function ensurePatient(patientId: string | undefined, fullName: string, phone: string, nationalId?: string): string | undefined {
+    return ensurePatientRecord(patientId, fullName, phone, nationalId)?.id;
   }
 
   function bookAppointment(input: AppointmentInput): Appointment {
@@ -86,16 +103,31 @@ export function ReceptionDataProvider({ children }: { children: ReactNode }) {
   }
 
   function addClinicReception(input: ClinicReceptionInput): ClinicReceptionRecord {
-    const patientId = ensurePatient(input.patientId, input.patientName, input.phone, input.nationalId);
+    const patient = ensurePatientRecord(input.patientId, input.patientName, input.phone, input.nationalId);
+    const sameDay = clinicReceptions.filter((r) => r.receptionDate === input.receptionDate).length;
+    const fileNumber = input.fileNumber ?? patient?.fileNumber;
+    const enteredAt = nowIso();
     const record: ClinicReceptionRecord = {
-      ...input, patientId, id: `cr${Date.now()}`, status: "new", createdAt: nowIso(),
+      ...input, patientId: patient?.id, fileNumber,
+      // كود الزيارة: تسلسل عام يبدأ من 1 ولا يتكرر
+      visitCode: input.visitCode ?? nextVisitNo(receptionsRef.current),
+      queueNo: input.queueNo ?? sameDay + 1,
+      id: `cr${Date.now()}`, status: "new", createdAt: enteredAt,
+      // وقت الدخول والمستخدم المسجِّل: يُحفظان مع السجل لحظة التسجيل ولا يتغيران لاحقًا
+      enteredAt, registeredBy: user?.name, registeredByUsername: user?.username,
     };
+    receptionsRef.current = [record, ...receptionsRef.current];
     setClinicReceptions((prev) => [record, ...prev]);
     return record;
   }
 
   function updateClinicReceptionStatus(id: string, status: ClinicReceptionStatus) {
     setClinicReceptions((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+  }
+
+  function updateClinicReceptionBilling(id: string, patch: Partial<Pick<ClinicReceptionRecord, "services" | "payments" | "paid">>) {
+    receptionsRef.current = receptionsRef.current.map((r) => (r.id === id ? { ...r, ...patch } : r));
+    setClinicReceptions((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   }
 
   function addSurgeryReception(input: SurgeryReceptionInput): SurgeryReceptionRecord {
@@ -118,7 +150,7 @@ export function ReceptionDataProvider({ children }: { children: ReactNode }) {
   const value: ReceptionDataValue = {
     patients, doctors, addDoctor, getPatientById, searchPatients,
     appointments, bookAppointment, cancelAppointment,
-    clinicReceptions, addClinicReception, updateClinicReceptionStatus,
+    clinicReceptions, addClinicReception, updateClinicReceptionStatus, updateClinicReceptionBilling,
     surgeryReceptions, addSurgeryReception, updateSurgeryReceptionStatus,
   };
 

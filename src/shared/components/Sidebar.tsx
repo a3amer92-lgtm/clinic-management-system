@@ -47,7 +47,7 @@ export default function Sidebar({ collapsed, mobileOpen, closeMobile }: SidebarP
           w-72`}
       >
         <div className="flex items-center gap-3 px-5 h-16 border-b border-slate-200 shrink-0">
-          <div className="w-9 h-9 rounded-xl bg-teal-700 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-primary-700 flex items-center justify-center shrink-0">
             <Stethoscope className="w-5 h-5 text-white" strokeWidth={1.75} />
           </div>
           {!collapsed && (
@@ -74,7 +74,7 @@ export default function Sidebar({ collapsed, mobileOpen, closeMobile }: SidebarP
                   onClick={() => (hasScreens ? toggleModule(mod.id) : go(`/${mod.id}`))}
                   title={collapsed ? mod.label : undefined}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors
-                    ${isActiveModule ? "bg-teal-50 text-teal-800 font-medium" : "text-slate-600 hover:bg-slate-50"}`}
+                    ${isActiveModule ? "bg-primary-50 text-primary-700 font-semibold" : "text-slate-700 hover:bg-primary-50 hover:text-primary-700"}`}
                 >
                   <Icon className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} />
                   {!collapsed && <span className="flex-1 text-right whitespace-nowrap overflow-hidden text-ellipsis">{mod.label}</span>}
@@ -86,7 +86,7 @@ export default function Sidebar({ collapsed, mobileOpen, closeMobile }: SidebarP
                 {!collapsed && hasScreens && isExpanded && (
                   <div className="mr-3 pr-3 border-r border-slate-100 mt-1 flex flex-col gap-0.5">
                     {mod.screens.map((screen) => {
-                      const screenPath = `/${mod.id}/${screen.id}`;
+                      const screenPath = `/${mod.id}/${screen.path ?? screen.id}`;
                       const screenKey = `${mod.id}:${screen.id}`;
                       const hasChildren = !!screen.children;
                       const screenActive = location.pathname === screenPath;
@@ -96,8 +96,8 @@ export default function Sidebar({ collapsed, mobileOpen, closeMobile }: SidebarP
                         <div key={screen.id}>
                           <button
                             onClick={() => (hasChildren ? toggleScreen(screenKey) : go(screenPath))}
-                            className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[13px] transition-colors
-                              ${screenActive ? "bg-teal-700 text-white" : "text-slate-500 hover:bg-slate-50 hover:text-slate-700"}`}
+                            className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors
+                              ${screenActive ? "bg-primary-700 text-white font-medium" : "text-slate-600 hover:bg-primary-50 hover:text-primary-700"}`}
                           >
                             <span className="flex-1 text-right whitespace-nowrap overflow-hidden text-ellipsis">{screen.label}</span>
                             {hasChildren && <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${screenExpanded ? "rotate-180" : ""}`} />}
@@ -112,8 +112,8 @@ export default function Sidebar({ collapsed, mobileOpen, closeMobile }: SidebarP
                                   <button
                                     key={child.id}
                                     onClick={() => go(childPath)}
-                                    className={`w-full text-right px-3 py-1.5 rounded-lg text-xs transition-colors
-                                      ${childActive ? "text-teal-700 font-medium bg-teal-50" : "text-slate-400 hover:text-slate-600 hover:bg-slate-50"}`}
+                                    className={`w-full text-right px-3 py-1.5 rounded-lg text-[13px] transition-colors
+                                      ${childActive ? "text-primary-700 font-semibold bg-primary-50" : "text-slate-500 hover:text-primary-700 hover:bg-primary-50"}`}
                                   >
                                     {child.label}
                                   </button>

@@ -15,7 +15,7 @@ import type { NavModule } from "../types/navigation";
  * dashboard in the system. Every module screen here is an operational page.
  */
 export const MODULES: NavModule[] = [
-  { id: "dashboard", label: "لوحة التحكم", icon: LayoutDashboard, screens: [] },
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, screens: [] },
   {
     id: "settings", label: "الإعدادات", icon: Settings,
     screens: [
@@ -42,7 +42,40 @@ export const MODULES: NavModule[] = [
         ]
       },
       { id: "visit-types", label: "أنواع الزيارات" },
+      { id: "services", label: "الخدمات والأسعار" },
+      { id: "contracts", label: "التعاقدات" },
       { id: "working-hours", label: "أوقات العمل" },
+      {
+        id: "hr", label: "الموارد البشرية", children: [
+          { id: "shifts", label: "أنضمـة ومواعيد الشيفتات" },
+          { id: "employees", label: "قائمة الموظفين" },
+          { id: "add-employee", label: "إضافة موظف" },
+          { id: "employee-card", label: "كارت الموظف" },
+          { id: "", label: "بنـــود المرتبــــات" },
+          { id: "salary-systems", label: "أنظمة المرتبــات" },
+          { id: "leave-systems", label: "أنظمة الإجـــازات" },
+          { id: "permission-systems", label: "أنظمة الاستئـذان" },
+          { id: "", label: "بنـــود المرتبــــات" },
+          { id: "", label: "عقـود العاملين" },
+          { id: "", label: "مسوغات التعـيين" },
+        ]
+      },
+      {
+        id: "org-structure", label: "الهيكل التنظيمي", children: [
+          { id: "departments", label: "الأقسام" },
+          { id: "units", label: "الوحدات" },
+          { id: "job-titles", label: "المسميات الوظيفية" },
+          { id: "branches", label: "الفروع" },
+          { id: "rooms", label: "الغرف" },
+        ]
+      },
+      {
+        id: "master-data", label: "البيانات التعريفية", children: [
+          { id: "governorates", label: "المحافظات" },
+          { id: "areas", label: "المناطق" },
+          { id: "nationalities", label: "الجنسيات" },
+        ]
+      },
       {
         id: "system", label: "إعدادات النظام", children: [
           { id: "general", label: "الإعدادات العامة" },
@@ -53,6 +86,7 @@ export const MODULES: NavModule[] = [
       },
       { id: "invoices", label: "إعدادات الفواتير" },
       { id: "printing", label: "إعدادات الطباعة" },
+      { id: "backup", label: "النسخ الاحتياطي" },
     ]
   },
   {
@@ -148,30 +182,15 @@ export const MODULES: NavModule[] = [
   {
     id: "hr", label: "الموارد البشرية", icon: UserCog,
     screens: [
-      {
-        id: "employees", label: "الموظفون", children: [
-          { id: "add", label: "إضافة موظف" },
-          { id: "file", label: "ملف الموظف" },
-        ]
-      },
-      { id: "departments", label: "الأقسام" },
-      { id: "jobs", label: "الوظائف" },
-      { id: "attendance", label: "الحضور والانصراف" },
-      {
-        id: "leaves", label: "الإجازات", children: [
-          { id: "requests", label: "طلبات الإجازات" },
-        ]
-      },
-      {
-        id: "payroll", label: "الرواتب", children: [
-          { id: "allowances", label: "البدلات" },
-          { id: "deductions", label: "الخصومات" },
-        ]
-      },
-      { id: "contracts", label: "العقود" },
-      { id: "evaluation", label: "تقييم الموظفين" },
-      { id: "documents", label: "المستندات" },
-      { id: "reports", label: "تقارير الموارد البشرية" },
+      { id: "employee-attendance", label: "حضور الموظفين" },
+      { id: "", label: "الحضور اليومى" },
+      { id: "attendance-details", path: "attendance/details", label: " الحضور والانصراف" },
+      { id: "deductions-additions", label: "خصومات وإضافات" },
+      { id: "", label: "الجدول الشهرى" },
+      { id: "", label: " الاجـــازات الرسمـية" },
+      { id: "leave-requests", path: "leaves/requests", label: "الإجــــازات" },
+      { id: "", label: "الاذونــات" },
+      { id: "", label: "الســــلف" },
     ]
   },
   {
@@ -198,21 +217,34 @@ export const MODULES: NavModule[] = [
     screens: [
       { id: "patients", label: "تقارير المرضى" },
       {
-        id: "reception", label: "تقارير الاستقبال", children: [
-          { id: "visits", label: "تقارير الزيارات" },
-          { id: "appointments", label: "تقارير المواعيد" },
+        id: "reception", label: " الاستقبال", children: [
+          { id: "visits", label: " الزيارات" },
+          { id: "appointments", label: " المواعيد" },
         ]
       },
-      { id: "laboratory", label: "تقارير المعمل" },
-      { id: "operations", label: "تقارير العمليات" },
-      { id: "inventory", label: "تقارير المخزون" },
-      { id: "crm", label: "تقارير CRM" },
-      { id: "hr", label: "تقارير الموارد البشرية" },
+      { id: "laboratory", label: " المعمل" },
+      { id: "operations", label: " العمليات" },
+      { id: "inventory", label: "المخزون" },
+      { id: "crm", label: "CRM" },
       {
-        id: "financial", label: "التقارير المالية", children: [
-          { id: "revenue", label: "تقارير الإيرادات" },
-          { id: "expense", label: "تقارير المصروفات" },
-          { id: "cash", label: "تقارير الخزينة" },
+        id: "hr", label: " الموارد البشرية", children: [
+          { id: "", label: " قائمة العاملين" },
+          { id: "attendance-movements", label: " حركات الحضور والانصراف" },
+          { id: "", label: " حضور وانصراف العـاملين" },
+          { id: "", label: " اجـــازات العـاملين" },
+          { id: "", label: " سـلـف العـاملين" },
+          { id: "", label: " خصومات ومكافأت العـاملين" },
+          { id: "", label: " مرتبات العـاملين تفصيلية" },
+          { id: "", label: " بنود مرتبات العـاملين تفصيلية" },
+          { id: "", label: " مرتبات العـاملين اجمـاليات" },  
+
+        ]
+      },
+      {
+        id: "financial", label: " المالية", children: [
+          { id: "revenue", label: " الإيرادات" },
+          { id: "expense", label: " المصروفات" },
+          { id: "cash", label: " الخزينة" },
         ]
       },
     ]

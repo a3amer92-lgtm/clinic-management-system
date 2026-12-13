@@ -31,7 +31,7 @@ export default function CheckInModal({ onClose }: CheckInModalProps) {
               </div>
               <button
                 onClick={() => checkInAppointment(a.id)}
-                className="flex items-center gap-1.5 text-xs font-medium text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-lg px-3 py-1.5 transition-colors"
+                className="flex items-center gap-1.5 text-xs font-medium text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-lg px-3 py-1.5 transition-colors"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" /> تسجيل الوصول
               </button>

@@ -28,13 +28,13 @@ export default function WaitingQueueTable() {
         <table className="w-full text-sm">
           <thead>
             <tr className="text-right text-xs text-slate-400 border-b border-slate-100">
-              <th className="py-2 font-medium">الترتيب</th>
-              <th className="py-2 font-medium">اسم المريض</th>
-              <th className="py-2 font-medium">الطبيب</th>
-              <th className="py-2 font-medium">وقت الوصول</th>
-              <th className="py-2 font-medium">مدة الانتظار</th>
-              <th className="py-2 font-medium">الحالة</th>
-              <th className="py-2 font-medium">الإجراءات</th>
+              <th className="py-2 font-semibold">الترتيب</th>
+              <th className="py-2 font-semibold">اسم المريض</th>
+              <th className="py-2 font-semibold">الطبيب</th>
+              <th className="py-2 font-semibold">وقت الوصول</th>
+              <th className="py-2 font-semibold">مدة الانتظار</th>
+              <th className="py-2 font-semibold">الحالة</th>
+              <th className="py-2 font-semibold">الإجراءات</th>
             </tr>
           </thead>
           <tbody>
@@ -94,7 +94,7 @@ function QueueActionIcon({ title, icon: Icon, onClick, disabled, tone }: {
       onClick={onClick}
       disabled={disabled}
       className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors disabled:opacity-30
-        ${tone === "rose" ? "text-rose-500 hover:bg-rose-50" : "text-slate-500 hover:bg-teal-50 hover:text-teal-700"}`}
+        ${tone === "rose" ? "text-rose-500 hover:bg-rose-50" : "text-slate-500 hover:bg-primary-50 hover:text-primary-700"}`}
     >
       <Icon className="w-4 h-4" />
     </button>

@@ -12,7 +12,7 @@ export default function PatientFilePage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-lg font-bold text-slate-800">ملف المريض</h1>
+        <h1 className="text-page-title text-slate-800">ملف المريض</h1>
         <p className="text-sm text-slate-500 mt-0.5">عرض تفاصيل المريض ومواعيده وزياراته</p>
       </div>
 
@@ -22,7 +22,7 @@ export default function PatientFilePage() {
           <div className="relative mb-4">
             <Search className="w-4 h-4 text-slate-300 absolute right-3 top-1/2 -translate-y-1/2" />
             <input
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-100 focus:border-teal-300"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300"
               placeholder="ابحث بالاسم أو رقم الملف..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -45,7 +45,7 @@ export default function PatientFilePage() {
         </div>
       ) : (
         <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6">
-          <button onClick={() => setSelectedPatientId(null)} className="text-xs font-medium text-teal-700 hover:text-teal-800 mb-4">
+          <button onClick={() => setSelectedPatientId(null)} className="text-xs font-medium text-primary-700 hover:text-primary-800 mb-4">
             ← اختيار مريض آخر
           </button>
           <PatientProfileContent patientId={selectedPatientId} />

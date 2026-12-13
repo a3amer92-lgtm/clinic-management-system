@@ -1,0 +1,112 @@
+import type { HrEmployee, HrShiftAssignment } from "../types";
+import { listShifts } from "./shiftsStore";
+import { migrateEmployee, validateAssignments } from "./employeeSchedule";
+
+/**
+ * دليل موظفي الموارد البشرية. يبدأ اسم المفتاح بـ clinic. ليدخل في النسخ الاحتياطي.
+ * الربط بجهاز البصمة يتم فقط عبر «كود ZK» المسجَّل للموظف — لا يُفترض أنه يساوي أي رقم داخلي،
+ * ولا يتم إنشاء موظفين تلقائياً.
+ */
+const STORAGE_KEY = "clinic.hr.employees.v1";
+
+export function listEmployees(): HrEmployee[] {
+  let list: HrEmployee[];
+  try {
+    const p = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]") as unknown;
+    list = Array.isArray(p) ? (p as HrEmployee[]) : [];
+  } catch {
+    return [];
+  }
+  // ترحيل تلقائي لمرة واحدة: shiftId (شيفت واحد) → shiftAssignments (كل أيام نظامه).
+  if (list.some((e) => e.shiftAssignments === undefined && e.shiftId)) {
+    const systems = listShifts();
+    const migrated = list.map((e) => migrateEmployee(e, systems));
+    if (migrated.some((e, i) => e !== list[i])) {
+      list = migrated;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch { /* التخزين غير متاح */ }
+    }
+  }
+  return list;
+}
+
+/** ترتيب أيام كل إسناد وإزالة التكرار. */
+function normalizeAssignments(a: HrShiftAssignment[] | undefined): HrShiftAssignment[] {
+  return (a ?? []).map((x) => ({ shiftId: x.shiftId, days: [...new Set(x.days)].sort((p, q) => p - q) }));
+}
+
+export function findEmployeeByZkCode(zkCode: string): HrEmployee | null {
+  const code = zkCode.trim();
+  return listEmployees().find((e) => e.zkCode === code) ?? null;
+}
+
+export type AddEmployeeResult = { ok: true; employee: HrEmployee } | { ok: false; error: string };
+
+export function addEmployee(
+  d: Pick<HrEmployee, "name" | "zkCode"> & Partial<Pick<HrEmployee, "shiftAssignments">> & Partial<Pick<HrEmployee, "classification" | "isDoctor">>,
+): AddEmployeeResult {
+  const name = d.name.trim();
+  const zkCode = d.zkCode.trim();
+  if (!name) return { ok: false, error: "أدخل اسم الموظف." };
+  if (!zkCode) return { ok: false, error: "أدخل كود الموظف في جهاز البصمة." };
+  const list = listEmployees();
+  const dup = list.find((e) => e.zkCode === zkCode);
+  if (dup) return { ok: false, error: `هذا الكود مسجل بالفعل للموظف «${dup.name}».` };
+  const shiftAssignments = normalizeAssignments(d.shiftAssignments);
+  const shiftError = validateAssignments(shiftAssignments, listShifts());
+  if (shiftError) return { ok: false, error: shiftError };
+  const employee: HrEmployee = {
+    id: `emp_${Date.now().toString(36)}`,
+    name, zkCode, shiftAssignments,
+    classification: d.classification?.trim() || undefined,
+    isDoctor: d.isDoctor ? true : undefined,
+    createdAt: new Date().toISOString(),
+  };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify([...list, employee]));
+  } catch {
+    return { ok: false, error: "تعذّر الحفظ (مساحة التخزين غير متاحة)." };
+  }
+  return { ok: true, employee };
+}
+
+function save(list: HrEmployee[]): boolean {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); return true; } catch { return false; }
+}
+
+export type MutateResult = { ok: true } | { ok: false; error: string };
+
+/** تعديل بيانات موظف (الاسم/الكود/الشيفتات/التصنيف/طبيب) مع منع تكرار كود ZK والتحقق من الشيفتات. */
+export function updateEmployee(
+  id: string, patch: Partial<Pick<HrEmployee, "name" | "zkCode" | "shiftAssignments" | "classification" | "isDoctor">>,
+): MutateResult {
+  const list = listEmployees();
+  const cur = list.find((e) => e.id === id);
+  if (!cur) return { ok: false, error: "الموظف غير موجود." };
+  const next = { ...cur, ...patch };
+  next.name = next.name.trim();
+  next.zkCode = next.zkCode.trim();
+  if (!next.name) return { ok: false, error: "أدخل اسم الموظف." };
+  if (!next.zkCode) return { ok: false, error: "أدخل كود الموظف في جهاز البصمة." };
+  if (patch.shiftAssignments !== undefined) {
+    next.shiftAssignments = normalizeAssignments(patch.shiftAssignments);
+    next.shiftId = undefined; // الحقل القديم لم يعد مستخدماً
+    const shiftError = validateAssignments(next.shiftAssignments, listShifts());
+    if (shiftError) return { ok: false, error: shiftError };
+  }
+  next.classification = next.classification?.trim() || undefined;
+  next.isDoctor = next.isDoctor ? true : undefined;
+  const dup = list.find((e) => e.id !== id && e.zkCode === next.zkCode);
+  if (dup) return { ok: false, error: `هذا الكود مسجل بالفعل للموظف «${dup.name}».` };
+  return save(list.map((e) => (e.id === id ? next : e))) ? { ok: true } : { ok: false, error: "تعذّر الحفظ." };
+}
+
+export function deleteEmployee(id: string): MutateResult {
+  return save(listEmployees().filter((e) => e.id !== id)) ? { ok: true } : { ok: false, error: "تعذّر الحذف." };
+}
+
+/** التصنيفات المستخدمة حالياً (بدون تكرار، مرتبة) — للاقتراحات والفلاتر. */
+export function listClassifications(): string[] {
+  const set = new Set<string>();
+  for (const e of listEmployees()) if (e.classification?.trim()) set.add(e.classification.trim());
+  return [...set].sort((a, b) => a.localeCompare(b, "ar"));
+}

@@ -5,10 +5,11 @@ import { useReceptionData } from "../context/ReceptionDataContext";
 import { OPERATING_DEPARTMENTS, SURGERY_TYPES, TODAY } from "../data/mockData";
 import { SurgeryReceptionStatusBadge } from "../components/StatusBadge";
 import Toast from "../components/Toast";
+import { useWindowDirty } from "../../../shared/windows/WindowManagerContext";
 import { SURGERY_RECEPTION_STATUS_LABELS, type Patient, type SurgeryReceptionStatus } from "../types";
 
 const inputClass =
-  "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-100 focus:border-teal-300";
+  "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1.5";
 const errorClass = "text-xs text-rose-600 mt-1";
 const NEW_PATIENT = "__new__";
@@ -32,6 +33,9 @@ export default function SurgeryReceptionPage() {
   const [notes, setNotes] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [toast, setToast] = useState<string | null>(null);
+
+  // نظام النوافذ: تنبيه قبل إغلاق الشاشة لو بها بيانات لم تُحفظ.
+  useWindowDirty(patientName.trim() !== "" || phone.trim() !== "" || surgeonId !== "" || surgeryTime !== "" || notes.trim() !== "");
 
   const isNewPatient = patientChoice === NEW_PATIENT;
   const selectedSurgeon = doctors.find((d) => d.id === surgeonId);
@@ -67,7 +71,7 @@ export default function SurgeryReceptionPage() {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-lg font-bold text-slate-800">استقبال العمليات</h1>
+        <h1 className="text-page-title text-slate-800">استقبال العمليات</h1>
         <p className="text-sm text-slate-500 mt-0.5">تسجيل استقبال المريض المقرر له عملية ومتابعة حالة التجهيز</p>
       </div>
 
@@ -148,7 +152,7 @@ export default function SurgeryReceptionPage() {
 
           <button
             onClick={handleSubmit}
-            className="flex items-center justify-center gap-2 bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors self-start"
+            className="flex items-center justify-center gap-2 bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors self-start"
           >
             <CheckCircle2 className="w-4 h-4" /> تسجيل الاستقبال
           </button>
@@ -165,13 +169,13 @@ export default function SurgeryReceptionPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-right text-xs text-slate-400 border-b border-slate-100">
-                    <th className="py-2 font-medium">الوقت</th>
-                    <th className="py-2 font-medium">المريض</th>
-                    <th className="py-2 font-medium">نوع العملية</th>
-                    <th className="py-2 font-medium">الجراح</th>
-                    <th className="py-2 font-medium">القسم</th>
-                    <th className="py-2 font-medium">الحالة</th>
-                    <th className="py-2 font-medium">تغيير الحالة</th>
+                    <th className="py-2 font-semibold">الوقت</th>
+                    <th className="py-2 font-semibold">المريض</th>
+                    <th className="py-2 font-semibold">نوع العملية</th>
+                    <th className="py-2 font-semibold">الجراح</th>
+                    <th className="py-2 font-semibold">القسم</th>
+                    <th className="py-2 font-semibold">الحالة</th>
+                    <th className="py-2 font-semibold">تغيير الحالة</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -187,7 +191,7 @@ export default function SurgeryReceptionPage() {
                         <select
                           value={r.status}
                           onChange={(e) => updateSurgeryReceptionStatus(r.id, e.target.value as SurgeryReceptionStatus)}
-                          className="text-xs border border-slate-200 rounded-lg px-2 py-1.5 text-slate-600 bg-white focus:outline-none focus:ring-2 focus:ring-teal-100"
+                          className="text-xs border border-slate-200 rounded-lg px-2 py-1.5 text-slate-600 bg-white focus:outline-none focus:ring-2 focus:ring-primary-100"
                         >
                           {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{SURGERY_RECEPTION_STATUS_LABELS[s]}</option>)}
                         </select>

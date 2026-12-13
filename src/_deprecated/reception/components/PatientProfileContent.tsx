@@ -27,7 +27,7 @@ export default function PatientProfileContent({ patientId }: { patientId: string
           <h3 className="font-bold text-slate-800 text-lg">{patient.fullName}</h3>
           <p className="text-xs text-slate-400 mt-0.5">ملف رقم {patient.fileNumber}</p>
         </div>
-        <span className="text-xs bg-teal-50 text-teal-700 rounded-full px-3 py-1">
+        <span className="text-xs bg-primary-50 text-primary-700 rounded-full px-3 py-1">
           {calcAge(patient.birthDate)} سنة — {genderLabel(patient.gender)}
         </span>
       </div>
@@ -36,7 +36,7 @@ export default function PatientProfileContent({ patientId }: { patientId: string
         <InfoRow icon={Phone} label="الهاتف" value={patient.phone} dir="ltr" />
         <InfoRow icon={CreditCard} label="الرقم القومي" value={patient.nationalId} dir="ltr" />
         <InfoRow icon={Calendar} label="آخر زيارة" value={formatDate(patient.lastVisit)} />
-        <InfoRow icon={MapPin} label="العنوان" value={patient.address || "—"} />
+        <InfoRow icon={MapPin} label="المنطقة" value={patient.address || "—"} />
         <InfoRow icon={ShieldCheck} label="جهة التأمين" value={patient.insuranceProvider || "بدون تأمين"} />
         <InfoRow icon={Calendar} label="الطبيب المتابع" value={getDoctorById(patient.lastDoctorId ?? "")?.name || "—"} />
       </div>

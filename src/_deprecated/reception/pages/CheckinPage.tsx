@@ -26,7 +26,7 @@ export default function CheckinPage() {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-lg font-bold text-slate-800">تسجيل الوصول</h1>
+        <h1 className="text-page-title text-slate-800">تسجيل الوصول</h1>
         <p className="text-sm text-slate-500 mt-0.5">سجّل وصول المرضى أصحاب المواعيد المؤكدة اليوم</p>
       </div>
 
@@ -44,7 +44,7 @@ export default function CheckinPage() {
                 </div>
                 <button
                   onClick={() => handleCheckIn(a.id)}
-                  className="flex items-center gap-1.5 text-sm font-medium text-white bg-teal-700 hover:bg-teal-800 rounded-xl px-4 py-2 transition-colors"
+                  className="flex items-center gap-1.5 text-sm font-medium text-white bg-primary-700 hover:bg-primary-800 rounded-xl px-4 py-2 transition-colors"
                 >
                   <UserCheck2 className="w-4 h-4" /> تسجيل الوصول
                 </button>

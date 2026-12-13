@@ -4,7 +4,7 @@ export default function VisitTypesSettingsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-lg font-bold text-slate-800">أنواع الزيارات</h1>
+        <h1 className="text-page-title text-slate-800">أنواع الزيارات</h1>
         <p className="text-sm text-slate-500 mt-0.5">أنواع الزيارات المستخدمة في حجز المواعيد واستقبال العيادات</p>
       </div>
 

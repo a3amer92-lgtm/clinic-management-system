@@ -8,7 +8,7 @@ interface ReceptionStatCardProps {
 }
 
 const TONE_CLASSES: Record<NonNullable<ReceptionStatCardProps["tone"]>, string> = {
-  teal: "bg-teal-50 text-teal-700",
+  teal: "bg-primary-50 text-primary-700",
   amber: "bg-amber-50 text-amber-700",
   sky: "bg-sky-50 text-sky-700",
   rose: "bg-rose-50 text-rose-700",

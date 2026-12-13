@@ -41,7 +41,7 @@ export const PATIENT_MIX = [
   { name: "طوارئ", value: 8 },
 ];
 
-export const PIE_COLORS = ["#0f766e", "#0369a1", "#5eead4", "#94a3b8"];
+export const PIE_COLORS = ["#2554C7", "#0ea5e9", "#86A6F0", "#94a3b8"];
 
 export const ACTIVITIES = [
   { text: "تم تسجيل مريض جديد — أحمد سامي", time: "منذ 6 دقائق" },
