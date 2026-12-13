@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { HrEmployee, HrShiftDay, HrShiftSystem } from "../types.ts";
+import type { HrEmployee, HrShiftDay, HrShiftSystem } from "../types/index.ts";
 import { employeeSchedule, migrateEmployee, validateAssignments } from "./employeeSchedule.ts";
 import { buildMonthDetails, computeCoverage } from "./attendanceDetails.ts";
 import { effectivePunch } from "./punchDirection.ts";

@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "typecheck:test": "tsc -p tsconfig.test.json",
+    "test": "node --import tsx --test \"src/**/*.test.mts\"",
     "lint": "oxlint",
     "preview": "vite preview"
   },
@@ -26,6 +28,7 @@
     "oxlint": "^1.79.0",
     "postcss": "^8.5.28",
     "tailwindcss": "^4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "~6.0.2",
     "vite": "^8.2.2"
   }

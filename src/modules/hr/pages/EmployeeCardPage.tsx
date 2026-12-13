@@ -21,8 +21,8 @@ import "./EmployeeCardPage.css";
  */
 
 type Draft = EmployeeCardData & { name: string; zkCode: string };
-type StrKey = { [K in keyof Draft]: Draft[K] extends string ? K : never }[keyof Draft];
-type BoolKey = { [K in keyof Draft]: Draft[K] extends boolean ? K : never }[keyof Draft];
+type StrKey = { [K in keyof Draft]-?: Draft[K] extends string ? K : never }[keyof Draft];
+type BoolKey = { [K in keyof Draft]-?: Draft[K] extends boolean ? K : never }[keyof Draft];
 
 const W = 1452;
 /** ارتفاع المساحة التي كان يشغلها الهيدر المحذوف (يُزاح المحتوى لأعلى بهذا المقدار دون تغيير أي إحداثي داخلي). */
@@ -145,7 +145,7 @@ function Chk({ c, k, x, y }: { c: Ctx; k: BoolKey; x: number; y: number }) {
 }
 
 const SIDE_LINKS_R = ["حركات الحضور والانصراف", "تفاصيل الحضور والانصراف","خصومات ومكافأت","الأجازات", "الأذونات","السلف"];
-const SIDE_LINKS_L = [];
+const SIDE_LINKS_L: string[] = [];
 const KINDS: { v: Draft["kind"]; label: string; cx: number; lr: number }[] = [
   { v: "regular", label: "موظف", cx: 1049, lr: 1031 },
   { v: "doctor", label: "طبيب", cx: 967, lr: 949 },
@@ -401,7 +401,7 @@ export default function EmployeeCardPage() {
       <T xr={742} y={333} size={16}>رقم التأمين</T>
       <F c={c} k="insuranceNumber" x={427} y={320} w={226} />
 
-      <T xr={603} y={365} size={16}></T>
+      <T xr={603} y={365} size={16}>{""}</T>
       <F c={c} k="judicialOrder" x={427} y={352} w={84} />
 
       {/* ===== البيانات الوظيفية ===== */}

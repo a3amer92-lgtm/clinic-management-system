@@ -23,5 +23,5 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src"],
-  "exclude": ["src/_deprecated"]
+  "exclude": ["src/_deprecated", "src/**/*.test.mts"]
 }

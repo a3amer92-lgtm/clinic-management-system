@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { addService, allocatePaid, calcLine, calcTotals, isSettled, lineFromService, paymentsStillCovered, validatePayment } from "./modules/reception/billing.ts";
-import { EMPTY_DRAFT, type CatalogService } from "./shared/data/servicesCatalog.ts";
+import { addService, allocatePaid, calcLine, calcTotals, isSettled, lineFromService, paymentsStillCovered, validatePayment } from "./billing.ts";
+import { EMPTY_DRAFT, type CatalogService } from "../../shared/data/servicesCatalog.ts";
 
 const svc = (o: Partial<CatalogService>): CatalogService => ({ ...EMPTY_DRAFT, id: "s" + o.code, categoryPrices: {}, createdAt: "", ...o } as CatalogService);
 const consult = svc({ code: "1", name: "كشف", basePrice: 400 });

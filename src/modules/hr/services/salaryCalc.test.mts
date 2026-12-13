@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { HrShiftDay, HrShiftSystem } from "../types.ts";
+import type { HrShiftDay, HrShiftSystem } from "../types/index.ts";
 import { computeSalaryFields, parseAmount, shiftHours, hourlyFromSalary } from "./salaryCalc.ts";
 
 const day = (d: number, i: string, o: string, next = false): HrShiftDay =>
