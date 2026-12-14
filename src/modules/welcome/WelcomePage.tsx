@@ -60,20 +60,18 @@ export default function WelcomePage() {
 
   return (
     <div className="-mx-4 lg:-mx-6 -mt-2 lg:-mt-3 -mb-4 lg:-mb-6 min-h-[calc(100dvh-100px)] px-4 lg:px-10 pb-4 bg-[#edf4fe] text-slate-800 dark:bg-slate-950 dark:text-slate-100">
-      {/* صورة الترحيب بعرض الشاشة كاملاً، بنسبتها الأصلية دون قص */}
-      <header className="-mx-4 lg:-mx-10 mb-4">
+      {/* صورة الترحيب بعرض الشاشة كاملاً، وتمتد حتى الحد العلوي لكروت الأقسام (بلا فراغ).
+          أسفل الصورة شفاف (لا موجات)، فتظهر خلفية الصفحة نفسها في الوضعين الفاتح والداكن. */}
+      <header className="relative -mx-4 lg:-mx-10 h-[calc(min(37.5vw,46dvh)+52px+clamp(12px,2dvh,24px))] overflow-hidden">
         <h1 className="sr-only">مرحباً بك في نظام العيادات</h1>
-        <img src={banner} width={2048} height={768} alt="أهلاً وسهلاً، مرحباً بك في نظام العيادات" className="block w-full h-[clamp(150px,36dvh,520px)] object-cover object-[70%_70%] dark:brightness-[.8]" />
+        <img src={banner} width={2048} height={768} alt="أهلاً وسهلاً، مرحباً بك في نظام العيادات" className="absolute inset-0 block w-full h-full object-cover object-center dark:brightness-[.8]" />
+        {/* زر الوصول السريع فوق المنطقة السفلية من الصورة، بنفس موضعه ومقاسه السابقين */}
+        <h2 aria-label="الوصول السريع" className="absolute start-4 lg:start-10 bottom-[clamp(12px,2dvh,24px)] flex items-center justify-center p-2 rounded-xl bg-primary-100 dark:bg-primary-950">
+          <Zap className="w-5 h-5 fill-primary-600 text-primary-600 dark:text-primary-300" aria-hidden="true" />
+        </h2>
       </header>
 
       <div className="w-full flex flex-col gap-[clamp(12px,2dvh,24px)]">
-
-        <div className="flex">
-          <h2 className="flex items-center gap-2 px-5 py-2 rounded-xl bg-primary-100 dark:bg-primary-950 font-bold text-lg text-[#14307a] dark:text-primary-200">
-            <Zap className="w-5 h-5 fill-primary-600 text-primary-600 dark:text-primary-300" aria-hidden="true" />
-            الوصول السريع
-          </h2>
-        </div>
 
         <nav aria-label="الأقسام الرئيسية" className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-[clamp(10px,1.2vw,20px)]">
           {CARDS.map((c) => (
