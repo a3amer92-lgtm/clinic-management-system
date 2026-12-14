@@ -84,7 +84,7 @@ export default function BackupSettingsPage() {
         <p className="text-sm text-slate-500 mt-0.5">تنزيل نسخة من بيانات النظام المحفوظة على هذا المتصفح أو استعادتها من ملف</p>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 max-w-xl">
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 w-full">
         <p className="text-sm text-slate-600 leading-relaxed mb-4">
           يتم حفظ النسخة كملف JSON على جهازك. تشمل بيانات النظام المخزّنة محلياً (مثل التعاقدات والخدمات والأسعار)،
           ولا تشمل كلمة المرور أو جلسة الدخول.

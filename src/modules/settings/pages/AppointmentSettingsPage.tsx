@@ -24,8 +24,8 @@ export default function AppointmentSettingsPage() {
         <p className="text-sm text-slate-500 mt-0.5">التحكم في مدة الموعد والفترات الزمنية وقواعد الحجز</p>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 max-w-xl">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 w-full">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-4">
           <div>
             <label className={labelClass}>مدة الموعد (دقيقة)</label>
             <input type="number" min={5} step={5} className={inputClass} dir="ltr" value={slotDuration} onChange={(e) => setSlotDuration(Number(e.target.value))} />

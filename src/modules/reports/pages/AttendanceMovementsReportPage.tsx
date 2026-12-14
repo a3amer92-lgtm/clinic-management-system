@@ -137,7 +137,7 @@ export default function AttendanceMovementsReportPage() {
   const movementLabel = MOVEMENT_OPTIONS.find((o) => o.value === applied.movement)?.label ?? "";
 
   return (
-    <div className="flex flex-col gap-3 w-full max-w-6xl mx-auto px-2 sm:px-4">
+    <div className="flex flex-col gap-3 w-full px-2 sm:px-4">
       {/* العنوان */}
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-xl bg-primary-50 dark:bg-primary-950/40 flex items-center justify-center">

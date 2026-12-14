@@ -77,7 +77,7 @@ export default function SurgeryReceptionPage() {
 
       <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6">
         <h2 className="font-semibold text-slate-800 mb-4">بيانات الاستقبال</h2>
-        <div className="flex flex-col gap-4 max-w-2xl">
+        <div className="flex flex-col gap-4 w-full">
           <div>
             <label className={labelClass}>المريض</label>
             <select className={inputClass} value={patientChoice} onChange={(e) => setPatientChoice(e.target.value)}>
@@ -89,7 +89,7 @@ export default function SurgeryReceptionPage() {
           </div>
 
           {isNewPatient && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-4">
               <div>
                 <label className={labelClass}>اسم المريض *</label>
                 <input className={inputClass} value={patientName} onChange={(e) => setPatientName(e.target.value)} />
@@ -103,7 +103,7 @@ export default function SurgeryReceptionPage() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-4">
             <div>
               <label className={labelClass}>نوع العملية</label>
               <select className={inputClass} value={surgeryType} onChange={(e) => setSurgeryType(e.target.value)}>
@@ -137,7 +137,7 @@ export default function SurgeryReceptionPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-4">
             <div>
               <label className={labelClass}>وقت العملية *</label>
               <input type="time" className={inputClass} dir="ltr" value={surgeryTime} onChange={(e) => setSurgeryTime(e.target.value)} />

@@ -24,7 +24,7 @@ export default function DemoBackupSection() {
   }
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 max-w-xl">
+    <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 w-full">
       <h2 className="text-sm font-bold text-slate-800 mb-2">النسخة التجريبية (Demo)</h2>
       {demo && (
         <dl className="text-sm text-slate-600 mb-4">

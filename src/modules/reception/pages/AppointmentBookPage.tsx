@@ -13,7 +13,7 @@ export default function AppointmentBookPage() {
         <p className="text-sm text-slate-500 mt-0.5">اختر المريض والطبيب والموعد المناسب</p>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 max-w-xl">
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 w-full">
         <AppointmentForm initialPatientId={prefillPatient?.id} />
       </div>
     </div>

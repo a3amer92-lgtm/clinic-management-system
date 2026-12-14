@@ -395,7 +395,7 @@ function DayPanel({ d, title, label }: { d: DayDetail; title: string; label: str
             : d.status === "noshift" ? "لا يوجد نظام حضور مسند للموظف." : "لا توجد شيفتات في هذا اليوم."}
         </p>
       ) : (
-        <div className={`grid gap-3 ${d.shifts.length > 1 ? "md:grid-cols-2" : "grid-cols-1 max-w-2xl"}`}>
+        <div className={`grid gap-3 ${d.shifts.length > 1 ? "md:grid-cols-[repeat(auto-fit,minmax(min(100%,420px),1fr))]" : "grid-cols-1"}`}>
           {d.shifts.map((s, i) => <ShiftCard key={i} s={s} />)}
         </div>
       )}

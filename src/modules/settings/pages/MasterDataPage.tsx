@@ -135,14 +135,14 @@ export default function MasterDataPage({ kind }: { kind: MasterKind }) {
   return (
     <div className="flex flex-col gap-3">
       {notice && (
-        <div role={notice.tone === "err" ? "alert" : "status"} className={`max-w-4xl rounded-xl border px-3 py-2 text-sm ${notice.tone === "ok"
+        <div role={notice.tone === "err" ? "alert" : "status"} className={`w-full rounded-xl border px-3 py-2 text-sm ${notice.tone === "ok"
           ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"
           : "border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"}`}>
           {notice.text}
         </div>
       )}
       {dirty && (
-        <div role="status" className="max-w-4xl rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+        <div role="status" className="w-full rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
           لديك تغييرات غير محفوظة. اضغط «حفظ» في الهيدر (Ctrl+S).
         </div>
       )}
@@ -152,7 +152,7 @@ export default function MasterDataPage({ kind }: { kind: MasterKind }) {
           if (ev.key !== "Enter" || ev.repeat || ev.nativeEvent.isComposing) return;
           ev.preventDefault();
           if (dirty) onSave();
-        }} aria-label={t.title} className="w-full max-w-4xl overflow-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        }} aria-label={t.title} className="w-full overflow-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <table className="w-full min-w-[640px] border-collapse">
           <thead>
             <tr>

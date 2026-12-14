@@ -52,21 +52,21 @@ export default function WelcomePage() {
   const { user } = useAuth();
   const { windows, openScreen } = useWindowManager();
   const [now] = useState(() => Date.now());
-  const [recent] = useState(() => readRecent(user?.username ?? "").slice(0, 4));
+  const [recent] = useState(() => readRecent(user?.username ?? "").slice(0, 12));
   const [pendingLeaves] = useState(() => listLeaves().filter((l) => l.status === "طلب").length);
 
   // شاشة الترحيب لا تظهر طالما توجد نوافذ مفتوحة (مثلًا عند الرجوع بزر المتصفح).
   if (windows.length) return <Navigate to={windows[windows.length - 1].key} replace />;
 
   return (
-    <div className="-mx-4 lg:-mx-6 -mt-2 lg:-mt-3 -mb-4 lg:-mb-6 min-h-[calc(100vh-100px)] px-4 lg:px-10 pb-4 bg-[#edf4fe] text-slate-800 dark:bg-slate-950 dark:text-slate-100">
+    <div className="-mx-4 lg:-mx-6 -mt-2 lg:-mt-3 -mb-4 lg:-mb-6 min-h-[calc(100dvh-100px)] px-4 lg:px-10 pb-4 bg-[#edf4fe] text-slate-800 dark:bg-slate-950 dark:text-slate-100">
       {/* صورة الترحيب بعرض الشاشة كاملاً، بنسبتها الأصلية دون قص */}
       <header className="-mx-4 lg:-mx-10 mb-4">
         <h1 className="sr-only">مرحباً بك في نظام العيادات</h1>
-        <img src={banner} width={2048} height={768} alt="أهلاً وسهلاً، مرحباً بك في نظام العيادات" className="block w-full h-auto dark:brightness-[.8]" />
+        <img src={banner} width={2048} height={768} alt="أهلاً وسهلاً، مرحباً بك في نظام العيادات" className="block w-full h-[clamp(150px,36dvh,520px)] object-cover object-[70%_70%] dark:brightness-[.8]" />
       </header>
 
-      <div className="max-w-[1600px] mx-auto flex flex-col gap-4">
+      <div className="w-full flex flex-col gap-[clamp(12px,2dvh,24px)]">
 
         <div className="flex">
           <h2 className="flex items-center gap-2 px-5 py-2 rounded-xl bg-primary-100 dark:bg-primary-950 font-bold text-lg text-[#14307a] dark:text-primary-200">
@@ -75,11 +75,11 @@ export default function WelcomePage() {
           </h2>
         </div>
 
-        <nav aria-label="الأقسام الرئيسية" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <nav aria-label="الأقسام الرئيسية" className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-[clamp(10px,1.2vw,20px)]">
           {CARDS.map((c) => (
             <button key={c.path} type="button" onClick={() => openScreen(c.path)}
-              className={`${PANEL} ${FOCUS} flex flex-col items-center gap-1 px-2 py-4 hover:shadow-lg transition-shadow`}>
-              <img src={c.icon} alt="" className="h-14 object-contain" />
+              className={`${PANEL} ${FOCUS} flex flex-col items-center gap-1 px-2 py-[clamp(10px,2dvh,20px)] hover:shadow-lg transition-shadow`}>
+              <img src={c.icon} alt="" className="h-[clamp(40px,6dvh,64px)] object-contain" />
               <span className="font-bold text-lg text-[#14307a] dark:text-primary-200">{c.label}</span>
               <span className="text-sm text-slate-500 dark:text-slate-400">{c.hint}</span>
               <span className="mt-2 grid place-items-center w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-950">
@@ -89,7 +89,7 @@ export default function WelcomePage() {
           ))}
         </nav>
 
-        <div className="grid md:grid-cols-2 gap-4 items-stretch">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] gap-[clamp(10px,1.2vw,20px)] items-stretch">
           <Panel title="تنبيهات هامة" icon={Bell}>
             {pendingLeaves ? (
               <button type="button" className={ROW} onClick={() => openScreen("/hr/leaves/requests")}>
@@ -103,10 +103,10 @@ export default function WelcomePage() {
 
           <Panel title="آخر الشاشات المستخدمة" icon={History}>
             {!recent.length && <p className="py-5 text-center text-sm text-slate-500 dark:text-slate-400">ستظهر هنا الشاشات التي تفتحها</p>}
-            {recent.map(({ path, at }) => {
+            {recent.map(({ path, at }, i) => {
               const Icon = path.includes("leaves") ? CalendarDays : Users;
               return (
-                <button key={path} type="button" className={ROW} onClick={() => openScreen(path)}>
+                <button key={path} type="button" className={`${ROW} ${i >= 4 ? "hidden [@media(min-height:900px)]:flex" : ""}`} onClick={() => openScreen(path)}>
                   <Icon className="w-5 h-5 text-primary-600 dark:text-primary-300" aria-hidden="true" />
                   <span className="flex-1 truncate">{resolveScreen(path)!.title}</span>
                   <span className="text-xs text-slate-400 whitespace-nowrap">{ago(at, now)}</span>

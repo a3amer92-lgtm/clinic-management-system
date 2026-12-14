@@ -44,21 +44,21 @@ export default function AddEmployeePage() {
         <p className="text-sm text-slate-500 mt-0.5">تسجيل موظف وربطه بكوده في جهاز البصمة</p>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 max-w-xl">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="sm:col-span-2">
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 w-full">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-4">
+          <div className="col-span-full">
             <label className={labelClass}>اسم الموظف</label>
             <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
           </div>
-          <div className="sm:col-span-2">
+          <div className="col-span-full">
             <label className={labelClass}>كود الموظف في جهاز البصمة (ZK)</label>
             <input className={inputClass} dir="ltr" value={zkCode} onChange={(e) => setZkCode(e.target.value)} />
           </div>
-          <div className="sm:col-span-2">
+          <div className="col-span-full">
             <label className={labelClass}>نظام الحضور (الشيفت)</label>
             <EmployeeShiftsField value={shiftAssignments} shifts={allShifts} onChange={setShiftAssignments} />
           </div>
-          <div className="sm:col-span-2">
+          <div className="col-span-full">
             <label className={labelClass}>التصنيف</label>
             <input className={inputClass} list="employee-classifications" value={classification}
               onChange={(e) => setClassification(e.target.value)} placeholder="مثال: موظف اتصالات" />
@@ -66,7 +66,7 @@ export default function AddEmployeePage() {
               {classifications.map((c) => <option key={c} value={c} />)}
             </datalist>
           </div>
-          <label className="sm:col-span-2 flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+          <label className="col-span-full flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
             <input type="checkbox" className="w-4 h-4 accent-primary-700" checked={isDoctor}
               onChange={(e) => setIsDoctor(e.target.checked)} />
             طبيب

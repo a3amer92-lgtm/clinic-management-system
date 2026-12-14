@@ -109,14 +109,14 @@ export default function PermissionSystemsPage() {
   return (
     <div className="flex flex-col gap-3">
       {notice && (
-        <div role={notice.tone === "err" ? "alert" : "status"} className={`max-w-3xl rounded-xl border px-3 py-2 text-sm ${notice.tone === "ok"
+        <div role={notice.tone === "err" ? "alert" : "status"} className={`w-full rounded-xl border px-3 py-2 text-sm ${notice.tone === "ok"
           ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"
           : "border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"}`}>
           {notice.text}
         </div>
       )}
 
-      <section aria-label="أنظمة الاستئذان" className="w-full max-w-3xl overflow-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <section aria-label="أنظمة الاستئذان" className="w-full overflow-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <table className="w-full min-w-[640px] border-collapse">
           <thead>
             <tr>

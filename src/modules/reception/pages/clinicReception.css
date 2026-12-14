@@ -200,9 +200,9 @@
     background:#E6F4E8;color:#1D6631;border-top:1px solid #CFE8D4;border-radius:0 0 14px 14px;}
 .cr .a-services .pay-total .lbl{font-weight:700;font-size:14px}
 .cr .a-services .pay-total .val{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;direction:ltr;line-height:1.1}
-.cr .a-services .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px;padding:22px 20px;max-width:900px}
+.cr .a-services .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px 20px;padding:22px 20px}
 .cr .a-services .form-grid .full{grid-column:1/-1}
-.cr .a-services .tl{list-style:none;margin:0;padding:24px 24px 8px;max-width:520px}
+.cr .a-services .tl{list-style:none;margin:0;padding:24px 24px 8px}
 .cr .a-services .tl li{position:relative;padding-inline-start:30px;padding-bottom:24px;--dot:var(--in-dot);--ring:var(--in-bg)}
 .cr .a-services .tl li::before{content:"";position:absolute;inset-inline-start:0;top:3px;width:12px;height:12px;border-radius:50%;
     background:var(--dot);box-shadow:0 0 0 3px var(--ring);}
@@ -257,7 +257,7 @@
 .cr .q-empty{padding:40px 16px;text-align:center;color:var(--muted)}
 .cr .status-bar{display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:10px 12px;border-radius:10px;background:var(--sky-2);border:1px solid var(--line-2)}
 .cr .status-bar label{font-weight:600;color:var(--navy);white-space:nowrap}
-.cr .status-bar .ctl{height:36px;max-width:220px}
+.cr .status-bar .ctl{height:36px;max-width:min(100%,260px)}
 
 /* أعمدة الطبيب والحالة بعرض ثابت ومحاذاة موحدة في كل الصفوف */
 .cr .q-extra{text-align:start}
@@ -505,8 +505,8 @@
 .cr .card-head .meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* الجداول: ارتفاعها يتبع ارتفاع الشاشة بدل قيم ثابتة (التمرير الداخلي باقٍ) */
-.cr .a-services .service-panel{min-height:clamp(240px,38vh,340px)}
-.cr .a-services .tbl-scroll{max-height:clamp(240px,48vh,440px)}
+.cr .a-services .service-panel{min-height:clamp(240px,38dvh,520px)}
+.cr .a-services .tbl-scroll{max-height:clamp(240px,calc(100dvh - 300px),1100px)}
 
 /* ---- توزيع الشاشات الكبيرة: الأساسية | الزيارة في صف واحد (حقلان في كل منهما) ---- */
 @media (min-width:900px){
@@ -521,8 +521,7 @@
         "basic basic basic basic basic basic visit visit visit visit visit visit"
         "services services services services services services services services fin fin fin fin";}
 .cr .queue-wrap{min-height:0;height:100%}
-.cr .a-basic .grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
-.cr .a-visit .grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cr .a-basic .grid-3,.cr .a-visit .grid-2{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
 /* الحساب المالي: بنود التعاقد/المريض/الخصم/المسدد في عمودين بدل صف لكل بند */
 .cr .fin-list{grid-template-columns:repeat(2,minmax(0,1fr))}
 .cr .fin-list .fin-item .val{font-size:15px}
@@ -612,7 +611,7 @@
 .cr .a-services .svc .name{min-width:92px;white-space:nowrap}
 
 /* مساحة فارغة أقل: ارتفاع أدنى أصغر للوحة الخدمات + مسافات أضغط في الحساب المالي */
-.cr .a-services .service-panel{min-height:clamp(180px,28vh,260px)}
+.cr .a-services .service-panel{min-height:clamp(180px,28dvh,520px)}
 @media (min-width:900px){
 .cr .a-fin .fin-list{margin-top:6px;gap:5px}
 .cr .a-fin .fin-due{margin-top:6px}
@@ -646,16 +645,12 @@
    توزيع حسب الدقة: 900–1199 حقلان في الصف، من 1200 ثلاثة حقول،
    ومن 1700 ثلاثة كروت في صف واحد (الأساسية | الزيارة | الحساب المالي) والخدمات تحتها
    ===================================================================== */
-@media (min-width:1200px){
-.cr .a-basic .grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
-.cr .a-visit .grid-2{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
 @media (min-width:1700px){
 .cr .page.no-queue{
       grid-template-areas:
-        "basic basic basic basic visit visit visit visit fin fin fin fin"
+        "basic basic basic basic basic visit visit visit visit fin fin fin"
         "services services services services services services services services services services services services";}
-.cr .fin-list{grid-template-columns:repeat(4,minmax(0,1fr))}
+.cr .fin-list{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 }
 
 /* =====================================================================
@@ -680,38 +675,10 @@
 .cr .queue-float{bottom:12px}
 }
 
+/* Expanded: على الشاشات الكبيرة لا تُكبَّر الخطوط؛ المساحة تُستغل في أعمدة أكثر وجداول أطول */
 @media (min-width:2200px){
-.cr{font-size:17px}
-.cr .page{gap:24px}
-.cr .card-head{padding:14px 24px}
-.cr .card-head h2{font-size:19px}
-.cr .card-head .meta{font-size:15px}
-.cr .card-head .ico{width:36px;height:36px}
-.cr .card-head .pbar-tools .icon-btn{width:36px;height:36px}
-.cr .card-body{padding:22px 24px}
-.cr .grid-3,.cr .grid-2{gap:18px 22px}
-.cr .field > label{font-size:15.5px}
-.cr .ctl{height:46px;font-size:16.5px;padding:0 14px}
-.cr textarea.ctl{height:auto;min-height:76px}
-.cr .field .hint{font-size:14px}
-.cr .btn-primary,.cr .btn-ghost{font-size:16px;height:46px}
-.cr .fin-item{padding:11px 16px}
-.cr .fin-list .fin-item .val{font-size:19px}
-.cr .fin-hero{padding:14px 18px}
-.cr .fin-hero .val{font-size:36px}
-.cr .fin-hero .lbl,.cr .fin-due .lbl{font-size:16px}
-.cr .fin-due{padding:14px 18px}
-.cr .fin-due .val{font-size:30px}
-.cr .sub{font-size:14.5px}
-.cr .a-services .service-tab{font-size:16px;padding:14px 20px 11px}
-.cr .a-services .svc thead th,.cr .a-services table.pay thead th{font-size:14.5px;padding:12px 8px}
-.cr .a-services .svc td,.cr .a-services table.pay td{font-size:15.5px;padding:14px 8px}
-.cr .a-services table.pay{font-size:15px}
-.cr .queue-float{width:min(700px,100%)}
-.cr .queue-float .q-name{font-size:17px}
-.cr .queue-float .q-time,.cr .queue-float .q-extra{font-size:15px}
-.cr .queue-float .q-no{font-size:15px}
-.cr .queue-float .q-row{grid-template-columns:14px 32px 52px minmax(0,1.4fr) minmax(90px,1fr) 108px;padding:12px 14px}
+.cr .page{gap:20px}
+.cr .queue-float{width:min(620px,100%)}
 }
 
 /* =====================================================================
@@ -795,12 +762,14 @@
 .cr .id-chip__ico{width:24px;height:24px}
 .cr .name-search .ctl{height:40px}
 }
-@media (min-width:2200px){
-.cr .name-search .ctl{height:52px;font-size:17px}
-.cr .pbar-info .chip{font-size:15px;padding:6px 14px}
-.cr .id-chip{min-height:46px}
-.cr .id-chip__txt b{font-size:12px}
-.cr .id-chip__txt bdi{font-size:17px}
-.cr .pbar-last{font-size:14.5px}
-.cr .icon-btn{width:40px;height:40px}
+
+/* =====================================================================
+   استغلال الارتفاع: منطقة الخدمات تمتد لتملأ ما تبقى من الشاشة (لا ارتفاع ثابت)،
+   فتظهر صفوف أكثر على الشاشات الطويلة وتقل الحاجة للتمرير.
+   ===================================================================== */
+@media (min-width:900px){
+.cr .page.no-queue{min-height:calc(100dvh - 150px);grid-template-rows:auto minmax(0,1fr)}
+.cr .a-services{min-height:0}
+.cr .a-services .service-panel{flex:1 1 auto;min-height:0}
+.cr .a-services .tbl-scroll{max-height:calc(100dvh - 260px)}
 }

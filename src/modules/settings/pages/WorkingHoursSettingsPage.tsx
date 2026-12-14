@@ -37,7 +37,7 @@ export default function WorkingHoursSettingsPage() {
         <p className="text-sm text-slate-500 mt-0.5">أيام وساعات العمل المعتمدة لحجز المواعيد</p>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 max-w-xl">
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 w-full">
         <label className={labelClass}>أيام العمل</label>
         <div className="flex flex-wrap gap-2 mb-4">
           {DAYS.map((d) => (
@@ -52,7 +52,7 @@ export default function WorkingHoursSettingsPage() {
           ))}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-4">
           <div>
             <label className={labelClass}>بداية العمل</label>
             <input type="time" className={inputClass} dir="ltr" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
