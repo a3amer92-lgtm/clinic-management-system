@@ -14,7 +14,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   ref
 ) {
   const baseInput =
-    "h-10 w-full rounded-xl border bg-white px-3 text-sm text-slate-800 " +
+    "h-(--ui-input-height) w-full rounded-(--ui-radius-md) border bg-white px-(--ui-control-padding-x) text-(length:--ui-font-size-control) text-slate-800 " +
     "placeholder:text-slate-400 transition-colors " +
     "focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400 " +
     "disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed " +
@@ -31,7 +31,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   return (
     <div className={fullWidth ? "w-full" : ""}>
       {label && (
-        <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+        <label className="mb-(--ui-space-1) block text-(length:--ui-font-size-helper) font-(weight:--ui-font-weight-medium) text-slate-700 dark:text-slate-300">
           {label}
           {required && <span className="text-rose-500 mr-0.5">*</span>}
         </label>
@@ -48,9 +48,9 @@ const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           </span>
         )}
       </div>
-      {error && <p className="mt-1 text-xs text-rose-500">{error}</p>}
+      {error && <p className="mt-(--ui-space-1) text-(length:--ui-font-size-helper) text-rose-500">{error}</p>}
       {!error && hint && (
-        <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">{hint}</p>
+        <p className="mt-(--ui-space-1) text-(length:--ui-font-size-helper) text-slate-400 dark:text-slate-500">{hint}</p>
       )}
     </div>
   );

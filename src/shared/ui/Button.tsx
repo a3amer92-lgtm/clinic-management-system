@@ -31,9 +31,9 @@ const VARIANT_CLASSES: Record<Variant, string> = {
 };
 
 const SIZE_CLASSES: Record<Size, string> = {
-  sm: "h-8 px-3 text-xs gap-1.5 rounded-lg",
-  md: "h-10 px-4 text-sm gap-2 rounded-xl",
-  lg: "h-12 px-6 text-base gap-2.5 rounded-xl",
+  sm: "h-(--ui-button-height-sm) px-(--ui-control-padding-x) text-(length:--ui-font-size-control) gap-(--ui-space-2) rounded-(--ui-radius-md)",
+  md: "h-(--ui-button-height) px-(--ui-space-4) text-(length:--ui-font-size-control) gap-(--ui-space-2) rounded-(--ui-radius-md)",
+  lg: "h-(--ui-button-height-lg) px-(--ui-space-6) text-(length:--ui-font-size-control) gap-(--ui-space-2) rounded-(--ui-radius-md)",
 };
 
 export default function Button({
@@ -48,7 +48,7 @@ export default function Button({
   ...rest
 }: ButtonProps) {
   const baseClasses =
-    "inline-flex items-center justify-center font-medium transition-colors " +
+    "inline-flex items-center justify-center font-(weight:--ui-font-weight-medium) leading-5 transition-colors " +
     "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 focus-visible:ring-offset-2 " +
     "dark:focus-visible:ring-offset-slate-900 " +
     "disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none";

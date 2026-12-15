@@ -13,7 +13,7 @@ const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textare
   ref
 ) {
   const baseTextarea =
-    "w-full rounded-xl border bg-white px-3 py-2 text-sm text-slate-800 " +
+    "w-full min-h-(--ui-textarea-min-height) rounded-(--ui-radius-md) border bg-white px-(--ui-control-padding-x) py-(--ui-space-2) text-(length:--ui-font-size-control) leading-5 text-slate-800 " +
     "placeholder:text-slate-400 transition-colors resize-vertical " +
     "focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400 " +
     "disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed " +
@@ -28,7 +28,7 @@ const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textare
   return (
     <div className={fullWidth ? "w-full" : ""}>
       {label && (
-        <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+        <label className="mb-(--ui-space-1) block text-(length:--ui-font-size-helper) font-(weight:--ui-font-weight-medium) text-slate-700 dark:text-slate-300">
           {label}
           {required && <span className="text-rose-500 mr-0.5">*</span>}
         </label>
@@ -39,9 +39,9 @@ const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textare
         className={`${baseTextarea} ${stateClasses} ${className}`}
         {...rest}
       />
-      {error && <p className="mt-1 text-xs text-rose-500">{error}</p>}
+      {error && <p className="mt-(--ui-space-1) text-(length:--ui-font-size-helper) text-rose-500">{error}</p>}
       {!error && hint && (
-        <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">{hint}</p>
+        <p className="mt-(--ui-space-1) text-(length:--ui-font-size-helper) text-slate-400 dark:text-slate-500">{hint}</p>
       )}
     </div>
   );

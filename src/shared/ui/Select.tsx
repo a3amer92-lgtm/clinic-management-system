@@ -32,7 +32,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
   ref
 ) {
   const baseSelect =
-    "h-10 w-full rounded-xl border bg-white px-3 text-sm text-slate-800 cursor-pointer " +
+    "h-(--ui-select-height) w-full rounded-(--ui-radius-md) border bg-white px-(--ui-control-padding-x) text-(length:--ui-font-size-control) text-slate-800 cursor-pointer " +
     "transition-colors appearance-none " +
     "bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%228%22 viewBox=%220 0 12 8%22><path d=%22M1 1.5l5 5 5-5%22 fill=%22none%22 stroke=%22%2364748b%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/></svg>')] " +
     "bg-no-repeat bg-[length:12px_8px] bg-[position:left_0.75rem_center] pl-9 " +
@@ -51,7 +51,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
   return (
     <div className={fullWidth ? "w-full" : ""}>
       {label && (
-        <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+        <label className="mb-(--ui-space-1) block text-(length:--ui-font-size-helper) font-(weight:--ui-font-weight-medium) text-slate-700 dark:text-slate-300">
           {label}
           {required && <span className="text-rose-500 mr-0.5">*</span>}
         </label>
@@ -75,9 +75,9 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
           </option>
         ))}
       </select>
-      {error && <p className="mt-1 text-xs text-rose-500">{error}</p>}
+      {error && <p className="mt-(--ui-space-1) text-(length:--ui-font-size-helper) text-rose-500">{error}</p>}
       {!error && hint && (
-        <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">{hint}</p>
+        <p className="mt-(--ui-space-1) text-(length:--ui-font-size-helper) text-slate-400 dark:text-slate-500">{hint}</p>
       )}
     </div>
   );

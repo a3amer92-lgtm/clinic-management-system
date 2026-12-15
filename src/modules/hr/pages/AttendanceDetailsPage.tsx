@@ -32,7 +32,7 @@ function StatusBadge({ status, label }: { status: DayStatus | ShiftStatus; label
   const st = STATUS_STYLE[status];
   const Icon = st.icon;
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border ps-2.5 pe-1.5 py-1 text-xs font-bold whitespace-nowrap ${st.cls}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full border ps-2.5 pe-1.5 py-0.5 text-xs font-bold whitespace-nowrap ${st.cls}`}>
       {label ?? DAY_STATUS_LABEL[status as DayStatus]}
       <Icon aria-hidden="true" className={`w-4 h-4 ${st.iconCls}`} />
     </span>
@@ -47,8 +47,10 @@ const STAT_CARDS = [
   { key: "leaveDays", label: "أيام الإجازة", icon: Umbrella, cls: "bg-violet-50 border-violet-200 dark:bg-violet-950/30 dark:border-violet-900", num: "text-violet-900 dark:text-violet-200", ico: "text-violet-600" },
 ] as const;
 
-const thClass = "px-3 py-3 text-sm font-bold text-start text-white bg-blue-900 dark:bg-blue-950 border-x border-blue-800/60";
-const tdClass = "px-3 py-2.5 text-sm border-x border-slate-200/70 dark:border-slate-700/70";
+/* كثافة موحّدة مع شاشة «حضور الموظفين»: رأس py-2 وخلايا px-3 بخط 14px. الخلايا py-1 لأن عمودي
+   الشيفت والتاريخ يحويان سطرين (الاسم + الموعد) فيبقى ارتفاع الصف أقل ما يمكن دون قصّ المحتوى. */
+const thClass = "px-3 py-2 text-sm font-bold text-start text-white bg-blue-900 dark:bg-blue-950 border-x border-blue-800/60";
+const tdClass = "px-3 py-1 text-sm border-x border-slate-200/70 dark:border-slate-700/70";
 
 /** «لم يحن» لأيام قادمة، و«لم يحضر بعد» لليوم الجاري الذي لم تُسجَّل فيه بصمة. */
 function dayLabel(d: DayDetail, todayKey: string): string {
@@ -160,28 +162,28 @@ tr{page-break-inside:avoid}tr:nth-child(even) td{background:#f1f5f9}</style></he
 
   const employeeOptions = useMemo(() => sortedEmployees.map((e) => ({ value: e.id, label: e.name })), [sortedEmployees]);
   const iconBtn =
-    "w-10 h-10 inline-flex items-center justify-center bg-white dark:bg-slate-900 text-blue-800 dark:text-blue-300 " +
+    "w-9 h-9 inline-flex items-center justify-center bg-white dark:bg-slate-900 text-blue-800 dark:text-blue-300 " +
     "hover:bg-blue-50 dark:hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400";
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       {/* الشريط العلوي */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-gradient-to-l from-blue-900 to-blue-700 px-4 py-3 text-white shadow-sm">
-        <Users aria-hidden="true" className="w-7 h-7" />
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-gradient-to-l from-blue-900 to-blue-700 px-4 py-1.5 text-white shadow-sm">
+        <Users aria-hidden="true" className="w-6 h-6" />
         <h1 className="text-page-title">تفاصيل الحضور والانصراف</h1>
         <div className="ms-auto flex items-center gap-2">
           <button type="button" onClick={refresh} title="تحديث من آخر البصمات المحفوظة" aria-label="تحديث"
-            className="h-9 w-9 inline-flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
+            className="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
             <RefreshCw aria-hidden="true" className="w-4 h-4" />
           </button>
           <button type="button" onClick={printReport} disabled={!employee}
-            className="h-9 px-3 inline-flex items-center gap-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
+            className="h-8 px-3 inline-flex items-center gap-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
             <Printer aria-hidden="true" className="w-4 h-4" />طباعة
           </button>
           <div ref={exportRef} className="relative">
             <button type="button" aria-haspopup="menu" aria-expanded={exportOpen} disabled={!employee}
               onClick={() => setExportOpen((v) => !v)}
-              className="h-9 px-3 inline-flex items-center gap-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
+              className="h-8 px-3 inline-flex items-center gap-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
               <Download aria-hidden="true" className="w-4 h-4" />تصدير<ChevronDown aria-hidden="true" className="w-3.5 h-3.5" />
             </button>
             {exportOpen && (
@@ -200,7 +202,7 @@ tr{page-break-inside:avoid}tr:nth-child(even) td{background:#f1f5f9}</style></he
 
       {/* الموظف والشهر */}
       <section aria-label="اختيار الموظف والشهر"
-        className="flex flex-wrap items-end gap-x-6 gap-y-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 sm:p-4">
+        className="flex flex-wrap items-end gap-x-4 gap-y-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3">
         <div className="w-full sm:w-72 flex items-end gap-2">
           <User aria-hidden="true" className="w-5 h-5 text-blue-800 dark:text-blue-300 mb-2 shrink-0" />
           <SearchableSelect className="flex-1" label="الموظف" value={employeeId} options={employeeOptions}
@@ -210,15 +212,15 @@ tr{page-break-inside:avoid}tr:nth-child(even) td{background:#f1f5f9}</style></he
           <span className="block text-[11px] font-medium text-slate-500 mb-1">
             <CalendarDays aria-hidden="true" className="inline w-3.5 h-3.5 me-1 text-blue-800 dark:text-blue-300" />الشهر
           </span>
-          <div className="inline-flex items-stretch rounded-lg border border-slate-300 dark:border-slate-600 overflow-hidden divide-x divide-x-reverse divide-slate-200 dark:divide-slate-700">
+          <div className="inline-flex h-9 items-stretch rounded-lg border border-slate-300 dark:border-slate-600 overflow-hidden divide-x divide-x-reverse divide-slate-200 dark:divide-slate-700">
             <button type="button" className={iconBtn} onClick={() => shiftMonth(-1)} aria-label="الشهر السابق" title="الشهر السابق">
-              <ChevronRight aria-hidden="true" className="w-5 h-5" />
+              <ChevronRight aria-hidden="true" className="w-4 h-4" />
             </button>
-            <output aria-live="polite" className="min-w-40 px-4 inline-flex items-center justify-center text-sm font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 tabular-nums">
+            <output aria-live="polite" className="min-w-36 px-3 inline-flex items-center justify-center text-sm font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 tabular-nums">
               {monthLabel(year, month)}
             </output>
             <button type="button" className={iconBtn} onClick={() => shiftMonth(1)} aria-label="الشهر التالي" title="الشهر التالي">
-              <ChevronLeft aria-hidden="true" className="w-5 h-5" />
+              <ChevronLeft aria-hidden="true" className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -240,20 +242,20 @@ tr{page-break-inside:avoid}tr:nth-child(even) td{background:#f1f5f9}</style></he
             {STAT_CARDS.map((c) => {
               const Icon = c.icon;
               return (
-                <div key={c.key} className={`rounded-2xl border p-3 sm:p-4 ${c.cls}`}>
+                <div key={c.key} className={`rounded-2xl border px-3 py-2 ${c.cls}`}>
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`text-3xl font-extrabold tabular-nums ${c.num}`}>{stats[c.key]}</span>
-                    <Icon aria-hidden="true" className={`w-9 h-9 ${c.ico}`} />
+                    <span className={`text-2xl leading-7 font-extrabold tabular-nums ${c.num}`}>{stats[c.key]}</span>
+                    <Icon aria-hidden="true" className={`w-7 h-7 ${c.ico}`} />
                   </div>
-                  <div className={`mt-1 text-sm font-bold ${c.num}`}>{c.label}</div>
-                  {c.key === "leaveDays" && <div className="text-[11px] text-slate-500 mt-0.5">لا يوجد سجل إجازات في النظام</div>}
-                  {c.key === "presentDays" && <div className="text-[11px] text-slate-500 mt-0.5">يشمل أيام التأخير</div>}
+                  <div className={`text-sm font-bold ${c.num}`}>{c.label}</div>
+                  {c.key === "leaveDays" && <div className="text-[11px] leading-4 text-slate-500">لا يوجد سجل إجازات في النظام</div>}
+                  {c.key === "presentDays" && <div className="text-[11px] leading-4 text-slate-500">يشمل أيام التأخير</div>}
                 </div>
               );
             })}
           </section>
 
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-slate-600 dark:text-slate-300 px-1">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-0.5 text-sm text-slate-600 dark:text-slate-300 px-1">
             <span>إجمالي ساعات العمل: <b className="tabular-nums text-blue-900 dark:text-blue-300">{formatHours(stats.workedMinutes)}</b> ساعة</span>
             <span>إجمالي التأخير: <b className="tabular-nums text-orange-700 dark:text-orange-400">{stats.lateMinutes}</b> دقيقة</span>
             <span>إجمالي الخروج المبكر: <b className="tabular-nums text-amber-700 dark:text-amber-400">{stats.earlyMinutes}</b> دقيقة</span>
@@ -277,7 +279,9 @@ tr{page-break-inside:avoid}tr:nth-child(even) td{background:#f1f5f9}</style></he
           {/* الجدول — الشهر كاملاً بدون ترقيم صفحات */}
           <section aria-label={`سجل ${monthLabel(year, month)}`}
             className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
-            <div className="overflow-auto max-h-[62vh]">
+            {/* على الشاشات الكبيرة: الارتفاع = الشاشة − (الهيدر 56 + التنقل 48 + البانر والفلاتر والكروت والملخص ≈ 290 + التذييل ≈ 55 + هوامش ≈ 30)
+                 فيظهر أكبر عدد من الأيام دون تمرير للصفحة. وإن ظهر تنبيه إضافي يكبر التمرير داخل الجدول فقط. */}
+            <div className="overflow-auto max-h-[70vh] lg:max-h-[max(300px,calc(100vh-480px))]">
               <table className="w-full min-w-[1040px] border-collapse">
                 <thead className="sticky top-0 z-10">
                   <tr>
@@ -303,13 +307,13 @@ tr{page-break-inside:avoid}tr:nth-child(even) td{background:#f1f5f9}</style></he
                           <td className={`${tdClass} text-center`}>
                             <button type="button" onClick={() => toggle(d.date)} aria-expanded={isOpen} aria-controls={panelId}
                               aria-label={`${isOpen ? "إخفاء" : "عرض"} تفاصيل يوم ${longDate(d, year, month)}`}
-                              className="w-8 h-8 rounded-full inline-flex items-center justify-center bg-blue-100 text-blue-800 hover:bg-blue-200 dark:bg-blue-950 dark:text-blue-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">
+                              className="w-7 h-7 rounded-full inline-flex items-center justify-center bg-blue-100 text-blue-800 hover:bg-blue-200 dark:bg-blue-950 dark:text-blue-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400">
                               <ChevronDown aria-hidden="true" className={`w-4 h-4 transition-transform ${isOpen ? "rotate-180" : ""}`} />
                             </button>
                           </td>
                           <td className={tdClass}>
-                            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                              <span className="text-base font-bold tabular-nums">{d.dayOfMonth}</span>
+                            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0">
+                              <span className="text-[15px] leading-5 font-bold tabular-nums">{d.dayOfMonth}</span>
                               <span className="text-slate-500">{d.weekday}</span>
                               <bdi className="text-xs text-slate-400 tabular-nums">{slash(d.date)}</bdi>
                               {d.date === todayKey && <span className="text-[11px] font-bold text-blue-700">اليوم</span>}
@@ -317,11 +321,11 @@ tr{page-break-inside:avoid}tr:nth-child(even) td{background:#f1f5f9}</style></he
                           </td>
                           <td className={tdClass}>
                             {d.shifts.length === 0 ? <span className="text-slate-400">—</span> : (
-                              <div className="flex flex-col gap-1.5">
+                              <div className="flex flex-col gap-1">
                                 {d.shifts.map((sh, k) => (
                                   <div key={k} title={`${sh.name} ${shortRange(sh)}`} className="max-w-[7rem]">
-                                    <div className="truncate font-medium">{sh.name}</div>
-                                    <div className="text-[11px] text-slate-400 tabular-nums" dir="ltr">{shortRange(sh)}</div>
+                                    <div className="truncate font-medium leading-5">{sh.name}</div>
+                                    <div className="text-[11px] leading-4 text-slate-400 tabular-nums" dir="ltr">{shortRange(sh)}</div>
                                   </div>
                                 ))}
                               </div>
@@ -339,7 +343,7 @@ tr{page-break-inside:avoid}tr:nth-child(even) td{background:#f1f5f9}</style></he
                             {d.workedMinutes !== null ? formatDuration(d.workedMinutes) : <span className="font-normal text-slate-400">--</span>}
                           </td>
                           <td className={tdClass}>
-                            <div className="flex flex-wrap gap-1.5">
+                            <div className="flex flex-wrap gap-1">
                               {d.lateMinutes > 0 && <span className="rounded-md bg-orange-100 text-orange-800 px-2 py-0.5 text-xs font-bold dark:bg-orange-950/50 dark:text-orange-300">تأخير {formatDuration(d.lateMinutes)}</span>}
                               {d.earlyMinutes > 0 && <span className="rounded-md bg-amber-100 text-amber-800 px-2 py-0.5 text-xs font-bold dark:bg-amber-950/50 dark:text-amber-300">خروج مبكر {formatDuration(d.earlyMinutes)}</span>}
                               {d.lateMinutes === 0 && d.earlyMinutes === 0 && <span className="text-slate-400">—</span>}
@@ -364,7 +368,7 @@ tr{page-break-inside:avoid}tr:nth-child(even) td{background:#f1f5f9}</style></he
               </table>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 px-4 py-2.5 border-t border-slate-100 dark:border-slate-800 bg-blue-50/60 dark:bg-slate-800/40 text-sm text-blue-900 dark:text-blue-200">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-0.5 px-4 py-1.5 border-t border-slate-100 dark:border-slate-800 bg-blue-50/60 dark:bg-slate-800/40 text-sm text-blue-900 dark:text-blue-200">
               <span className="inline-flex items-center gap-2"><Info aria-hidden="true" className="w-4 h-4" />يمكن الضغط على السهم لعرض تفاصيل الشيفتات الخاصة بكل يوم</span>
               <span className="ms-auto text-slate-600 dark:text-slate-300">عرض الشهر كاملاً: <b className="tabular-nums">{days.length}</b> يوم</span>
               {(stats.pendingDays > 0 || stats.noDataDays > 0) && (
@@ -384,8 +388,8 @@ tr{page-break-inside:avoid}tr:nth-child(even) td{background:#f1f5f9}</style></he
 /* ---------- تفاصيل اليوم أسفل صفّه ---------- */
 function DayPanel({ d, title, label }: { d: DayDetail; title: string; label: string }) {
   return (
-    <div className="bg-blue-50/70 dark:bg-slate-800/60 px-4 py-3">
-      <div className="flex flex-wrap items-center gap-3 mb-3">
+    <div className="bg-blue-50/70 dark:bg-slate-800/60 px-3 py-2">
+      <div className="flex flex-wrap items-center gap-3 mb-2">
         <h3 className="text-sm font-bold text-blue-900 dark:text-blue-200">{title}</h3>
         <StatusBadge status={d.status} label={label} />
       </div>
@@ -395,7 +399,7 @@ function DayPanel({ d, title, label }: { d: DayDetail; title: string; label: str
             : d.status === "noshift" ? "لا يوجد نظام حضور مسند للموظف." : "لا توجد شيفتات في هذا اليوم."}
         </p>
       ) : (
-        <div className={`grid gap-3 ${d.shifts.length > 1 ? "md:grid-cols-[repeat(auto-fit,minmax(min(100%,420px),1fr))]" : "grid-cols-1"}`}>
+        <div className={`grid gap-2 ${d.shifts.length > 1 ? "md:grid-cols-[repeat(auto-fit,minmax(min(100%,420px),1fr))]" : "grid-cols-1"}`}>
           {d.shifts.map((s, i) => <ShiftCard key={i} s={s} />)}
         </div>
       )}
@@ -411,12 +415,12 @@ function ShiftCard({ s }: { s: ShiftDetail }) {
   const row = "flex items-center justify-between gap-3 text-sm";
   const val = "font-bold tabular-nums text-slate-800 dark:text-slate-100";
   return (
-    <div className={`rounded-xl border bg-white dark:bg-slate-900 p-3 ${toneCls}`}>
-      <div className="flex items-center justify-between mb-2">
+    <div className={`rounded-xl border bg-white dark:bg-slate-900 p-2.5 ${toneCls}`}>
+      <div className="flex items-center justify-between mb-1.5">
         <span className="text-sm font-bold text-blue-900 dark:text-blue-200">الشيفت: {s.name}</span>
         <StatusBadge status={s.status} label={SHIFT_STATUS_LABEL[s.status]} />
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
         <div className={row}><span className="text-slate-500 inline-flex items-center gap-1"><LogIn aria-hidden="true" className="w-3.5 h-3.5" />موعد الحضور</span><span className={val}>{formatTime12(s.scheduledIn)}</span></div>
         <div className={row}><span className="text-slate-500 inline-flex items-center gap-1"><LogIn aria-hidden="true" className="w-3.5 h-3.5" />الحضور الفعلي</span>
           <span className={s.actualIn ? val : "text-slate-400"}>{s.actualIn ? formatTime12(s.actualIn) : "غير مسجَّل"}</span></div>
@@ -425,7 +429,7 @@ function ShiftCard({ s }: { s: ShiftDetail }) {
         <div className={row}><span className="text-slate-500 inline-flex items-center gap-1"><LogOut aria-hidden="true" className="w-3.5 h-3.5" />الانصراف الفعلي</span>
           <span className={s.actualOut ? val : "text-slate-400"}>{s.actualOut ? `${formatTime12(s.actualOut)}${nextDayNote(s.scheduledIn, s.actualOut)}` : "غير مسجَّل"}</span></div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5 pt-2.5 border-t border-slate-100 dark:border-slate-800 text-sm font-bold">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-sm font-bold">
         {s.status === "late" && <span className="inline-flex items-center gap-1 text-rose-600"><Clock aria-hidden="true" className="w-4 h-4" />تأخير {s.lateMinutes} دقيقة</span>}
         {(s.status === "present") && s.actualIn && <span className="inline-flex items-center gap-1 text-emerald-600"><CheckCircle2 aria-hidden="true" className="w-4 h-4" />لا يوجد تأخير</span>}
         {s.earlyMinutes > 0 && <span className="inline-flex items-center gap-1 text-amber-600"><LogOut aria-hidden="true" className="w-4 h-4" />خروج مبكر {s.earlyMinutes} دقيقة</span>}
@@ -446,7 +450,7 @@ function ShiftCard({ s }: { s: ShiftDetail }) {
 function PunchCell({ d, kind }: { d: DayDetail; kind: "in" | "out" }) {
   if (d.shifts.length === 0) return <span className="text-slate-400">—</span>;
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-0.5">
       {d.shifts.map((s, i) => {
         const at = kind === "in" ? s.actualIn : s.actualOut;
         if (at) {

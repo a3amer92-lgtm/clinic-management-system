@@ -16,7 +16,7 @@ interface Props {
 }
 
 const fieldClass =
-  "h-9 w-full rounded-lg border border-slate-300 bg-white ps-2.5 pe-8 text-sm text-slate-800 " +
+  "h-(--ui-input-height) w-full rounded-(--ui-radius-md) border border-slate-300 bg-white ps-(--ui-control-padding-x) pe-8 text-(length:--ui-font-size-control) text-slate-800 " +
   "focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400 " +
   "dark:bg-slate-800 dark:text-slate-100 dark:border-slate-600";
 
@@ -62,7 +62,7 @@ export default function SearchableSelect({ label, value, options, onChange, allL
 
   return (
     <div ref={rootRef} className={`relative ${className}`}>
-      <label htmlFor={`${uid}-input`} className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">{label}</label>
+      <label htmlFor={`${uid}-input`} className="block text-(length:--ui-font-size-helper) font-(weight:--ui-font-weight-medium) text-slate-500 dark:text-slate-400 mb-(--ui-space-1)">{label}</label>
       <div className="relative">
         <input
           id={`${uid}-input`}
@@ -80,19 +80,19 @@ export default function SearchableSelect({ label, value, options, onChange, allL
           onKeyDown={onKeyDown}
         />
         {!open && !value && (
-          <span className="absolute inset-y-0 start-2.5 flex items-center text-sm text-slate-500 pointer-events-none">{allLabel}</span>
+          <span className="absolute inset-y-0 start-(--ui-control-padding-x) flex items-center text-(length:--ui-font-size-control) text-slate-500 pointer-events-none">{allLabel}</span>
         )}
         <ChevronDown aria-hidden="true" className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 end-2.5 pointer-events-none" />
       </div>
       {open && (
         <ul id={listId} role="listbox" aria-label={label}
-          className="absolute z-30 mt-1 w-full min-w-48 max-h-60 overflow-auto rounded-lg border border-slate-200 bg-white shadow-lg py-1 dark:bg-slate-800 dark:border-slate-700">
-          {shown.length === 0 && <li className="px-3 py-2 text-sm text-slate-400">لا توجد نتائج</li>}
+          className="absolute z-30 mt-(--ui-space-1) w-full min-w-48 max-h-60 overflow-auto rounded-(--ui-radius-md) border border-slate-200 bg-white shadow-lg py-(--ui-space-1) dark:bg-slate-800 dark:border-slate-700">
+          {shown.length === 0 && <li className="px-(--ui-control-padding-x) py-(--ui-space-2) text-(length:--ui-font-size-control) leading-5 text-slate-400">لا توجد نتائج</li>}
           {shown.map((o, i) => (
             <li key={o.value || "__all"} id={`${uid}-opt-${i}`} role="option" aria-selected={o.value === value}
               onMouseDown={(e) => { e.preventDefault(); pick(o); }}
               onMouseEnter={() => setActive(i)}
-              className={`px-3 py-1.5 text-sm cursor-pointer ${i === active ? "bg-primary-50 text-primary-800 dark:bg-primary-950/40 dark:text-primary-300" : "text-slate-700 dark:text-slate-200"} ${o.value === value ? "font-semibold" : ""}`}>
+              className={`px-(--ui-control-padding-x) py-(--ui-space-2) text-(length:--ui-font-size-control) leading-5 cursor-pointer ${i === active ? "bg-primary-50 text-primary-800 dark:bg-primary-950/40 dark:text-primary-300" : "text-slate-700 dark:text-slate-200"} ${o.value === value ? "font-semibold" : ""}`}>
               {o.label}
             </li>
           ))}
