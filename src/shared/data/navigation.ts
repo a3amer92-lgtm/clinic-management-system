@@ -48,7 +48,7 @@ export const MODULES: NavModule[] = [
       {
         id: "hr", label: "الموارد البشرية", children: [
           { id: "shifts", label: "أنضمـة ومواعيد الشيفتات" },
-          { id: "employees", label: "قائمة الموظفين" },
+          { id: "employees", label: "توزيع شيفتات الموظفين" },
           { id: "add-employee", label: "إضافة موظف" },
           { id: "employee-card", label: "كارت الموظف" },
           { id: "", label: "بنـــود المرتبــــات" },

@@ -1,5 +1,6 @@
 import type { HrShiftDay, ScheduledDay } from "../types";
 import { MAX_DISTANCE_HOURS, atTime, parseLocal, shiftDayIndex } from "./punchDirection";
+import { endDayOffset, isZeroLengthShift } from "./shiftTime";
 
 /**
  * حساب تفاصيل الحضور والانصراف الشهرية لموظف واحد من البصمات المخزنة ونظام الشيفت المسند له.
@@ -108,11 +109,11 @@ export function computeCoverage(recordTimes: string[]): Coverage {
 
 function instanceFor(day: Date, sd: HrShiftDay | undefined): { inAt: Date; outAt: Date } | null {
   if (!sd) return null;
+  if (isZeroLengthShift(sd.checkIn, sd.checkOut)) return null; // حضور = انصراف: غير صالح، لا نفترض 24 ساعة
   const inAt = atTime(day, sd.checkIn);
-  let outAt = atTime(day, sd.checkOut, sd.checkOutNextDay ? 1 : 0);
+  const outAt = atTime(day, sd.checkOut, endDayOffset(sd.checkIn, sd.checkOut)); // اليوم يُشتق من الأوقات
   if (!inAt || !outAt) return null; // وقت فارغ = لا شيفت في هذا اليوم
-  if (outAt <= inAt) outAt = atTime(day, sd.checkOut, 1); // انصراف بعد منتصف الليل
-  return outAt ? { inAt, outAt } : null;
+  return { inAt, outAt };
 }
 
 /** شيفتات الموظف المقررة في هذا اليوم (قد تكون أكثر من واحد، مرتبة بالموعد). */

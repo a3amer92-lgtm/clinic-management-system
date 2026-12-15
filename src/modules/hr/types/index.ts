@@ -87,7 +87,7 @@ export interface HrShiftDay {
   shiftName: string;
   checkIn: string;
   checkOut: string;
-  /** الانصراف في اليوم التالي (وإلا نفس اليوم). */
+  /** مشتق تلقائياً: الانصراف < الحضور ← اليوم التالي (انظر services/shiftTime.ts). لا يُختار يدوياً. */
   checkOutNextDay: boolean;
   autoOvertime: boolean;
   overtimeFactor: number;
@@ -101,6 +101,8 @@ export interface HrShiftSystem {
   approved: boolean;
   /** ضبط أوتو لاتجاه الحركة (إعداد محفوظ). */
   autoDirection: boolean;
+  /** لون التمييز (مفتاح من SHIFT_COLOR_KEYS) يُمنح تلقائياً؛ اختياري لتوافق البيانات القديمة. */
+  color?: string;
   days: HrShiftDay[];
 }
 

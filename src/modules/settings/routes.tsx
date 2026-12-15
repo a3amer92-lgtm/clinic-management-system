@@ -74,7 +74,7 @@ export const settingsRoutes = (
     <Route path="working-hours" element={<WorkingHoursSettingsPage />} />
     <Route path="backup" element={<BackupSettingsPage />} />
 
-    {/* الإعدادات ← الموارد البشرية: قائمة الموظفين وإضافتهم ومواعيد الشيفتات وكارت الموظف */}
+    {/* الإعدادات ← الموارد البشرية: توزيع شيفتات الموظفين وإضافتهم ومواعيد الشيفتات وكارت الموظف */}
     <Route path="hr">
       <Route index element={<Navigate to="employees" replace />} />
       <Route path="employees" element={<EmployeesListPage />} />

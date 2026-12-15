@@ -1,5 +1,6 @@
 import type { HrEmployee, HrShiftAssignment, HrShiftDay, HrShiftSystem, ScheduledDay } from "../types";
 import { DAY_NAMES } from "./shiftsStore";
+import { endsNextDay, shiftTimeError, toMinutes } from "./shiftTime";
 
 /**
  * جدول الموظف الفعلي = الشيفتات المسندة له × أيام عمله في كل شيفت.
@@ -8,19 +9,17 @@ import { DAY_NAMES } from "./shiftsStore";
 const DAY_MIN = 1440;
 const WEEK_MIN = 7 * DAY_MIN;
 
-function toMin(hhmm: string): number | null {
-  const m = /^(\d{1,2}):(\d{2})/.exec(hhmm ?? "");
-  return m ? +m[1] * 60 + +m[2] : null;
-}
-
-/** فترة اليوم على محور الأسبوع (دقائق من السبت 00:00). الشيفت الذي يعبر منتصف الليل تتجاوز نهايته اليوم. */
+/**
+ * فترة اليوم على محور الأسبوع (دقائق من السبت 00:00). يوم الانتهاء يُشتق تلقائياً من الأوقات
+ * (الانتهاء < البداية ← اليوم التالي) ولا يُقرأ من checkOutNextDay المخزَّن.
+ * وقت فارغ أو وقتان متساويان = لا فترة صالحة (null): لا نفترض شيفت 24 ساعة.
+ */
 export function dayInterval(d: HrShiftDay): { start: number; end: number } | null {
-  const a = toMin(d.checkIn);
-  const b = toMin(d.checkOut);
-  if (a === null || b === null) return null; // وقت فارغ = لا شيفت في هذا اليوم
+  const a = toMinutes(d.checkIn);
+  const b = toMinutes(d.checkOut);
+  if (a === null || b === null || a === b) return null;
   const start = d.day * DAY_MIN + a;
-  let end = d.day * DAY_MIN + b + (d.checkOutNextDay ? DAY_MIN : 0);
-  if (end <= start) end = d.day * DAY_MIN + b + DAY_MIN; // انصراف بعد منتصف الليل
+  const end = d.day * DAY_MIN + b + (endsNextDay(d.checkIn, d.checkOut) ? DAY_MIN : 0);
   return { start, end };
 }
 
@@ -67,7 +66,9 @@ export function validateAssignments(assignments: HrShiftAssignment[], systems: H
     seen.add(a.shiftId);
     if (a.days.length === 0) return `حدد يوم عمل واحداً على الأقل للشيفت «${sys.name}».`;
     for (const day of a.days) {
-      if (!sys.days.some((d) => d.day === day)) return `يوم ${DAY_NAMES[day] ?? day} ليس من أيام عمل الشيفت «${sys.name}».`;
+      const sd = sys.days.find((d) => d.day === day);
+      if (!sd) return `يوم ${DAY_NAMES[day] ?? day} ليس من أيام عمل الشيفت «${sys.name}».`;
+      if (shiftTimeError(sd.checkIn, sd.checkOut)) return `الشيفت «${sys.name}» يوم ${DAY_NAMES[day]}: ${shiftTimeError(sd.checkIn, sd.checkOut)}`;
     }
   }
   const items = resolveAssignments(assignments, systems)
@@ -99,8 +100,9 @@ export function summarizeAssignment(a: HrShiftAssignment, sys: HrShiftSystem | u
   for (const day of [...new Set(a.days)].sort((x, y) => x - y)) {
     const sd = sys.days.find((d) => d.day === day);
     if (!sd) continue;
-    const key = `${sd.checkIn}|${sd.checkOut}|${sd.checkOutNextDay}`;
-    const g = groups.get(key) ?? { days: [], checkIn: sd.checkIn, checkOut: sd.checkOut, nextDay: sd.checkOutNextDay };
+    const nextDay = endsNextDay(sd.checkIn, sd.checkOut);
+    const key = `${sd.checkIn}|${sd.checkOut}|${nextDay}`;
+    const g = groups.get(key) ?? { days: [], checkIn: sd.checkIn, checkOut: sd.checkOut, nextDay };
     g.days.push(day);
     groups.set(key, g);
   }

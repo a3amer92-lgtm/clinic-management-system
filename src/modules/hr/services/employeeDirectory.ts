@@ -100,6 +100,25 @@ export function updateEmployee(
   return save(list.map((e) => (e.id === id ? next : e))) ? { ok: true } : { ok: false, error: "تعذّر الحفظ." };
 }
 
+/**
+ * تطبيق إسنادات شيفتات على عدة موظفين دفعة واحدة (للتوزيع الجماعي ونسخ الجدول).
+ * كل الإسنادات تُتحقق أولاً (نفس قواعد updateEmployee) وتُكتب بعملية حفظ واحدة؛
+ * فإذا فشل أي تحقق لا يُكتب شيء (لا حفظ جزئي). لا يلمس أي حقل آخر في الموظف.
+ */
+export function setEmployeesShiftAssignments(patches: { id: string; shiftAssignments: HrShiftAssignment[] }[]): MutateResult {
+  const list = listEmployees();
+  const systems = listShifts();
+  const byId = new Map(patches.map((p) => [p.id, normalizeAssignments(p.shiftAssignments)]));
+  for (const [id, next] of byId) {
+    const emp = list.find((e) => e.id === id);
+    if (!emp) return { ok: false, error: "أحد الموظفين المحددين لم يعد موجوداً." };
+    const err = validateAssignments(next, systems);
+    if (err) return { ok: false, error: `${emp.name}: ${err}` };
+  }
+  const merged = list.map((e) => (byId.has(e.id) ? { ...e, shiftAssignments: byId.get(e.id)!, shiftId: undefined } : e));
+  return save(merged) ? { ok: true } : { ok: false, error: "تعذّر الحفظ." };
+}
+
 export function deleteEmployee(id: string): MutateResult {
   return save(listEmployees().filter((e) => e.id !== id)) ? { ok: true } : { ok: false, error: "تعذّر الحذف." };
 }

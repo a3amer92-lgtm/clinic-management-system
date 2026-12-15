@@ -14,6 +14,7 @@ import {
   type DayStatus, type MonthDetails,
 } from "../../services/attendanceDetails";
 import { DAY_NAMES } from "../../services/shiftsStore";
+import { endsNextDay } from "../../services/shiftTime";
 import { assignmentsLabel } from "../../services/employeeSchedule";
 import EmployeeShiftsField from "../EmployeeShiftsField";
 import { resizeImage } from "../../services/employeeProfileExport";
@@ -421,7 +422,7 @@ export function ShiftsTab({ ctx }: { ctx: CardCtx }) {
                   <td className={tableCell}>{d.systemName}{p.primaryShiftId === d.systemId && <span className="ms-1 text-[10px] text-primary-700">(أساسي)</span>}</td>
                   <td className={tableCell}>{DAY_NAMES[d.day]}</td>
                   <td className={`${tableCell} tabular-nums`}>{d.checkIn}</td>
-                  <td className={`${tableCell} tabular-nums`}>{d.checkOut}{d.checkOutNextDay ? " (اليوم التالي)" : ""}</td>
+                  <td className={`${tableCell} tabular-nums`}>{d.checkOut}{endsNextDay(d.checkIn, d.checkOut) ? " (اليوم التالي)" : ""}</td>
                 </tr>
               ))}
             </tbody>

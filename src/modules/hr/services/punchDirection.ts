@@ -1,5 +1,6 @@
 import type { HrEmployee, HrShiftSystem, PunchKind, ScheduledDay } from "../types";
 import { employeeSchedule } from "./employeeSchedule";
+import { endDayOffset, isZeroLengthShift } from "./shiftTime";
 
 /**
  * أقصى مسافة (بالساعات) بين وقت البصمة وأقرب موعد حضور/انصراف في الشيفت.
@@ -43,8 +44,8 @@ export function matchShift(
       if (sd.day !== idx) continue;
       const inDt = atTime(day, sd.checkIn);
       if (!inDt) continue;
-      let outDt = atTime(day, sd.checkOut, sd.checkOutNextDay ? 1 : 0);
-      if (outDt && outDt <= inDt) outDt = atTime(day, sd.checkOut, 1); // انصراف بعد منتصف الليل
+      if (isZeroLengthShift(sd.checkIn, sd.checkOut)) continue; // حضور = انصراف: شيفت غير صالح، لا نفترض 24 ساعة
+      const outDt = atTime(day, sd.checkOut, endDayOffset(sd.checkIn, sd.checkOut)); // اليوم يُشتق من الأوقات
       const cands: { kind: PunchKind; at: Date | null }[] = [
         { kind: "in", at: inDt }, { kind: "out", at: outDt },
       ];

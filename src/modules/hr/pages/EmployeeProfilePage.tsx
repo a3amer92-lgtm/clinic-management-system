@@ -336,7 +336,7 @@ function EmployeeCard({ employeeId, onSelect }: { employeeId: string; onSelect: 
         <div className="flex flex-wrap items-center gap-2">
           <Button icon={<Save className="w-4 h-4" />} onClick={handleSave} disabled={!dirty}>حفظ التعديلات</Button>
           <Button variant="outline" icon={<Undo2 className="w-4 h-4" />} onClick={handleCancel} disabled={!dirty}>إلغاء</Button>
-          <Button variant="outline" icon={<ArrowRight className="w-4 h-4" />} onClick={() => guard(() => openScreen("/settings/hr/employees"), "العودة لقائمة الموظفين")}>عودة لقائمة الموظفين</Button>
+          <Button variant="outline" icon={<ArrowRight className="w-4 h-4" />} onClick={() => guard(() => openScreen("/settings/hr/employees"), "العودة لتوزيع شيفتات الموظفين")}>عودة لتوزيع شيفتات الموظفين</Button>
           <span className="flex-1" />
           <Button variant="outline" icon={<Printer className="w-4 h-4" />} onClick={doPrint}>طباعة الكارت</Button>
           <Button variant="outline" icon={<FileSpreadsheet className="w-4 h-4" />} onClick={doReport}>تقرير الموظف</Button>

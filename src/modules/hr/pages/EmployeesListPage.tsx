@@ -1,42 +1,87 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { Pencil, Trash2, Search, UserPlus, AlertTriangle } from "lucide-react";
-import { Button, Modal } from "../../../shared/ui";
+import { Pencil, Search, UserPlus, AlertTriangle, Copy, RotateCcw, CalendarPlus, CheckCircle2, CalendarX, UserX } from "lucide-react";
+import { Badge, Button, Modal } from "../../../shared/ui";
 import type { HrEmployee, HrShiftAssignment } from "../types";
 import EmployeeShiftsField from "../components/EmployeeShiftsField";
-import { shiftColor } from "../components/shiftColors";
+import BulkShiftModal, { type ApplyResult } from "../components/BulkShiftModal";
+import CopyScheduleModal from "../components/CopyScheduleModal";
+import RowContextMenu, { type CloseReason, type ContextMenuItem } from "../components/RowContextMenu";
+import { shiftOrderRank, shiftTone } from "../components/shiftColors";
 import { DAY_NAMES } from "../services/shiftsStore";
-import { employeeSchedule } from "../services/employeeSchedule";
-import { deleteEmployee, listClassifications, listEmployees, updateEmployee } from "../services/employeeDirectory";
+import { assignmentsLabel } from "../services/employeeSchedule";
+import { deleteEmployee, listClassifications, listEmployees, setEmployeesShiftAssignments, updateEmployee } from "../services/employeeDirectory";
 import { listShifts } from "../services/shiftsStore";
+import { loadAllProfiles } from "../services/employeeProfileStore";
+import { listDepartments } from "../../settings/services/organizationStore";
+import {
+  EMPTY_FILTERS, NO_DEPARTMENT, assignmentsOf, departmentOf, filterEmployees, scheduleStatus, shiftHoursLabel, sortDaysForDisplay,
+  type DistributionFilters, type ScheduleStatus, type StatusFilter,
+} from "../services/shiftDistribution";
 
 const inputClass =
   "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1.5";
-const cell = "border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm";
+/** حقول الشريط العلوي المدمج. */
+const barField =
+  "h-8 bg-slate-50 border border-slate-200 rounded-lg px-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
+const cell = "border border-slate-200 dark:border-slate-700 px-2 py-1 text-[13px]";
+
+/** أعمدة التحديد والاسم والكود ثابتة عند ضيق الشاشة فقط (إزاحات منطقية تعمل مع RTL). */
+const CB_W = 36;
+const NAME_W = 168;
+const CODE_W = 72;
+const STATUS_W = 92;
+const SHIFT_MIN_W = 330;
+const stickyCb = { insetInlineStart: 0 } as const;
+const stickyName = { insetInlineStart: CB_W } as const;
+const stickyCode = { insetInlineStart: CB_W + NAME_W } as const;
+
+const STATUS_BADGE: Record<ScheduleStatus, { tone: "emerald" | "slate" | "amber"; label: string }> = {
+  complete: { tone: "emerald", label: "مكتمل" },
+  none: { tone: "slate", label: "غير محدد" },
+  incomplete: { tone: "amber", label: "غير مكتمل" },
+};
+
+const LONG_PRESS_MS = 500;
+const MOVE_TOLERANCE = 10;
 
 export default function EmployeesListPage() {
   const navigate = useNavigate();
   const [employees, setEmployees] = useState<HrEmployee[]>(listEmployees);
-  const [search, setSearch] = useState("");
+  const [profiles, setProfiles] = useState(loadAllProfiles);
+  const [filters, setFilters] = useState<DistributionFilters>(EMPTY_FILTERS);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [copySource, setCopySource] = useState<HrEmployee | null>(null);
+  const [notice, setNotice] = useState("");
   const [editing, setEditing] = useState<HrEmployee | null>(null);
   const [form, setForm] = useState({ name: "", zkCode: "", shiftAssignments: [] as HrShiftAssignment[], classification: "", isDoctor: false });
   const [error, setError] = useState("");
   const [rowMsg, setRowMsg] = useState("");
   const [deleting, setDeleting] = useState<HrEmployee | null>(null);
+  const [clearing, setClearing] = useState<HrEmployee | null>(null);
+  const [menu, setMenu] = useState<{ emp: HrEmployee; x: number; y: number } | null>(null);
+  const menuRow = useRef<HTMLElement | null>(null);
+  /** حالة الضغط المطول (شاشات اللمس): fired يمنع فتح القائمة مرتين، suppressUntil يمنع «ضغطة» اليوم/التحديد بعد الرفع. */
+  const press = useRef({ timer: 0, x: 0, y: 0, touch: false, fired: false, suppressUntil: 0 });
 
   const shifts = listShifts();
   const classifications = listClassifications();
-  const assignmentsOf = (e: HrEmployee): HrShiftAssignment[] =>
-    // موظف لم يُرحَّل بعد (shiftId فقط) يظهر بنظامه الحالي.
-    e.shiftAssignments ?? (e.shiftId ? [{ shiftId: e.shiftId, days: employeeSchedule(e, shifts).map((d) => d.day) }] : []);
 
-  /** أعمدة الشيفتات: كل نظام حضور معتمد (أو مسند لأي موظف) عمود مستقل. */
-  const columns = shifts.filter((x) => x.approved || employees.some((e) => assignmentsOf(e).some((a) => a.shiftId === x.id)));
+  /** أعمدة الشيفتات: كل نظام حضور معتمد (أو مسند لأي موظف) عمود مستقل، مرتبة صباحي ← نهاري ← مسائي. */
+  const columns = shifts
+    .filter((x) => x.approved || employees.some((e) => assignmentsOf(e, shifts).some((a) => a.shiftId === x.id)))
+    .sort((a, b) => shiftOrderRank(a) - shiftOrderRank(b) || shifts.indexOf(a) - shifts.indexOf(b));
+
+  function reload() {
+    setEmployees(listEmployees());
+    setProfiles(loadAllProfiles());
+  }
 
   /** إضافة/إزالة يوم لشيفت الموظف مباشرة من عمود الشيفت (يُتحقق من التعارض عند الحفظ). */
   function toggleDay(emp: HrEmployee, shiftId: string, day: number) {
-    const cur = assignmentsOf(emp);
+    const cur = assignmentsOf(emp, shifts);
     const existing = cur.find((a) => a.shiftId === shiftId);
     let next: HrShiftAssignment[];
     if (!existing) next = [...cur, { shiftId, days: [day] }];
@@ -47,13 +92,62 @@ export default function EmployeesListPage() {
     const r = updateEmployee(emp.id, { shiftAssignments: next });
     if (!r.ok) { setRowMsg(r.error); return; }
     setRowMsg("");
-    setEmployees(listEmployees());
+    setNotice("");
+    reload();
   }
 
-  const visible = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return employees.filter((e) => !q || e.name.toLowerCase().includes(q) || e.zkCode.includes(q));
-  }, [employees, search]);
+  const visible = filterEmployees(employees, profiles, shifts, filters);
+  const statusOf = (e: HrEmployee) => scheduleStatus(e, shifts);
+
+  /** خيارات القسم: أقسام النظام + أي قسم مكتوب في كارت موظف. */
+  const departmentOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const d of listDepartments()) if (d.name.trim()) set.add(d.name.trim());
+    for (const e of employees) { const d = departmentOf(e, profiles); if (d) set.add(d); }
+    return [...set].sort((a, b) => a.localeCompare(b, "ar"));
+  }, [employees, profiles]);
+
+  const filtersActive = filters.name !== "" || filters.code !== "" || filters.department !== "" || filters.status !== "all";
+  const setFilter = <K extends keyof DistributionFilters>(k: K, v: DistributionFilters[K]) => setFilters((f) => ({ ...f, [k]: v }));
+
+  // ── التحديد ──
+  const selectedEmployees = employees.filter((e) => selected.has(e.id));
+  const hiddenSelected = selectedEmployees.filter((e) => !visible.some((v) => v.id === e.id)).length;
+  const allVisible = visible.length > 0 && visible.every((e) => selected.has(e.id));
+  const someVisible = visible.some((e) => selected.has(e.id));
+  function toggleOne(id: string) {
+    setSelected((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  }
+  function toggleAllVisible() {
+    setSelected((cur) => {
+      const n = new Set(cur);
+      for (const e of visible) { if (allVisible) n.delete(e.id); else n.add(e.id); }
+      return n;
+    });
+  }
+  function selectDepartment(dep: string) {
+    if (!dep) return;
+    setSelected((cur) => {
+      const n = new Set(cur);
+      for (const e of employees) {
+        const d = departmentOf(e, profiles);
+        if (dep === NO_DEPARTMENT ? d === "" : d === dep) n.add(e.id);
+      }
+      return n;
+    });
+  }
+
+  function onApplied(r: ApplyResult) {
+    setBulkOpen(false);
+    setCopySource(null);
+    setRowMsg("");
+    setNotice(
+      `تم تطبيق الجدول على ${r.applied} موظف` +
+      (r.unchanged ? ` — ${r.unchanged} بدون تغيير` : "") +
+      (r.skipped ? ` — تم تخطي ${r.skipped} بسبب تعارض` : "") + ".",
+    );
+    reload();
+  }
 
   function openEdit(e: HrEmployee) {
     setEditing(e);
@@ -64,58 +158,198 @@ export default function EmployeesListPage() {
     if (!editing) return;
     const r = updateEmployee(editing.id, form);
     if (!r.ok) { setError(r.error); return; }
-    setEmployees(listEmployees());
+    reload();
     setEditing(null);
   }
   function confirmDelete() {
     if (!deleting) return;
     deleteEmployee(deleting.id);
-    setEmployees(listEmployees());
+    setSelected((cur) => { const n = new Set(cur); n.delete(deleting.id); return n; });
+    reload();
     setDeleting(null);
+  }
+  /** حذف توزيع الشيفتات فقط (الموظف وبياناته تبقى). */
+  function confirmClear() {
+    if (!clearing) return;
+    const r = setEmployeesShiftAssignments([{ id: clearing.id, shiftAssignments: [] }]);
+    if (!r.ok) setRowMsg(r.error);
+    else { setRowMsg(""); setNotice(`تم حذف توزيع الشيفتات للموظف «${clearing.name}».`); reload(); }
+    setClearing(null);
+  }
+
+  // ── القائمة السياقية: زر الماوس الأيمن / الضغط المطول / مفتاح القائمة (Shift+F10) ──
+  function openMenu(emp: HrEmployee, x: number, y: number, row: HTMLElement) {
+    menuRow.current = row;
+    setMenu({ emp, x, y });
+  }
+  function closeMenu(reason: CloseReason) {
+    setMenu(null);
+    if (reason === "escape") menuRow.current?.focus({ preventScroll: true });
+  }
+  const cancelPress = () => { if (press.current.timer) { window.clearTimeout(press.current.timer); press.current.timer = 0; } };
+
+  function rowHandlers(emp: HrEmployee) {
+    return {
+      onContextMenu: (ev: MouseEvent<HTMLTableRowElement>) => {
+        ev.preventDefault();
+        if (press.current.touch) {
+          press.current.suppressUntil = performance.now() + 700;
+          if (press.current.fired) return; // فتحها الضغط المطول بالفعل في نفس اللمسة
+        }
+        press.current.fired = true;
+        cancelPress();
+        openMenu(emp, ev.clientX, ev.clientY, ev.currentTarget);
+      },
+      onPointerDown: (ev: PointerEvent<HTMLTableRowElement>) => {
+        press.current.fired = false;
+        press.current.touch = ev.pointerType !== "mouse";
+        if (ev.pointerType === "mouse") return;
+        cancelPress();
+        const row = ev.currentTarget;
+        press.current.x = ev.clientX;
+        press.current.y = ev.clientY;
+        press.current.timer = window.setTimeout(() => {
+          press.current.timer = 0;
+          if (press.current.fired) return;
+          press.current.fired = true;
+          press.current.suppressUntil = performance.now() + 700;
+          openMenu(emp, press.current.x, press.current.y, row);
+        }, LONG_PRESS_MS);
+      },
+      onPointerMove: (ev: PointerEvent<HTMLTableRowElement>) => {
+        if (press.current.timer && Math.hypot(ev.clientX - press.current.x, ev.clientY - press.current.y) > MOVE_TOLERANCE) cancelPress();
+      },
+      onPointerUp: cancelPress,
+      onPointerCancel: cancelPress,
+      onPointerLeave: cancelPress,
+      /** بعد الضغط المطول لا نريد أن «ينقر» الإصبع يوماً أو مربع تحديد تحته. */
+      onClickCapture: (ev: MouseEvent<HTMLTableRowElement>) => {
+        if (performance.now() < press.current.suppressUntil) { ev.preventDefault(); ev.stopPropagation(); press.current.suppressUntil = 0; }
+      },
+      onKeyDown: (ev: KeyboardEvent<HTMLTableRowElement>) => {
+        if (ev.key === "ContextMenu" || (ev.shiftKey && ev.key === "F10")) {
+          ev.preventDefault();
+          const r = ev.currentTarget.getBoundingClientRect();
+          const dir = getComputedStyle(ev.currentTarget).direction;
+          openMenu(emp, dir === "rtl" ? r.right - 24 : r.left + 24, r.top + r.height / 2, ev.currentTarget);
+        }
+      },
+    };
+  }
+
+  function menuItems(emp: HrEmployee): ContextMenuItem[] {
+    const st = statusOf(emp).status;
+    return [
+      { key: "edit", label: "تعديل", icon: <Pencil />, onSelect: () => openEdit(emp) },
+      {
+        key: "copy", label: "نسخ توزيع الشيفتات", icon: <Copy />, onSelect: () => setCopySource(emp),
+        disabled: st !== "complete", hint: st === "none" ? "لا يوجد توزيع لنسخه" : "التوزيع غير مكتمل",
+      },
+      {
+        key: "clear", label: "حذف توزيع الشيفتات", icon: <CalendarX />, danger: true, onSelect: () => setClearing(emp),
+        disabled: st === "none", hint: "لا يوجد توزيع لحذفه",
+      },
+      { key: "delete", label: "حذف الموظف", icon: <UserX />, danger: true, separatorBefore: true, onSelect: () => setDeleting(emp) },
+    ];
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-center gap-3">
-        <div>
-          <h1 className="text-page-title text-slate-800">قائمة الموظفين</h1>
-          <p className="text-sm text-slate-500 mt-0.5">الموظفون المسجلون وكودهم في جهاز البصمة</p>
+        <div className="flex items-baseline gap-3 min-w-0">
+          <h1 className="text-page-title text-slate-800 whitespace-nowrap">توزيع شيفتات الموظفين</h1>
+          <p className="text-xs text-slate-500 truncate">الموظفون المسجلون وكودهم في جهاز البصمة وتوزيع شيفتاتهم</p>
         </div>
-        <div className="ms-auto flex items-center gap-2">
-          <div className="relative w-64">
-            <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 right-2.5 pointer-events-none" />
-            <input className={`${inputClass} !py-2 pr-8`} placeholder="بحث بالاسم أو الكود" value={search}
-              onChange={(e) => setSearch(e.target.value)} />
-          </div>
-          <Button icon={<UserPlus className="w-4 h-4" />} onClick={() => navigate("/settings/hr/add-employee")}>إضافة موظف</Button>
+        <div className="ms-auto">
+          <Button size="sm" icon={<UserPlus className="w-4 h-4" />} onClick={() => navigate("/settings/hr/add-employee")}>إضافة موظف</Button>
         </div>
       </div>
 
+      {/* شريط واحد مدمج: الفلاتر (كلها تعمل معاً) | أدوات التحديد الجماعي */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-2">
+        <div className="relative w-44">
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute top-1/2 -translate-y-1/2 right-2 pointer-events-none" />
+          <input className={`${barField} w-full pr-7`} placeholder="اسم الموظف" aria-label="اسم الموظف" value={filters.name}
+            onChange={(e) => setFilter("name", e.target.value)} />
+        </div>
+        <input className={`${barField} w-28`} dir="ltr" placeholder="كود البصمة" aria-label="كود البصمة" value={filters.code}
+          onChange={(e) => setFilter("code", e.target.value)} />
+        <select className={`${barField} w-36`} aria-label="القسم" value={filters.department} onChange={(e) => setFilter("department", e.target.value)}>
+          <option value="">كل الأقسام</option>
+          {departmentOptions.map((d) => <option key={d} value={d}>{d}</option>)}
+          <option value={NO_DEPARTMENT}>بدون قسم</option>
+        </select>
+        <select className={`${barField} w-44`} aria-label="حالة جدول الشيفتات" value={filters.status} onChange={(e) => setFilter("status", e.target.value as StatusFilter)}>
+          <option value="all">كل حالات الجدول</option>
+          <option value="has">لديه جدول شيفتات</option>
+          <option value="none">ليس لديه جدول شيفتات</option>
+          <option value="incomplete">جدوله غير مكتمل</option>
+        </select>
+        <Button variant="outline" size="sm" className="!px-2" icon={<RotateCcw className="w-3.5 h-3.5" />} disabled={!filtersActive}
+          aria-label="إعادة ضبط الفلاتر" title="إعادة ضبط الفلاتر" onClick={() => setFilters(EMPTY_FILTERS)}>
+          إعادة ضبط
+        </Button>
+
+        <span className="hidden lg:block h-6 w-px bg-slate-200 mx-1" aria-hidden="true" />
+
+        <span className="text-xs font-medium text-slate-700 whitespace-nowrap" aria-live="polite">
+          المحددون: <span className="tabular-nums">{selected.size}</span>
+          {hiddenSelected > 0 && <span className="font-normal text-slate-500"> ({hiddenSelected} خارج النتائج)</span>}
+        </span>
+        <select aria-label="تحديد موظفي قسم" className={`${barField} w-36`} value="" onChange={(e) => selectDepartment(e.target.value)}>
+          <option value="">تحديد موظفي قسم…</option>
+          {departmentOptions.map((d) => <option key={d} value={d}>{d}</option>)}
+          <option value={NO_DEPARTMENT}>بدون قسم</option>
+        </select>
+        <Button variant="ghost" size="sm" className="!px-2" disabled={selected.size === 0} onClick={() => setSelected(new Set())}>إلغاء التحديد</Button>
+        <div className="ms-auto">
+          <Button size="sm" icon={<CalendarPlus className="w-4 h-4" />} disabled={selected.size === 0} onClick={() => setBulkOpen(true)}
+            title={selected.size === 0 ? "حدد موظفاً واحداً على الأقل" : undefined}>
+            تطبيق شيفت على الموظفين المحددين
+          </Button>
+        </div>
+      </div>
+
+      {notice && (
+        <p role="status" className="flex items-center gap-2 text-xs text-emerald-700"><CheckCircle2 className="w-4 h-4 shrink-0" />{notice}</p>
+      )}
       {rowMsg && (
-        <p role="alert" className="flex items-center gap-2 text-sm text-rose-700"><AlertTriangle className="w-4 h-4 shrink-0" />{rowMsg}</p>
+        <p role="alert" className="flex items-center gap-2 text-xs text-rose-700"><AlertTriangle className="w-4 h-4 shrink-0" />{rowMsg}</p>
       )}
 
-      <div className="bg-white border border-slate-200 rounded-xl overflow-auto">
-        <table className="w-full min-w-[820px] border-collapse">
-          <thead>
-            <tr className="bg-primary-50 dark:bg-slate-800 text-slate-700 text-sm font-bold">
-              <th className={`${cell} w-40`}>الاسم</th>
-              <th className={`${cell} w-20`}>كود ZK</th>
+      <div className="bg-white border border-slate-200 rounded-xl overflow-auto max-h-[calc(100vh-250px)] min-h-[240px]">
+        <table className="w-full border-collapse table-fixed" style={{ minWidth: CB_W + NAME_W + CODE_W + STATUS_W + Math.max(columns.length, 1) * SHIFT_MIN_W }}>
+          <colgroup>
+            <col style={{ width: CB_W }} />
+            <col style={{ width: NAME_W }} />
+            <col style={{ width: CODE_W }} />
+            {columns.map((sys) => <col key={sys.id} />)}
+            <col style={{ width: STATUS_W }} />
+          </colgroup>
+          <thead className="sticky top-0 z-20">
+            <tr className="bg-primary-50 dark:bg-slate-800 text-slate-700 text-[13px] font-bold">
+              <th className={`${cell} sticky z-30 bg-primary-50 !px-1`} style={stickyCb}>
+                <input type="checkbox" className="w-4 h-4 accent-primary-700 align-middle" aria-label="تحديد كل الموظفين الظاهرين"
+                  checked={allVisible} disabled={visible.length === 0}
+                  ref={(el) => { if (el) el.indeterminate = someVisible && !allVisible; }} onChange={toggleAllVisible} />
+              </th>
+              <th className={`${cell} sticky z-30 bg-primary-50`} style={stickyName}>الاسم</th>
+              <th className={`${cell} sticky z-30 bg-primary-50 !px-1 whitespace-nowrap`} style={stickyCode}>كود البصمة</th>
               {columns.map((sys) => {
-                const c = shiftColor(shifts.findIndex((x) => x.id === sys.id));
-                const t = sys.days[0];
-                const uniform = t && sys.days.every((d) => d.checkIn === t.checkIn && d.checkOut === t.checkOut);
+                const c = shiftTone(sys, shifts.findIndex((x) => x.id === sys.id));
+                const hours = shiftHoursLabel(sys);
                 return (
-                  <th key={sys.id} className={`${cell} ${c.card} ${c.text} min-w-[190px]`}>
-                    <div className="flex items-center justify-center gap-1.5">
-                      <span className={`w-2 h-2 rounded-full ${c.dot}`} aria-hidden="true" />{sys.name}
+                  <th key={sys.id} className={`${cell} ${c.card} ${c.text}`}>
+                    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0">
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <span className={`w-2 h-2 rounded-full ${c.dot}`} aria-hidden="true" />{sys.name.trim()}
+                      </span>
+                      {hours && <span className="text-[11px] font-normal tabular-nums whitespace-nowrap" dir="ltr">{hours}</span>}
                     </div>
-                    {uniform && <div className="text-[11px] font-normal tabular-nums mt-0.5" dir="ltr">{t.checkIn} → {t.checkOut}{t.checkOutNextDay ? " (+1)" : ""}</div>}
                   </th>
                 );
               })}
-              <th className={`${cell} w-32`}>التصنيف</th>
-              <th className={`${cell} w-24`}>إجراءات</th>
+              <th className={`${cell} !px-1 whitespace-nowrap`}>حالة الجدول</th>
             </tr>
           </thead>
           <tbody>
@@ -124,50 +358,82 @@ export default function EmployeesListPage() {
                 {employees.length === 0 ? "لا يوجد موظفون مسجلون بعد." : "لا توجد نتائج مطابقة."}
               </td></tr>
             )}
-            {visible.map((e) => (
-              <tr key={e.id}>
-                <td className={cell}>{e.name}</td>
-                <td className={`${cell} tabular-nums text-center`} dir="ltr">{e.zkCode}</td>
-                {columns.map((sys) => {
-                  const c = shiftColor(shifts.findIndex((x) => x.id === sys.id));
-                  const mine = assignmentsOf(e).find((a) => a.shiftId === sys.id)?.days ?? [];
-                  return (
-                    <td key={sys.id} className={cell}>
-                      <div className="flex flex-wrap items-center justify-center gap-1">
-                        {sys.days.map((d) => {
-                          const on = mine.includes(d.day);
-                          return (
-                            <button key={d.day} type="button" aria-pressed={on} onClick={() => toggleDay(e, sys.id, d.day)}
-                              title={`${DAY_NAMES[d.day]} ${d.checkIn} → ${d.checkOut}${on ? " — اضغط للإزالة" : " — اضغط للإضافة"}`}
-                              className={`rounded-md border px-1.5 py-0.5 text-[11px] font-medium transition-colors ${on
-                                ? `${c.dot} border-transparent text-white` : "bg-white border-slate-200 text-slate-400 hover:border-slate-400 hover:text-slate-600"}`}>
-                              {DAY_NAMES[d.day]}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </td>
-                  );
-                })}
-                <td className={cell}>{e.classification || "—"}{e.isDoctor ? " (طبيب)" : ""}</td>
-                <td className={cell}>
-                  <div className="flex items-center gap-1">
-                    <button onClick={() => openEdit(e)} aria-label="تعديل" title="تعديل"
-                      className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 hover:bg-slate-100 hover:text-primary-700">
-                      <Pencil className="w-4 h-4" />
-                    </button>
-                    <button onClick={() => setDeleting(e)} aria-label="حذف" title="حذف"
-                      className="w-8 h-8 rounded-lg flex items-center justify-center text-rose-600 hover:bg-rose-50">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
+            {visible.map((e) => {
+              const isSel = selected.has(e.id);
+              const isMenu = menu?.emp.id === e.id;
+              const bg = isMenu ? "bg-slate-100" : isSel ? "bg-primary-50" : "bg-white";
+              const st = statusOf(e);
+              const badge = STATUS_BADGE[st.status];
+              const sub = [departmentOf(e, profiles), e.classification, e.isDoctor ? "طبيب" : ""].filter(Boolean).join(" · ");
+              return (
+                <tr key={e.id} className={`${bg} pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-300`}
+                  tabIndex={0} aria-haspopup="menu" data-employee-id={e.id} {...rowHandlers(e)}>
+                  <td className={`${cell} sticky z-10 ${bg} !px-1 text-center`} style={stickyCb}>
+                    <input type="checkbox" className="w-4 h-4 accent-primary-700 align-middle" aria-label={`تحديد ${e.name}`}
+                      checked={isSel} onChange={() => toggleOne(e.id)} />
+                  </td>
+                  <td className={`${cell} sticky z-10 ${bg}`} style={stickyName}>
+                    <div className="font-medium text-slate-800 truncate" title={e.name}>{e.name}</div>
+                    {sub && <div className="text-[11px] text-slate-500 leading-tight truncate" title={sub}>{sub}</div>}
+                  </td>
+                  <td className={`${cell} sticky z-10 ${bg} !px-1 tabular-nums text-center`} dir="ltr" style={stickyCode}>{e.zkCode}</td>
+                  {columns.map((sys) => {
+                    const c = shiftTone(sys, shifts.findIndex((x) => x.id === sys.id));
+                    const mine = assignmentsOf(e, shifts).find((a) => a.shiftId === sys.id)?.days ?? [];
+                    return (
+                      <td key={sys.id} className={`${cell} !px-1.5`}>
+                        <div className="grid grid-cols-7 gap-0.5">
+                          {sortDaysForDisplay(sys.days).map((d) => {
+                            const on = mine.includes(d.day);
+                            return (
+                              <button key={d.day} type="button" aria-pressed={on} onClick={() => toggleDay(e, sys.id, d.day)}
+                                title={`${DAY_NAMES[d.day]} ${d.checkIn} → ${d.checkOut}${on ? " — اضغط للإزالة" : " — اضغط للإضافة"}`}
+                                className={`h-6 min-w-0 w-full whitespace-nowrap rounded border px-0.5 text-center text-[11px] font-medium leading-none transition-colors ${on
+                                  ? c.on : "bg-white border-slate-200 text-slate-500 hover:border-slate-400 hover:text-slate-700"}`}>
+                                {DAY_NAMES[d.day]}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </td>
+                    );
+                  })}
+                  <td className={`${cell} !px-1 text-center`}>
+                    <span title={st.reason}><Badge tone={badge.tone} size="sm" dot>{badge.label}</Badge></span>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
-      <p className="text-xs text-slate-500">الإجمالي: {employees.length}</p>
+      <p className="text-[11px] text-slate-500">
+        الظاهر: {visible.length} من {employees.length} — انقر بزر الماوس الأيمن على صف الموظف (أو اضغط مطولاً في الشاشات اللمسية) للتعديل أو النسخ أو الحذف.
+      </p>
+
+      {menu && (
+        <RowContextMenu x={menu.x} y={menu.y} items={menuItems(menu.emp)} label={`إجراءات الموظف ${menu.emp.name}`} onClose={closeMenu} />
+      )}
+      {bulkOpen && selectedEmployees.length > 0 && (
+        <BulkShiftModal employees={selectedEmployees} shifts={shifts} onClose={() => setBulkOpen(false)} onApplied={onApplied} />
+      )}
+      {copySource && (
+        <CopyScheduleModal source={copySource} employees={employees} shifts={shifts} onClose={() => setCopySource(null)} onApplied={onApplied} />
+      )}
+
+      <Modal open={!!clearing} onClose={() => setClearing(null)} title="حذف توزيع الشيفتات" size="sm"
+        footer={
+          <div className="flex gap-2">
+            <Button variant="danger" onClick={confirmClear}>حذف التوزيع</Button>
+            <Button variant="outline" onClick={() => setClearing(null)}>إلغاء</Button>
+          </div>
+        }>
+        <p className="text-sm text-slate-600 leading-relaxed">
+          سيتم حذف توزيع الشيفتات للموظف «{clearing?.name}»
+          {clearing ? ` (${assignmentsLabel(assignmentsOf(clearing, shifts), shifts)})` : ""}.
+          يبقى الموظف وكوده وبياناته كما هي.
+        </p>
+      </Modal>
 
       <Modal open={!!editing} onClose={() => setEditing(null)} title="تعديل موظف" size="md"
         footer={

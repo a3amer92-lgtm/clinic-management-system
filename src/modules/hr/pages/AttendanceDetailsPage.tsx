@@ -264,7 +264,7 @@ tr{page-break-inside:avoid}tr:nth-child(even) td{background:#f1f5f9}</style></he
           {!hasSchedule && (
             <div role="status" className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 px-3 py-2 text-sm dark:bg-amber-950/30 dark:text-amber-200 dark:border-amber-900">
               <AlertTriangle aria-hidden="true" className="w-4 h-4 mt-0.5 shrink-0" />
-              لا يوجد نظام حضور (شيفت) مسند لهذا الموظف، لذلك لا يمكن حساب الحضور والغياب. أسند له شيفتاً (أو أكثر) من «قائمة الموظفين».
+              لا يوجد نظام حضور (شيفت) مسند لهذا الموظف، لذلك لا يمكن حساب الحضور والغياب. أسند له شيفتاً (أو أكثر) من «توزيع شيفتات الموظفين».
             </div>
           )}
           {hasSchedule && monthPunchCount === 0 && (
