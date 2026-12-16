@@ -182,7 +182,7 @@ export const MODULES: NavModule[] = [
   {
     id: "hr", label: "الموارد البشرية", icon: UserCog,
     screens: [
-      { id: "employee-attendance", label: "حضور الموظفين" },
+      { id: "employee-attendance", label: "حركات البصمة" },
       { id: "", label: "الحضور اليومى" },
       { id: "attendance-details", path: "attendance/details", label: " الحضور والانصراف" },
       { id: "deductions-additions", label: "خصومات وإضافات" },

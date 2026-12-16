@@ -278,7 +278,7 @@ export default function AttendanceMovementsReportPage() {
                 <tr>
                   <td colSpan={7} className="text-center text-sm text-slate-400 py-16 border border-slate-200 dark:border-slate-700">
                     {data.records.length === 0
-                      ? "لا توجد بصمات محفوظة. اسحب البصمات أو استوردها من شاشة «حضور الموظفين» أولاً."
+                      ? "لا توجد بصمات محفوظة. اسحب البصمات أو استوردها من شاشة «حركات البصمة» أولاً."
                       : "لا توجد حركات مطابقة للفلاتر في الفترة المحددة."}
                   </td>
                 </tr>

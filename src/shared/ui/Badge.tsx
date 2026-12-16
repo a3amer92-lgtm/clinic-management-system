@@ -28,8 +28,8 @@ const TONE_CLASSES: Record<Tone, string> = {
 };
 
 const SIZE_CLASSES = {
-  sm: "px-2 py-0.5 text-[11px] gap-1",
-  md: "px-2.5 py-1 text-xs gap-1.5",
+  sm: "px-(--ui-space-2) py-0.5 text-(length:--ui-font-size-caption) gap-(--ui-space-1)",
+  md: "px-(--ui-space-2) py-(--ui-space-1) text-(length:--ui-font-size-helper) gap-(--ui-space-1)",
 };
 
 export default function Badge({
@@ -41,7 +41,7 @@ export default function Badge({
 }: BadgeProps) {
   return (
     <span
-      className={`inline-flex items-center rounded-full font-medium whitespace-nowrap ${TONE_CLASSES[tone]} ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex items-center rounded-(--ui-radius-full) font-(weight:--ui-font-weight-medium) whitespace-nowrap ${TONE_CLASSES[tone]} ${SIZE_CLASSES[size]} ${className}`}
     >
       {dot && <span className="h-1.5 w-1.5 rounded-full bg-current" />}
       {children}

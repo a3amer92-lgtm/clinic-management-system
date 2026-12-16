@@ -286,7 +286,7 @@ export default function EmployeeAttendancePage() {
           <Fingerprint className="w-5 h-5 text-primary-700 dark:text-primary-400" />
         </div>
         <div>
-          <h1 className="text-page-title text-slate-800">حضور الموظفين</h1>
+          <h1 className="text-page-title text-slate-800">حركات البصمة</h1>
           <p className="text-xs text-slate-500">سحب حركات البصمة من أجهزة ZKTeco ومراجعتها قبل الترحيل</p>
         </div>
       </div>

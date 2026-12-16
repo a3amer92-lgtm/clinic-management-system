@@ -74,31 +74,31 @@ export default function Modal({
 
       {/* Modal content */}
       <div
-        className={`relative w-full ${SIZE_CLASSES[size]} bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden animate-in zoom-in-95 duration-200 max-h-[92vh] flex flex-col`}
+        className={`relative w-full ${SIZE_CLASSES[size]} bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-(--ui-radius-xl) shadow-xl overflow-hidden animate-in zoom-in-95 duration-200 max-h-[92vh] flex flex-col`}
       >
         {/* Header */}
         {(title || icon) && (
-          <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 px-5 py-4 shrink-0">
+          <div className="flex items-center gap-(--ui-space-3) border-b border-slate-100 dark:border-slate-800 px-(--ui-card-padding) py-(--ui-space-3) shrink-0">
             {icon && (
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-700 dark:bg-primary-950/40 dark:text-primary-400">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-(--ui-radius-md) bg-primary-50 text-primary-700 dark:bg-primary-950/40 dark:text-primary-400">
                 {icon}
               </span>
             )}
             <div className="min-w-0 flex-1">
               {title && (
-                <h3 className="truncate font-semibold text-slate-800 dark:text-slate-100">
+                <h3 className="truncate text-(length:--ui-font-size-subsection-title) font-(weight:--ui-font-weight-semibold) text-slate-800 dark:text-slate-100">
                   {title}
                 </h3>
               )}
               {subtitle && (
-                <p className="mt-0.5 truncate text-xs text-slate-400 dark:text-slate-500">
+                <p className="mt-(--ui-space-1) truncate text-(length:--ui-font-size-helper) text-slate-400 dark:text-slate-500">
                   {subtitle}
                 </p>
               )}
             </div>
             <button
               onClick={onClose}
-              className="w-8 h-8 shrink-0 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-300 transition-colors"
+              className="w-8 h-8 shrink-0 rounded-(--ui-radius-md) flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-300 transition-colors"
               aria-label="إغلاق"
             >
               <X className="w-4 h-4" />
@@ -107,11 +107,11 @@ export default function Modal({
         )}
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5">{children}</div>
+        <div className="flex-1 overflow-y-auto p-(--ui-card-padding)">{children}</div>
 
         {/* Footer */}
         {footer && (
-          <div className="border-t border-slate-100 dark:border-slate-800 px-5 py-4 flex items-center justify-end gap-2 shrink-0 bg-slate-50 dark:bg-slate-900">
+          <div className="border-t border-slate-100 dark:border-slate-800 px-(--ui-card-padding) py-(--ui-space-3) flex items-center justify-end gap-(--ui-component-gap) shrink-0 bg-slate-50 dark:bg-slate-900">
             {footer}
           </div>
         )}
