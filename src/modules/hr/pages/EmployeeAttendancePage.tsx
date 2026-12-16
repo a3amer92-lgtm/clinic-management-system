@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Fingerprint, Play, RefreshCw, Wifi, Loader2, AlertTriangle, CheckCircle2,
+  Play, RefreshCw, Wifi, Loader2, AlertTriangle, CheckCircle2,
   XCircle, Search, ArrowUp, ArrowDown, Download, Upload,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -280,17 +280,6 @@ export default function EmployeeAttendancePage() {
 
   return (
     <div className="flex flex-col gap-3" dir="rtl">
-      {/* العنوان */}
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-primary-50 dark:bg-primary-950/40 flex items-center justify-center">
-          <Fingerprint className="w-5 h-5 text-primary-700 dark:text-primary-400" />
-        </div>
-        <div>
-          <h1 className="text-page-title text-slate-800">حركات البصمة</h1>
-          <p className="text-xs text-slate-500">سحب حركات البصمة من أجهزة ZKTeco ومراجعتها قبل الترحيل</p>
-        </div>
-      </div>
-
       {/* شريط الأدوات */}
       <div className="bg-white border border-slate-200 rounded-2xl p-3 flex flex-wrap items-end gap-x-3 gap-y-3">
         <div className="w-40">

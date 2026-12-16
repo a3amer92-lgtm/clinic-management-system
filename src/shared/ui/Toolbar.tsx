@@ -42,12 +42,12 @@ const ACTIVE_CLASSES =
   "bg-primary-50 text-primary-800 ring-1 ring-inset ring-primary-300 hover:bg-primary-100 " +
   "dark:bg-primary-950/50 dark:text-primary-300 dark:ring-primary-700 dark:hover:bg-primary-950/70";
 
-const DIVIDER = <div className="w-px h-5 bg-slate-200 dark:bg-slate-700 mx-1.5" />;
+const DIVIDER = <div className="w-px h-5 bg-slate-200 dark:bg-slate-700 mx-2" />;
 
 export default function Toolbar({ actions, children, className = "" }: ToolbarProps) {
   return (
     <div
-      className={`flex items-center gap-1 px-4 h-12 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-colors ${className}`}
+      className={`flex items-center gap-1.5 px-4 h-12 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 transition-colors ${className}`}
     >
       {/* مساحة فاضية على اليمين بتزق الأزرار على الشمال */}
       <div className="flex-1" />
@@ -62,7 +62,7 @@ export default function Toolbar({ actions, children, className = "" }: ToolbarPr
 
         return (
           <div key={action.id} className="flex items-center">
-            {!labelled && (regularIndex === 4 || regularIndex === 6) && DIVIDER}
+            {!labelled && regularIndex === 6 && DIVIDER}
 
             <button
               onClick={action.onClick}
@@ -82,7 +82,7 @@ export default function Toolbar({ actions, children, className = "" }: ToolbarPr
               {action.badge !== undefined && action.badge > 0 && (
                 <span
                   aria-hidden="true"
-                  className="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-primary-600 dark:bg-primary-500 text-white text-[10px] leading-4 font-semibold text-center"
+                  className="absolute -top-1 -end-1 min-w-4 h-4 px-1 rounded-full bg-primary-700 dark:bg-primary-500 text-white text-[10px] leading-4 font-bold text-center ring-2 ring-white dark:ring-slate-900"
                 >
                   {action.badge}
                 </span>
@@ -90,7 +90,7 @@ export default function Toolbar({ actions, children, className = "" }: ToolbarPr
             </button>
 
             {labelled && index < actions.length - 1 && (
-              <div className="w-px h-5 bg-slate-200 dark:bg-slate-700 mx-1.5" />
+              <div className="w-px h-5 bg-slate-200 dark:bg-slate-700 mx-2" />
             )}
           </div>
         );

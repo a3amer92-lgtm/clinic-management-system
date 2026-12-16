@@ -34,14 +34,14 @@ export default function PatientSearch({ onBookAppointment, onClinicReception, on
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-slate-300 absolute right-3 top-1/2 -translate-y-1/2" />
           <input
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl pr-9 pl-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300"
+            className="w-full bg-slate-50 border border-slate-200 h-9 rounded-lg pr-9 pl-3 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300"
             placeholder="اكتب اسم المريض أو رقم الملف أو الهاتف..."
             value={query}
             onChange={(e) => runSearch(e.target.value)}
           />
         </div>
         {query && (
-          <button onClick={clear} className="flex items-center gap-1.5 text-slate-500 hover:text-slate-700 text-sm font-medium px-3 py-2.5 rounded-xl border border-slate-200 shrink-0">
+          <button onClick={clear} className="flex items-center gap-1.5 text-slate-500 hover:text-slate-700 text-sm font-medium h-9 px-3 rounded-lg border border-slate-200 shrink-0">
             <X className="w-4 h-4" /> مسح
           </button>
         )}
@@ -68,12 +68,12 @@ export default function PatientSearch({ onBookAppointment, onClinicReception, on
                 <tbody>
                   {results.map((p) => (
                     <tr key={p.id} className="border-b border-slate-50 last:border-0">
-                      <td className="py-3 text-slate-500">{p.fileNumber}</td>
-                      <td className="py-3 font-medium text-slate-800">{p.fullName}</td>
-                      <td className="py-3 text-slate-500" dir="ltr">{p.phone}</td>
-                      <td className="py-3 text-slate-500" dir="ltr">{p.nationalId || "—"}</td>
-                      <td className="py-3 text-slate-500">{genderLabel(p.gender)}</td>
-                      <td className="py-3">
+                      <td className="py-2 text-slate-500">{p.fileNumber}</td>
+                      <td className="py-2 font-medium text-slate-800">{p.fullName}</td>
+                      <td className="py-2 text-slate-500" dir="ltr">{p.phone}</td>
+                      <td className="py-2 text-slate-500" dir="ltr">{p.nationalId || "—"}</td>
+                      <td className="py-2 text-slate-500">{genderLabel(p.gender)}</td>
+                      <td className="py-2">
                         <div className="flex items-center gap-1">
                           <ActionIcon title="حجز موعد" icon={CalendarPlus} onClick={() => onBookAppointment(p)} />
                           <ActionIcon title="استقبال للعيادة" icon={Stethoscope} onClick={() => onClinicReception(p)} />

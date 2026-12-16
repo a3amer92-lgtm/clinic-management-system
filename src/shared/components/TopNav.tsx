@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { AppWindow, CalendarDays, ChevronDown, Plus, Search, Copy, ClipboardPaste, Printer, Save, Trash2, X } from "lucide-react";
 import { MODULES } from "../data/navigation";
@@ -17,16 +17,20 @@ const WINDOWS_MENU_WIDTH = 320;
 const WINDOWS_MENU_ID = "__windows__";
 const NAV_ORDER = [...MODULES.filter((m) => m.id !== "dashboard"), ...MODULES.filter((m) => m.id === "dashboard")];
 const NAV_BTN =
-  "group inline-flex items-center gap-1.5 max-[1679px]:gap-1 h-9 px-2.5 max-[1679px]:px-1.5 rounded-lg text-sm max-[1679px]:text-[13px] whitespace-nowrap shrink-0 transition-colors duration-150";
+  "group inline-flex items-center gap-1.5 max-[1679px]:gap-1 h-8 px-2.5 max-[1679px]:px-2 rounded-lg text-sm max-[1679px]:text-[13px] whitespace-nowrap shrink-0 transition-colors duration-150";
 /**
  * أسماء الأقسام ظاهرة دائمًا. بين 1100 و1439px (مثلًا مع تكبير المتصفح) تُخفى الأيقونات والأسهم
  * لتوفير المساحة، وتحت 1100px فقط تعود الأيقونات مع إخفاء الأسماء (تظهر كتلميح).
  */
 const NAV_LABEL = "max-[1099px]:sr-only";
-const NAV_ICON = "min-[1100px]:max-[1439px]:hidden";
-const NAV_ACTIVE = "bg-primary-700 text-white font-semibold shadow-sm dark:bg-primary-600";
+const NAV_ICON = "min-[1100px]:hidden";
+const NAV_ACTIVE = "bg-primary-700 text-white font-semibold shadow-[0_2px_6px_rgba(37,84,199,0.3)] dark:bg-primary-600";
 const NAV_IDLE =
-  "text-slate-600 dark:text-slate-300 font-medium hover:bg-primary-50 hover:text-primary-700 dark:hover:bg-primary-950/50 dark:hover:text-primary-300";
+  "text-slate-700 dark:text-slate-300 font-medium hover:bg-primary-50 hover:text-primary-700 dark:hover:bg-primary-950/50 dark:hover:text-primary-300";
+/** فاصل رأسي خفيف بين أقسام التنقل (يُخفى بجوار القسم النشط). */
+function NavSeparator({ hidden }: { hidden: boolean }) {
+  return <span aria-hidden="true" className={`w-px h-3.5 shrink-0 bg-slate-200 dark:bg-slate-700 ${hidden ? "opacity-0" : ""}`} />;
+}
 const CLINIC_RECEPTION_PATH = "/reception/clinic-reception";
 
 /** في شاشة استقبال العيادات فقط: تفعيل «إضافة» و«حفظ» و«بحث» بإجراءات الشاشة. */
@@ -171,19 +175,22 @@ export default function TopNav() {
   return (
     <>
       {/* Desktop / tablet: شريط مضغوط (48px) = مجموعة التنقل + مجموعة أدوات النظام */}
-      <div className="hidden lg:flex items-center h-12 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 relative z-30 transition-colors">
+      <div className="hidden lg:flex items-center h-11 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-[0_2px_6px_-2px_rgba(15,23,42,0.06)] relative z-30 transition-colors">
 
         {/* مجموعة التنقل بين الأقسام (يمين): كل الموديولات في صف واحد دون «المزيد» */}
         <div className="flex-1 min-w-0 h-full">
-          <div ref={barRef} className="flex flex-nowrap items-center h-full gap-2 max-[1679px]:gap-1 px-3 max-[1679px]:px-2">
+          <div ref={barRef} className="flex flex-nowrap items-center h-full gap-1 px-3 max-[1679px]:px-2">
             {/* Dashboard آخر الموديولات، قبل «النوافذ» */}
-            {NAV_ORDER.map((mod) => {
+            {NAV_ORDER.map((mod, i) => {
               const Icon = mod.icon;
               const isActive = activeModuleId === mod.id;
               const isOpen = openModuleId === mod.id;
+              const prev = NAV_ORDER[i - 1];
+              const prevOn = !!prev && (activeModuleId === prev.id || openModuleId === prev.id);
               return (
+                <Fragment key={mod.id}>
+                {i > 0 && <NavSeparator hidden={prevOn || isActive || isOpen} />}
                 <button
-                  key={mod.id}
                   ref={(el) => { buttonRefs.current[mod.id] = el; }}
                   onClick={() => openModule(mod)}
                   title={mod.label}
@@ -200,10 +207,12 @@ export default function TopNav() {
                     />
                   )}
                 </button>
+                </Fragment>
               );
             })}
 
             {/* «النوافذ»: الشاشات المفتوحة حاليًا */}
+            <NavSeparator hidden={openModuleId === WINDOWS_MENU_ID || (!!NAV_ORDER.length && (activeModuleId === NAV_ORDER[NAV_ORDER.length - 1].id || openModuleId === NAV_ORDER[NAV_ORDER.length - 1].id))} />
             <button
               ref={(el) => { buttonRefs.current[WINDOWS_MENU_ID] = el; }}
               onClick={() => toggleMenu(WINDOWS_MENU_ID, WINDOWS_MENU_WIDTH)}
@@ -215,7 +224,7 @@ export default function TopNav() {
               <AppWindow className={`w-4 h-4 shrink-0 ${NAV_ICON}`} strokeWidth={1.75} />
               <span className={openModuleId === WINDOWS_MENU_ID ? "" : NAV_LABEL}>النوافذ</span>
               {windows.length > 0 && (
-                <span className="min-w-4 h-4 px-1 rounded-full bg-primary-700 text-white text-[11px] leading-4 font-semibold text-center">
+                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-primary-700 text-white text-[11px] leading-[18px] font-semibold text-center">
                   {windows.length}
                 </span>
               )}

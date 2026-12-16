@@ -6,7 +6,7 @@ import { shiftColor } from "./shiftColors";
 import { dayNames, summarizeAssignment, validateAssignments } from "../services/employeeSchedule";
 
 const selectClass =
-  "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
+  "w-full bg-slate-50 border border-slate-200 h-9 rounded-lg px-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
 const iconBtn = "w-7 h-7 rounded-lg inline-flex items-center justify-center hover:bg-slate-100";
 
 interface Draft { shiftId: string; days: number[]; isNew: boolean }

@@ -4,7 +4,7 @@ import { useContracts } from "../../../shared/context/ContractsContext";
 import { SHARE_TYPE_LABELS, validateContract, type Contract, type ContractErrors, type ShareType } from "../../../shared/data/contracts";
 
 const inputClass =
-  "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
+  "w-full bg-slate-50 border border-slate-200 h-9 rounded-lg px-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
 const errClass = "border-red-300 focus:ring-red-100 focus:border-red-300";
 const labelClass = "block text-xs font-medium text-slate-500 mb-1";
 
@@ -43,11 +43,6 @@ export default function ContractsSettingsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-page-title text-slate-800">التعاقدات</h1>
-        <p className="text-sm text-slate-500 mt-0.5">قواعد تقسيم المستحق بين المريض وجهة التعاقد — تُستخدم تلقائيًا في الحساب المالي بالاستقبال</p>
-      </div>
-
       <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
         <h2 className="font-semibold text-slate-800 mb-3">{editingId ? "تعديل تعاقد" : "إضافة تعاقد"}</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -71,10 +66,10 @@ export default function ContractsSettingsPage() {
         <label className="flex items-center gap-2 text-sm text-slate-700 mt-3"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />تعاقد فعّال (يظهر في الاستقبال)</label>
         <p className="text-xs text-slate-400 mt-2">حصة التعاقد = المستحق − حصة المريض. عند القيمة: إن زادت عن مستحق الخدمة يتحمل المريض مستحق الخدمة كاملًا.</p>
         <div className="flex gap-2 mt-4">
-          <button type="button" onClick={handleSave} className="flex items-center gap-1.5 bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors">
+          <button type="button" onClick={handleSave} className="flex items-center gap-1.5 bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium h-9 px-4 rounded-lg transition-colors">
             {editingId ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}{editingId ? "حفظ التعديل" : "إضافة"}
           </button>
-          {editingId && <button type="button" onClick={reset} className="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium px-4 py-2.5 rounded-xl"><X className="w-4 h-4" />إلغاء</button>}
+          {editingId && <button type="button" onClick={reset} className="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium h-9 px-4 rounded-lg"><X className="w-4 h-4" />إلغاء</button>}
         </div>
       </div>
 

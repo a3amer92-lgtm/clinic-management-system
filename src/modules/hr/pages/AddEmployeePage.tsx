@@ -8,7 +8,7 @@ import EmployeeShiftsField from "../components/EmployeeShiftsField";
 import { useWindowDirty } from "../../../shared/windows/WindowManagerContext";
 
 const inputClass =
-  "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
+  "w-full bg-slate-50 border border-slate-200 h-9 rounded-lg px-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1.5";
 
 export default function AddEmployeePage() {
@@ -39,11 +39,6 @@ export default function AddEmployeePage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-page-title text-slate-800">إضافة موظف</h1>
-        <p className="text-sm text-slate-500 mt-0.5">تسجيل موظف وربطه بكوده في جهاز البصمة</p>
-      </div>
-
       <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 w-full">
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,260px),1fr))] gap-4">
           <div className="col-span-full">
@@ -75,12 +70,12 @@ export default function AddEmployeePage() {
 
         <div className="flex items-center gap-2 mt-6">
           <button onClick={handleSave}
-            className="bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors">
+            className="bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium h-9 px-4 rounded-lg transition-colors">
             حفظ الموظف
           </button>
           {fromAttendance && (
             <button onClick={() => navigate("/hr/employee-attendance")}
-              className="bg-white border border-slate-300 text-slate-700 text-sm px-4 py-2.5 rounded-xl">
+              className="bg-white border border-slate-300 text-slate-700 text-sm h-9 px-4 rounded-lg">
               رجوع لحركات البصمة
             </button>
           )}

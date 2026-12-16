@@ -17,8 +17,8 @@ export const clearBtn =
   "hover:bg-rose-50 hover:text-rose-600 hover:border-rose-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 " +
   "dark:bg-slate-800 dark:border-slate-600 dark:text-slate-400 dark:hover:bg-slate-700";
 export const thClass =
-  "px-3 py-3 text-sm font-bold text-center text-white bg-blue-900 dark:bg-blue-950 border-x border-blue-800/60 whitespace-nowrap";
-export const tdClass = "px-3 py-2.5 text-sm border-x border-slate-200/70 dark:border-slate-700/70 align-middle";
+  "px-3 py-2 text-sm font-bold text-center text-white bg-blue-900 dark:bg-blue-950 border-x border-blue-800/60 whitespace-nowrap";
+export const tdClass = "px-3 py-2 text-sm border-x border-slate-200/70 dark:border-slate-700/70 align-middle";
 
 export interface StatusTone { row: string; badge: string; swatch: string }
 

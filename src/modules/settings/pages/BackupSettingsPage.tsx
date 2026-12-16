@@ -79,11 +79,6 @@ export default function BackupSettingsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-page-title text-slate-800">النسخ الاحتياطي</h1>
-        <p className="text-sm text-slate-500 mt-0.5">تنزيل نسخة من بيانات النظام المحفوظة على هذا المتصفح أو استعادتها من ملف</p>
-      </div>
-
       <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 w-full">
         <p className="text-sm text-slate-600 leading-relaxed mb-4">
           يتم حفظ النسخة كملف JSON على جهازك. تشمل بيانات النظام المخزّنة محلياً (مثل التعاقدات والخدمات والأسعار)،
@@ -91,7 +86,7 @@ export default function BackupSettingsPage() {
         </p>
         <button
           onClick={handleBackup}
-          className="flex items-center gap-2 bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors"
+          className="flex items-center gap-2 bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium h-9 px-4 rounded-lg transition-colors"
         >
           <Download className="w-4 h-4" />
           تنزيل نسخة احتياطية
@@ -105,7 +100,7 @@ export default function BackupSettingsPage() {
           onChange={(e) => void handleFile(e.target.files?.[0])} />
         <button
           onClick={() => fileRef.current?.click()}
-          className="flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-sm font-medium px-4 py-2.5 rounded-xl transition-colors"
+          className="flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-sm font-medium h-9 px-4 rounded-lg transition-colors"
         >
           <Upload className="w-4 h-4" />
           استعادة نسخة احتياطية

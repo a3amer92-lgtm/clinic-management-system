@@ -9,7 +9,7 @@ import { useWindowDirty } from "../../../shared/windows/WindowManagerContext";
 import { SURGERY_RECEPTION_STATUS_LABELS, type Patient, type SurgeryReceptionStatus } from "../types";
 
 const inputClass =
-  "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
+  "w-full bg-slate-50 border border-slate-200 h-9 rounded-lg px-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1.5";
 const errorClass = "text-xs text-rose-600 mt-1";
 const NEW_PATIENT = "__new__";
@@ -70,11 +70,6 @@ export default function SurgeryReceptionPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-page-title text-slate-800">استقبال العمليات</h1>
-        <p className="text-sm text-slate-500 mt-0.5">تسجيل استقبال المريض المقرر له عملية ومتابعة حالة التجهيز</p>
-      </div>
-
       <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6">
         <h2 className="font-semibold text-slate-800 mb-4">بيانات الاستقبال</h2>
         <div className="flex flex-col gap-4 w-full">
@@ -147,12 +142,12 @@ export default function SurgeryReceptionPage() {
 
           <div>
             <label className={labelClass}>ملاحظات</label>
-            <textarea className={inputClass} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="اختياري" />
+            <textarea className={`${inputClass} h-auto! py-2`} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="اختياري" />
           </div>
 
           <button
             onClick={handleSubmit}
-            className="flex items-center justify-center gap-2 bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors self-start"
+            className="flex items-center justify-center gap-2 bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium h-9 px-4 rounded-lg transition-colors self-start"
           >
             <CheckCircle2 className="w-4 h-4" /> تسجيل الاستقبال
           </button>
@@ -181,13 +176,13 @@ export default function SurgeryReceptionPage() {
                 <tbody>
                   {todaysReceptions.map((r) => (
                     <tr key={r.id} className="border-b border-slate-50 last:border-0">
-                      <td className="py-3 text-slate-500" dir="ltr">{r.surgeryTime}</td>
-                      <td className="py-3 font-medium text-slate-800">{r.patientName}</td>
-                      <td className="py-3 text-slate-500">{r.surgeryType}</td>
-                      <td className="py-3 text-slate-500">{doctors.find((d) => d.id === r.surgeonId)?.name ?? "—"}</td>
-                      <td className="py-3 text-slate-500">{r.department}</td>
-                      <td className="py-3"><SurgeryReceptionStatusBadge status={r.status} /></td>
-                      <td className="py-3">
+                      <td className="py-2 text-slate-500" dir="ltr">{r.surgeryTime}</td>
+                      <td className="py-2 font-medium text-slate-800">{r.patientName}</td>
+                      <td className="py-2 text-slate-500">{r.surgeryType}</td>
+                      <td className="py-2 text-slate-500">{doctors.find((d) => d.id === r.surgeonId)?.name ?? "—"}</td>
+                      <td className="py-2 text-slate-500">{r.department}</td>
+                      <td className="py-2"><SurgeryReceptionStatusBadge status={r.status} /></td>
+                      <td className="py-2">
                         <select
                           value={r.status}
                           onChange={(e) => updateSurgeryReceptionStatus(r.id, e.target.value as SurgeryReceptionStatus)}

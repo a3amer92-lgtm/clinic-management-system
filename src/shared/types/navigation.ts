@@ -12,6 +12,8 @@ export interface NavScreen {
    * in the module menu. Defaults to `id` when omitted.
    */
   path?: string;
+  /** اسم الشاشة في الشريط العلوي، عند اختلافه عن اسم القائمة. الافتراضي `label`. */
+  pageTitle?: string;
   /** Present when this screen is a submenu grouping child screens. */
   children?: NavScreen[];
 }

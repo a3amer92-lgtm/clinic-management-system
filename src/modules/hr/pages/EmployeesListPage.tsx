@@ -20,12 +20,12 @@ import {
 } from "../services/shiftDistribution";
 
 const inputClass =
-  "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
+  "w-full bg-slate-50 border border-slate-200 h-9 rounded-lg px-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1.5";
 /** حقول الشريط العلوي المدمج. */
 const barField =
-  "h-8 bg-slate-50 border border-slate-200 rounded-lg px-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
-const cell = "border border-slate-200 dark:border-slate-700 px-2 py-1 text-[13px]";
+  "h-9 bg-slate-50 border border-slate-200 rounded-lg px-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
+const cell = "border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-sm";
 
 /** أعمدة التحديد والاسم والكود ثابتة عند ضيق الشاشة فقط (إزاحات منطقية تعمل مع RTL). */
 const CB_W = 36;
@@ -256,10 +256,6 @@ export default function EmployeesListPage() {
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-baseline gap-3 min-w-0">
-          <h1 className="text-page-title text-slate-800 whitespace-nowrap">توزيع شيفتات الموظفين</h1>
-          <p className="text-xs text-slate-500 truncate">الموظفون المسجلون وكودهم في جهاز البصمة وتوزيع شيفتاتهم</p>
-        </div>
         <div className="ms-auto">
           <Button size="sm" icon={<UserPlus className="w-4 h-4" />} onClick={() => navigate("/settings/hr/add-employee")}>إضافة موظف</Button>
         </div>
@@ -327,7 +323,7 @@ export default function EmployeesListPage() {
             <col style={{ width: STATUS_W }} />
           </colgroup>
           <thead className="sticky top-0 z-20">
-            <tr className="bg-primary-50 dark:bg-slate-800 text-slate-700 text-[13px] font-bold">
+            <tr className="bg-primary-50 dark:bg-slate-800 text-slate-700 text-sm font-bold">
               <th className={`${cell} sticky z-30 bg-primary-50 !px-1`} style={stickyCb}>
                 <input type="checkbox" className="w-4 h-4 accent-primary-700 align-middle" aria-label="تحديد كل الموظفين الظاهرين"
                   checked={allVisible} disabled={visible.length === 0}

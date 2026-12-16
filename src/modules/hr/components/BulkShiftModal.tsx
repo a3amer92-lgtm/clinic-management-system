@@ -20,7 +20,7 @@ interface Props {
 }
 
 const selectClass =
-  "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
+  "w-full bg-slate-50 border border-slate-200 h-9 rounded-lg px-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
 
 /** تطبيق شيفت وأيام عمل على الموظفين المحددين فقط، مع معاينة وتحقق من التعارض قبل الحفظ. */
 export default function BulkShiftModal({ employees, shifts, onClose, onApplied }: Props) {

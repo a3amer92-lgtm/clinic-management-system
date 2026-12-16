@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  ClipboardList, RefreshCw, FileSpreadsheet, AlertTriangle, ArrowUp, ArrowDown, Info,
+  RefreshCw, FileSpreadsheet, AlertTriangle, ArrowUp, ArrowDown, Info,
   FileText, ChevronDown, ChevronUp,
 } from "lucide-react";
 import { Badge, Button } from "../../../shared/ui";
@@ -138,17 +138,6 @@ export default function AttendanceMovementsReportPage() {
 
   return (
     <div className="flex flex-col gap-3 w-full px-2 sm:px-4">
-      {/* العنوان */}
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-primary-50 dark:bg-primary-950/40 flex items-center justify-center">
-          <ClipboardList className="w-5 h-5 text-primary-700 dark:text-primary-400" />
-        </div>
-        <div>
-          <h1 className="text-page-title text-slate-800 dark:text-slate-100">تقرير حركات الحضور والانصراف</h1>
-          <p className="text-xs text-slate-500">التقارير / تقارير الموارد البشرية</p>
-        </div>
-      </div>
-
       {/* الفلاتر */}
       <section aria-label="فلاتر التقرير"
         className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2">

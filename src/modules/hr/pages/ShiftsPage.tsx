@@ -140,10 +140,6 @@ export default function ShiftsPage() {
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-baseline gap-3 min-w-0">
-          <h1 className="text-page-title text-slate-800 whitespace-nowrap">مواعيد الشيفتات</h1>
-          <p className="text-xs text-slate-500 truncate">أنظمة الحضور وأيام عمل كل نظام بمواعيدها</p>
-        </div>
         <div className="ms-auto">
           <Button icon={<Plus className="w-4 h-4" />} onClick={addShift}>إضافة نظام حضور</Button>
         </div>

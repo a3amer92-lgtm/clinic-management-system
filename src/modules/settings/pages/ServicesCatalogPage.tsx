@@ -8,7 +8,7 @@ import {
 } from "../../../shared/data/servicesCatalog";
 
 const inputClass =
-  "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
+  "w-full bg-slate-50 border border-slate-200 h-9 rounded-lg px-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
 const errClass = "border-red-300 focus:ring-red-100 focus:border-red-300";
 const labelClass = "block text-xs font-medium text-slate-500 mb-1";
 
@@ -89,11 +89,6 @@ export default function ServicesCatalogPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-page-title text-slate-800">الخدمات والأسعار</h1>
-        <p className="text-sm text-slate-500 mt-0.5">دليل الخدمات الطبية وأسعارها — المصدر الذي تُختار منه الخدمات في شاشة الاستقبال</p>
-      </div>
-
       {/* ===== إضافة / تعديل خدمة ===== */}
       <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
         <h2 className="font-semibold text-slate-800 mb-3">{editingId ? "تعديل خدمة" : "إضافة خدمة جديدة"}</h2>
@@ -144,11 +139,11 @@ export default function ServicesCatalogPage() {
           </div>
         </div>
         <div className="flex gap-2 mt-4">
-          <button type="button" onClick={handleSave} className="flex items-center gap-1.5 bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors">
+          <button type="button" onClick={handleSave} className="flex items-center gap-1.5 bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium h-9 px-4 rounded-lg transition-colors">
             {editingId ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}{editingId ? "حفظ التعديل" : "إضافة الخدمة"}
           </button>
           {editingId && (
-            <button type="button" onClick={() => resetForm()} className="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium px-4 py-2.5 rounded-xl transition-colors">
+            <button type="button" onClick={() => resetForm()} className="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium h-9 px-4 rounded-lg transition-colors">
               <X className="w-4 h-4" />إلغاء
             </button>
           )}
@@ -240,7 +235,7 @@ export default function ServicesCatalogPage() {
                     <tr key={c.id}>
                       <td className="px-2 py-1.5">{c.name}</td>
                       <td className="px-2 py-1.5">
-                        <input key={`${selected.id}-${c.id}-${selected.categoryPrices[c.id] ?? ""}`} className={`${inputClass} !py-1`} dir="ltr" inputMode="decimal" placeholder={formatMoney(selected.basePrice)}
+                        <input key={`${selected.id}-${c.id}-${selected.categoryPrices[c.id] ?? ""}`} className={`${inputClass} h-8!`} dir="ltr" inputMode="decimal" placeholder={formatMoney(selected.basePrice)}
                           defaultValue={selected.categoryPrices[c.id] ?? ""}
                           onBlur={(e) => {
                             const t = e.target.value.trim();

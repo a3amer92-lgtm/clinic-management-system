@@ -34,12 +34,12 @@ export default function DemoBackupSection() {
       )}
       <div className="flex flex-wrap gap-2">
         <a href={demoBackupUrl()} download="clinic-demo-backup.json"
-          className="flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-sm font-medium px-4 py-2.5 rounded-xl transition-colors">
+          className="flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-sm font-medium h-9 px-4 rounded-lg transition-colors">
           <Download className="w-4 h-4" />
           تحميل النسخة التجريبية الأصلية
         </a>
         <button type="button" disabled={!demo} onClick={() => setConfirming(true)}
-          className="flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-sm font-medium px-4 py-2.5 rounded-xl transition-colors disabled:opacity-60">
+          className="flex items-center gap-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-sm font-medium h-9 px-4 rounded-lg transition-colors disabled:opacity-60">
           <RotateCcw className="w-4 h-4" />
           استعادة نسخة Demo
         </button>

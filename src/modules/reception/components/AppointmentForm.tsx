@@ -12,7 +12,7 @@ interface AppointmentFormProps {
 }
 
 const inputClass =
-  "w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
+  "w-full bg-slate-50 border border-slate-200 h-9 rounded-lg px-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-300";
 const labelClass = "block text-xs font-medium text-slate-600 mb-1.5";
 const errorClass = "text-xs text-rose-600 mt-1";
 const NEW_PATIENT = "__new__";
@@ -78,7 +78,7 @@ export default function AppointmentForm({ initialPatientId, onBooked }: Appointm
         </div>
         <h4 className="font-semibold text-slate-800">تم حجز الموعد بنجاح</h4>
         <p className="text-sm text-slate-500">{success.patientName} — {success.date} الساعة {success.time}</p>
-        <button onClick={reset} className="mt-2 bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors">
+        <button onClick={reset} className="mt-2 bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium h-9 px-4 rounded-lg transition-colors">
           حجز موعد آخر
         </button>
       </div>
@@ -154,10 +154,10 @@ export default function AppointmentForm({ initialPatientId, onBooked }: Appointm
 
       <div>
         <label className={labelClass}>ملاحظات</label>
-        <textarea className={inputClass} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="اختياري" />
+        <textarea className={`${inputClass} h-auto! py-2`} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="اختياري" />
       </div>
 
-      <button onClick={handleSubmit} className="bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition-colors mt-1">
+      <button onClick={handleSubmit} className="bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium h-9 px-4 rounded-lg transition-colors mt-1">
         تأكيد الحجز
       </button>
     </div>

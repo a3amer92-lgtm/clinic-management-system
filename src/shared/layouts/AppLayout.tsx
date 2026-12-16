@@ -20,14 +20,14 @@ export default function AppLayout() {
       <WindowManagerProvider>
       <div
         dir="rtl"
-        className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col text-slate-800 dark:text-slate-100 transition-colors"
+        className="min-h-screen lg:h-dvh lg:min-h-0 bg-slate-50 dark:bg-slate-950 flex flex-col text-slate-800 dark:text-slate-100 transition-colors"
       >
         <Header />
         <TopNav />
         <RecentScreensTracker />
         <DemoFirstRunPrompt />
 
-        <main className="flex-1 overflow-y-auto px-4 lg:px-6 pb-4 lg:pb-6 pt-2 lg:pt-3 bg-slate-50 dark:bg-slate-950 transition-colors">
+        <main className="flex-1 min-h-0 overflow-y-auto px-4 lg:px-6 pb-4 lg:pb-6 pt-2 lg:pt-3 bg-slate-50 dark:bg-slate-950 transition-colors">
           <WindowHost />
         </main>
       </div>

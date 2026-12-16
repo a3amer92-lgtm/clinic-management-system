@@ -58,7 +58,7 @@ export default function EmployeeProfilePage() {
         <UserRound className="w-10 h-10 mx-auto text-slate-300 mb-3" />
         <h1 className="text-page-title text-slate-800 dark:text-slate-100">كارت الموظف</h1>
         <p className="text-sm text-slate-500 mt-2">لا يوجد موظفون مسجلون بعد. أضف موظفاً أولاً ليظهر ملفه هنا.</p>
-        <Link to="/settings/hr/add-employee" className="inline-block mt-4 bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium px-4 py-2.5 rounded-xl">إضافة موظف</Link>
+        <Link to="/settings/hr/add-employee" className="inline-flex items-center mt-4 bg-primary-700 hover:bg-primary-800 text-white text-sm font-medium h-9 px-4 rounded-lg">إضافة موظف</Link>
       </div>
     );
   }

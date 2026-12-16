@@ -37,8 +37,8 @@ export const MODULES: NavModule[] = [
       { id: "doctors", label: "الأطباء والتخصصات" },
       {
         id: "appointments", label: "إدارة المواعيد", children: [
-          { id: "list", label: "قائمة المواعيد" },
-          { id: "settings", label: "إعدادات الحجز" },
+          { id: "list", label: "قائمة المواعيد", pageTitle: "إدارة المواعيد" },
+          { id: "settings", label: "إعدادات الحجز", pageTitle: "إعدادات المواعيد والحجز" },
         ]
       },
       { id: "visit-types", label: "أنواع الزيارات" },
@@ -47,7 +47,7 @@ export const MODULES: NavModule[] = [
       { id: "working-hours", label: "أوقات العمل" },
       {
         id: "hr", label: "الموارد البشرية", children: [
-          { id: "shifts", label: "أنضمـة ومواعيد الشيفتات" },
+          { id: "shifts", label: "أنضمـة ومواعيد الشيفتات", pageTitle: "مواعيد الشيفتات" },
           { id: "employees", label: "توزيع شيفتات الموظفين" },
           { id: "add-employee", label: "إضافة موظف" },
           { id: "employee-card", label: "كارت الموظف" },
@@ -229,7 +229,7 @@ export const MODULES: NavModule[] = [
       {
         id: "hr", label: " الموارد البشرية", children: [
           { id: "", label: " قائمة العاملين" },
-          { id: "attendance-movements", label: " حركات الحضور والانصراف" },
+          { id: "attendance-movements", label: " حركات الحضور والانصراف", pageTitle: "تقرير حركات الحضور والانصراف" },
           { id: "", label: " حضور وانصراف العـاملين" },
           { id: "", label: " اجـــازات العـاملين" },
           { id: "", label: " سـلـف العـاملين" },

@@ -19,11 +19,6 @@ export default function AppointmentManagementPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-page-title text-slate-800">إدارة المواعيد</h1>
-        <p className="text-sm text-slate-500 mt-0.5">كل المواعيد المحجوزة من الاستقبال — عرض وإلغاء</p>
-      </div>
-
       <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
         {sorted.length === 0 ? (
           <p className="text-sm text-slate-400 text-center py-10">لا توجد مواعيد محجوزة حاليًا</p>
@@ -45,13 +40,13 @@ export default function AppointmentManagementPage() {
                 <tbody>
                   {sorted.map((a) => (
                     <tr key={a.id} className="border-b border-slate-50 last:border-0">
-                      <td className="py-3 text-slate-500" dir="ltr">{a.date}</td>
-                      <td className="py-3 text-slate-500" dir="ltr">{a.time}</td>
-                      <td className="py-3 font-medium text-slate-800">{a.patientName}</td>
-                      <td className="py-3 text-slate-500">{doctorName(a.doctorId)}</td>
-                      <td className="py-3 text-slate-500">{VISIT_TYPE_LABELS[a.visitType]}</td>
-                      <td className="py-3 text-slate-500">{a.reason || "—"}</td>
-                      <td className="py-3">
+                      <td className="py-2 text-slate-500" dir="ltr">{a.date}</td>
+                      <td className="py-2 text-slate-500" dir="ltr">{a.time}</td>
+                      <td className="py-2 font-medium text-slate-800">{a.patientName}</td>
+                      <td className="py-2 text-slate-500">{doctorName(a.doctorId)}</td>
+                      <td className="py-2 text-slate-500">{VISIT_TYPE_LABELS[a.visitType]}</td>
+                      <td className="py-2 text-slate-500">{a.reason || "—"}</td>
+                      <td className="py-2">
                         <button
                           title="إلغاء الموعد"
                           onClick={() => cancelAppointment(a.id)}

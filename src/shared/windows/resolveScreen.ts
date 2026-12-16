@@ -58,3 +58,25 @@ export function resolveScreen(pathname: string): ScreenInfo | null {
     subtitle: [mod.label, ...trail.slice(0, -1)].join(" / "),
   };
 }
+
+/**
+ * اسم الشاشة المعروض في الشريط العلوي.
+ * يرجع null في المسارات التي ليس لها اسم شاشة (مثل شاشة الترحيب).
+ */
+export function screenTitle(pathname: string): string | null {
+  const [moduleId, ...rest] = normalize(pathname).split("/").filter(Boolean);
+  const mod = MODULES.find((m) => m.id === moduleId);
+  if (!mod) return null;
+  if (!rest.length) return mod.screens.length ? null : mod.label; // Dashboard
+
+  let found: NavScreen | undefined = mod.screens.find((s) => s.path === rest.join("/"));
+  if (!found) {
+    let level: NavScreen[] | undefined = mod.screens;
+    for (const id of rest) {
+      found = level?.find((s) => s.id === id && !s.path);
+      if (!found) return null;
+      level = found.children;
+    }
+  }
+  return found ? (found.pageTitle ?? found.label).trim() : null;
+}
