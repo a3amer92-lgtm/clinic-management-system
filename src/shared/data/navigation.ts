@@ -51,13 +51,13 @@ export const MODULES: NavModule[] = [
           { id: "employees", label: "توزيع شيفتات الموظفين" },
           { id: "add-employee", label: "إضافة موظف" },
           { id: "employee-card", label: "كارت الموظف" },
-          { id: "", label: "بنـــود المرتبــــات" },
+          { id: "salary-items", label: "بنـــود المرتبــــات" },
           { id: "salary-systems", label: "أنظمة المرتبــات" },
-          { id: "leave-systems", label: "أنظمة الإجـــازات" },
+          { id: "leave-systems", label: "نظام الإجازات للموظفين" },
+          { id: "leave-types", label: "أنواع الإجازات" },
           { id: "permission-systems", label: "أنظمة الاستئـذان" },
-          { id: "", label: "بنـــود المرتبــــات" },
-          { id: "", label: "عقـود العاملين" },
-          { id: "", label: "مسوغات التعـيين" },
+          { id: "employee-contracts", label: "عقـود العاملين" },
+          { id: "hiring-documents", label: "مسوغات التعـيين" },
         ]
       },
       {
@@ -183,14 +183,11 @@ export const MODULES: NavModule[] = [
     id: "hr", label: "الموارد البشرية", icon: UserCog,
     screens: [
       { id: "employee-attendance", label: "حركات البصمة" },
-      { id: "", label: "الحضور اليومى" },
+      { id: "daily-attendance", label: "الحضور اليومى" },
       { id: "attendance-details", path: "attendance/details", label: " الحضور والانصراف" },
       { id: "deductions-additions", label: "خصومات وإضافات" },
-      { id: "", label: "الجدول الشهرى" },
-      { id: "", label: " الاجـــازات الرسمـية" },
-      { id: "leave-requests", path: "leaves/requests", label: "الإجــــازات" },
-      { id: "", label: "الاذونــات" },
-      { id: "", label: "الســــلف" },
+      { id: "leaves", label: "الإجـــــازات" },
+      { id: "official-holidays", label: " الاجـــازات الرسمـية" },
     ]
   },
   {

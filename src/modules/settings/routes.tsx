@@ -1,6 +1,7 @@
 import { Route, Navigate } from "react-router-dom";
 import { findModule } from "../../shared/data/navigation";
 import { buildModuleRoutes } from "../../shared/utils/buildModuleRoutes";
+import UnderDevelopment from "../../shared/components/UnderDevelopment";
 import DoctorsSettingsPage from "./pages/DoctorsSettingsPage";
 import AppointmentManagementPage from "./pages/AppointmentManagementPage";
 import AppointmentSettingsPage from "./pages/AppointmentSettingsPage";
@@ -15,6 +16,7 @@ import AddEmployeePage from "../hr/pages/AddEmployeePage";
 import ShiftsPage from "../hr/pages/ShiftsPage";
 import EmployeeCardPage from "../hr/pages/EmployeeCardPage";
 import LeaveSystemsPage from "../hr/pages/LeaveSystemsPage";
+import LeaveTypesPage from "../hr/pages/LeaveTypesPage";
 import PermissionSystemsPage from "../hr/pages/PermissionSystemsPage";
 import DepartmentsPage from "./pages/DepartmentsPage";
 import SalarySystemsPage from "./pages/SalarySystemsPage";
@@ -83,7 +85,11 @@ export const settingsRoutes = (
       <Route path="employee-card" element={<EmployeeCardPage />} />
       <Route path="salary-systems" element={<SalarySystemsPage />} />
       <Route path="leave-systems" element={<LeaveSystemsPage />} />
+      <Route path="leave-types" element={<LeaveTypesPage />} />
       <Route path="permission-systems" element={<PermissionSystemsPage />} />
+      <Route path="salary-items" element={<UnderDevelopment moduleLabel={module.label} screenLabel="بنـــود المرتبــــات" showScreenName />} />
+      <Route path="employee-contracts" element={<UnderDevelopment moduleLabel={module.label} screenLabel="عقـود العاملين" showScreenName />} />
+      <Route path="hiring-documents" element={<UnderDevelopment moduleLabel={module.label} screenLabel="مسوغات التعـيين" showScreenName />} />
     </Route>
 
     {buildModuleRoutes(module.label, remainingScreens)}

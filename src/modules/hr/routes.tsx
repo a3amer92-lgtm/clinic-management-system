@@ -1,10 +1,10 @@
+import LeavesPage from "./pages/LeavesPage";
 import { Route, Navigate, useLocation } from "react-router-dom";
 import { findModule } from "../../shared/data/navigation";
-import { buildModuleRoutes } from "../../shared/utils/buildModuleRoutes";
+import UnderDevelopment from "../../shared/components/UnderDevelopment";
 import EmployeeAttendancePage from "./pages/EmployeeAttendancePage";
 import AttendanceDetailsPage from "./pages/AttendanceDetailsPage";
 import DeductionsAdditionsPage from "./pages/DeductionsAdditionsPage";
-import LeavesPage from "./pages/LeavesPage";
 
 /**
  * Routes for the "hr" module. Screen labels/ids come from the shared
@@ -16,13 +16,12 @@ const module = findModule("hr")!;
 const firstScreenId = module.screens[0]?.id;
 
 // Screens fully handled here (skipped when falling back to buildModuleRoutes).
-// «تفاصيل الحضور والانصراف» و«طلبات الإجازات» عنصران مباشران في القائمة بمساريهما
-// الأصليين (attendance/details, leaves/requests) المعرّفين صراحةً أدناه.
+// «تفاصيل الحضور والانصراف» عنصر مباشر في القائمة بمساره الأصلي (attendance/details) المعرّف صراحةً أدناه.
 const HANDLED_IDS = new Set([
   "employee-attendance",
   "deductions-additions",
   "attendance-details",
-  "leave-requests",
+  "leaves",
 ]);
 const remainingScreens = module.screens.filter((s) => !HANDLED_IDS.has(s.id));
 
@@ -46,8 +45,15 @@ export const hrRoutes = (
     <Route path="deductions-additions" element={<DeductionsAdditionsPage />} />
     {/* المسار القديم (الرواتب ← الخصومات) قبل نقل الشاشة إلى القائمة الرئيسية للموارد البشرية. */}
     <Route path="payroll/deductions" element={<MovedTo to="/hr/deductions-additions" />} />
-    <Route path="leaves/requests" element={<LeavesPage />} />
+    <Route path="leaves" element={<LeavesPage />} />
 
-    {buildModuleRoutes(module.label, remainingScreens)}
+    {/* الشاشات غير المطورة: تعرض اسمها ورسالة «هذه الشاشة تحت التطوير» فقط. */}
+    {remainingScreens.map((s) => (
+      <Route
+        key={s.id}
+        path={s.id}
+        element={<UnderDevelopment moduleLabel={module.label} screenLabel={s.label} showScreenName />}
+      />
+    ))}
   </Route>
 );

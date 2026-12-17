@@ -71,7 +71,7 @@ assert.equal(leaveConsumesBalance("نوع غير معروف", "طلب"), false);
 
 const L = (id: string, emp: string, from: string, to: string, over: Record<string, unknown> = {}) => ({
   id, requestDate: "2026-12-03", enteredBy: "admin", employeeId: emp, leaveType: "أجازة من الرصيد", from, to, days: 999,
-  balanceBefore: 21, balanceAfter: 0, officialHoliday: "", shift: "الصباحية", reason: "", status: "طلب", decidedBy: "admin", comment: "", ...over,
+  balanceBefore: 21, balanceAfter: 0, officialHoliday: "", shift: "الصباحية", reason: "", status: "موافقة", decidedBy: "admin", comment: "", ...over,
 }) as any;
 const stored = () => JSON.parse(mem.get(KEY)!);
 
@@ -98,19 +98,23 @@ assert.deepEqual(stored().filter((x: any) => x.employeeId === "e1").map((x: any)
 // 6) إلغاء الطلب الأول يسترجع رصيده مرة واحدة، ثم إعادة تفعيله تخصم مرة واحدة فقط
 saveLeave(L("a", "e1", "2026-12-01", "2026-12-01", { status: "إلغاء" }));
 assert.deepEqual(stored().filter((x: any) => x.employeeId === "e1").map((x: any) => [x.balanceBefore, x.balanceAfter]), [[21, 21], [21, 19]]);
-saveLeave(L("a", "e1", "2026-12-01", "2026-12-01", { status: "طلب" }));
+saveLeave(L("a", "e1", "2026-12-01", "2026-12-01", { status: "موافقة" }));
 assert.deepEqual(stored().filter((x: any) => x.employeeId === "e1").map((x: any) => [x.balanceBefore, x.balanceAfter]), [[21, 20], [20, 18]]);
 // 7) نوع «بالخصم» لا يمس الرصيد
 r = saveLeave(L("d", "e1", "2026-12-20", "2026-12-24", { leaveType: "أجازة بالخصم" }));
 assert.equal(r.saved.days, 5); assert.equal(r.saved.balanceBefore, 18); assert.equal(r.saved.balanceAfter, 18);
 // 8) نقل طلب لموظف آخر يُعيد حساب الموظفين معاً
-saveLeave(L("a", "e2", "2026-12-01", "2026-12-01"));
+saveLeave(L("a", "e2", "2026-12-02", "2026-12-02"));
 assert.deepEqual(stored().filter((x: any) => x.employeeId === "e1").map((x: any) => [x.id, x.balanceBefore, x.balanceAfter]), [["b", 21, 19], ["d", 19, 19]]);
 // 9) سجلات غير مفهومة تبقى كما هي، ولا يُحذف أي سجل
 mem.set(KEY, JSON.stringify([null, { junk: true }, L("z", "e9", "2026-12-01", "2026-12-02", { balanceBefore: 10, balanceAfter: 8, days: 2, status: "موافقة" })]));
 r = saveLeave(L("y", "e9", "2026-12-05", "2026-12-05"));
 const s9 = stored(); assert.equal(s9.length, 4); assert.equal(s9[0], null); assert.deepEqual(s9[1], { junk: true });
 assert.equal(r.saved.balanceBefore, 8); assert.equal(r.saved.balanceAfter, 7); // z: 10 − 2 = 8 ثم y: 8 − 1 = 7
+// الطلب قبل الاعتماد يعرض الرصيد المتوقع ولا يخصمه
+mem.clear();
+saveLeave(L("p", "e5", "2026-12-01", "2026-12-02", { status: "طلب" }));
+assert.equal(stored()[0].balanceAfter, 19); assert.equal(previousBalanceAfter("e5"), 21);
 // 10) فشل التخزين يُبلَّغ عنه
 (globalThis as any).localStorage.setItem = () => { throw new Error("quota"); };
 assert.equal((saveLeave(L("q", "e1", "2026-12-01", "2026-12-01")) as any).ok, false);

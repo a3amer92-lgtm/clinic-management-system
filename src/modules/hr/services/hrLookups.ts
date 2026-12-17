@@ -11,6 +11,17 @@ function weekdayIndex(iso: string): number | null {
   return (new Date(y, m - 1, d).getDay() + 1) % 7; // JS: الأحد=0 … السبت=6
 }
 
+/** أيام العمل في الفترة حسب إسناد شيفتات الموظف؛ بلا إسناد تُحسب كل الأيام. */
+export function workingDays(emp: HrEmployee | undefined, from: string, to: string): number {
+  if (!from || !to || to < from) return 0;
+  const work = new Set((emp?.shiftAssignments ?? []).flatMap((a) => a.days));
+  let n = 0;
+  for (let t = Date.parse(from); t <= Date.parse(to); t += 86400000) {
+    if (!work.size || work.has((new Date(t).getUTCDay() + 1) % 7)) n++;
+  }
+  return n;
+}
+
 /** أسماء الشيفتات المتاحة: من أنظمة الحضور المعرّفة، وإلا القائمة الافتراضية. */
 export function shiftOptions(extra?: string): string[] {
   const names = new Set<string>();

@@ -4,6 +4,7 @@
  * الشاشة تعرض فقط ما هو محفوظ تحت هذا المفتاح.
  */
 import type { MovementKind } from "./movementTypesStore";
+import type { UnitType } from "./movementEntry";
 
 const STORAGE_KEY = "clinic.hr.movements.v1";
 const isKind = (v: unknown): v is MovementKind => v === "deduction" || v === "addition";
@@ -35,6 +36,8 @@ export interface HrMovement {
   source?: string;
   /** تصنيف الحركة وقت التسجيل: خصم أو إضافة (قد يغيب في السجلات القديمة). */
   kind?: MovementKind;
+  /** ساعة أو شيفت؛ يغيب في السجلات القديمة المدخلة يدوياً. */
+  unitType?: UnitType;
 }
 
 export type DateBasis = "entry" | "event";
@@ -60,13 +63,14 @@ export function listMovements(): HrMovement[] {
     if (!Array.isArray(p)) return [];
     const out: HrMovement[] = [];
     for (const r of p as Record<string, unknown>[]) {
-      if (!r || typeof r !== "object" || !isStatus(r.status)) continue;
+      if (!r || typeof r !== "object" || r.deleted === true || !isStatus(r.status)) continue;
       out.push({
         id: str(r.id), enteredAt: str(r.enteredAt), enteredBy: str(r.enteredBy), type: str(r.type),
         eventDate: str(r.eventDate), employeeId: str(r.employeeId), employeeName: str(r.employeeName) || undefined,
         shift: str(r.shift), unit: numOf(r.unit), quantity: numOf(r.quantity), total: numOf(r.total),
         status: r.status, notes: str(r.notes), source: str(r.source) || undefined,
         kind: isKind(r.kind) ? r.kind : undefined,
+        unitType: r.unitType === "hour" || r.unitType === "shift" ? r.unitType : undefined,
       });
     }
     return out;
@@ -137,4 +141,19 @@ export function upsertMovement(m: HrMovement): boolean {
   if (at >= 0) raw[at] = { ...(raw[at] as object), ...m };
   else raw.push(m);
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(raw)); return true; } catch { return false; }
+}
+
+/** حذف منطقي (يبقى السجل في التخزين مع من حذفه ووقته). المعتمد و«تم بالفعل» لا يُحذف. */
+export function deleteMovement(id: string, by: string): boolean {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]") as unknown;
+    if (!Array.isArray(raw)) return false;
+    const r = raw.find((x) => !!x && typeof x === "object" && (x as { id?: unknown }).id === id) as Record<string, unknown> | undefined;
+    if (!r || r.status === "موافقة" || r.status === "تم بالفعل") return false;
+    Object.assign(r, { deleted: true, deletedBy: by, deletedAt: new Date().toISOString() });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(raw));
+    return true;
+  } catch {
+    return false;
+  }
 }

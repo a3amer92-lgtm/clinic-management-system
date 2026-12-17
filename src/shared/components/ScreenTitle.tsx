@@ -24,6 +24,7 @@ const SCREEN_ICONS: Record<string, LucideIcon> = {
   "/settings/hr/employee-card": IdCard,
   "/settings/hr/salary-systems": Coins,
   "/settings/hr/leave-systems": Umbrella,
+  "/settings/hr/leave-types": Umbrella,
   "/settings/hr/permission-systems": KeyRound,
   "/settings/org-structure/departments": Network,
   "/settings/org-structure/units": Building2,
@@ -46,7 +47,6 @@ const SCREEN_ICONS: Record<string, LucideIcon> = {
   "/hr/employee-attendance": Fingerprint,
   "/hr/attendance/details": CalendarCheck,
   "/hr/deductions-additions": HandCoins,
-  "/hr/leaves/requests": Umbrella,
   "/cashier/transfers": ArrowLeftRight,
   "/reports/hr/attendance-movements": FileBarChart,
 };
@@ -59,16 +59,16 @@ function screenIcon(pathname: string): LucideIcon {
 /** عنوان الشاشة المفتوحة في الشريط العلوي (الشكل الموحّد لكل الشاشات). */
 export default function ScreenTitle({ title, pathname }: { title: string; pathname: string }) {
   return (
-    <div className="inline-flex min-w-0 max-w-full min-h-9 items-center justify-center gap-2 rounded-full bg-primary-100/70 dark:bg-primary-950/50 ps-1 pe-4 py-0.5 shadow-[0_1px_4px_rgba(37,84,199,0.08)]">
+    <div className="inline-flex min-w-0 max-w-full min-h-8 items-center justify-center gap-2 rounded-full bg-primary-100/70 dark:bg-primary-950/50 ps-1 pe-4 py-0.5 shadow-[0_1px_4px_rgba(37,84,199,0.08)]">
       {/* بين 1024 و1279px المساحة ضيقة، فتُخفى الأيقونة حتى لا يُقص الاسم */}
-      <span className="flex w-6 h-6 shrink-0 items-center justify-center rounded-full bg-white/70 dark:bg-primary-900 lg:max-xl:hidden">
+      <span className="flex w-[22px] h-[22px] shrink-0 items-center justify-center rounded-full bg-white/70 dark:bg-primary-900 lg:max-xl:hidden">
         {createElement(screenIcon(pathname), { "aria-hidden": true, className: "w-3.5 h-3.5 text-primary-700 dark:text-primary-300" })}
       </span>
       <h1
         data-testid="screen-title"
         dir="auto"
         aria-live="polite"
-        className="min-w-0 text-center text-base lg:max-xl:text-sm font-bold leading-tight line-clamp-2 text-[#14307a] dark:text-primary-200"
+        className="min-w-0 text-center text-[15px] lg:max-xl:text-sm font-bold leading-tight line-clamp-2 text-[#14307a] dark:text-primary-200"
       >
         {title}
       </h1>

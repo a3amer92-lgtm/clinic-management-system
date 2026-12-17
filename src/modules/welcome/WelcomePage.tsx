@@ -4,7 +4,6 @@ import { Bell, CalendarDays, ChevronLeft, History, Users, Zap, type LucideIcon }
 import { useAuth } from "../../auth/AuthContext";
 import { useWindowManager } from "../../shared/windows/WindowManagerContext";
 import { resolveScreen } from "../../shared/windows/resolveScreen";
-import { listLeaves } from "../hr/services/leavesStore";
 import { readRecent } from "./recentScreens";
 import banner from "./assets/banner.webp";
 import reception from "./assets/reception.png";
@@ -53,7 +52,6 @@ export default function WelcomePage() {
   const { windows, openScreen } = useWindowManager();
   const [now] = useState(() => Date.now());
   const [recent] = useState(() => readRecent(user?.username ?? "").slice(0, 12));
-  const [pendingLeaves] = useState(() => listLeaves().filter((l) => l.status === "طلب").length);
 
   // شاشة الترحيب لا تظهر طالما توجد نوافذ مفتوحة (مثلًا عند الرجوع بزر المتصفح).
   if (windows.length) return <Navigate to={windows[windows.length - 1].key} replace />;
@@ -89,14 +87,7 @@ export default function WelcomePage() {
 
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] gap-[clamp(10px,1.2vw,20px)] items-stretch">
           <Panel title="تنبيهات هامة" icon={Bell}>
-            {pendingLeaves ? (
-              <button type="button" className={ROW} onClick={() => openScreen("/hr/leaves/requests")}>
-                <span className="flex-1">طلبات إجازة معلقة: {pendingLeaves}</span>
-                <ChevronLeft className="w-4 h-4 text-primary-600 dark:text-primary-300" aria-hidden="true" />
-              </button>
-            ) : (
-              <p className="mt-3 rounded-xl bg-primary-50 dark:bg-slate-800/60 py-5 text-center text-sm text-slate-500 dark:text-slate-400">لا توجد تنبيهات حالياً</p>
-            )}
+            <p className="mt-3 rounded-xl bg-primary-50 dark:bg-slate-800/60 py-5 text-center text-sm text-slate-500 dark:text-slate-400">لا توجد تنبيهات حالياً</p>
           </Panel>
 
           <Panel title="آخر الشاشات المستخدمة" icon={History}>

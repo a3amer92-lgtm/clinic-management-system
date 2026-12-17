@@ -4,6 +4,8 @@ import { useNavigate } from "react-router-dom";
 interface UnderDevelopmentProps {
   moduleLabel: string;
   screenLabel?: string;
+  /** يعرض اسم الشاشة داخل الصفحة (تستخدمه شاشات الموارد البشرية غير المطورة). */
+  showScreenName?: boolean;
 }
 
 /**
@@ -11,7 +13,7 @@ interface UnderDevelopmentProps {
  * business logic yet. Every module route renders this until it's replaced
  * with a real page component.
  */
-export default function UnderDevelopment(_props: UnderDevelopmentProps) {
+export default function UnderDevelopment({ screenLabel, showScreenName }: UnderDevelopmentProps) {
   const navigate = useNavigate();
 
   return (
@@ -19,6 +21,9 @@ export default function UnderDevelopment(_props: UnderDevelopmentProps) {
       <div className="w-20 h-20 rounded-2xl bg-primary-50 flex items-center justify-center mb-6">
         <ConstructionIcon className="w-9 h-9 text-primary-700" strokeWidth={1.5} />
       </div>
+      {showScreenName && screenLabel && (
+        <p className="text-sm font-semibold text-primary-700 bg-primary-50 rounded-full px-4 py-1 mb-3">{screenLabel.trim()}</p>
+      )}
       <h2 className="text-section-title text-slate-800 mb-2">هذه الشاشة تحت التطوير</h2>
       <p className="text-sm text-slate-500 max-w-sm leading-relaxed mb-8">
         نعمل حاليًا على تطوير هذه الوظيفة وستكون متاحة قريبًا.

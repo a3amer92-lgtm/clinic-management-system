@@ -49,3 +49,23 @@ export function validateTypeName(list: MovementType[], name: string, kind: Movem
   if (list.some((t) => t.id !== ignoreId && t.kind === kind && t.name === n)) return "هذا النوع موجود بالفعل في نفس التصنيف.";
   return null;
 }
+
+const SEED_KEY = "clinic.hr.movementTypes.seed.v2";
+const STANDARD: Record<MovementKind, string[]> = {
+  addition: ["حوافز حجز المرضى", "بدل طبيعة عمل", "مكافأة شهرية", "نصف يوم", "بدل إجازة", "بدل راحة", "حوافز", "إضافي", "مرتب أساسي", "شيفت إضافي في أيام رسمية"],
+  deduction: ["خصم استئذان", "تأخير", "خصم جزاءات", "خصم الأجل", "خصم نقدي", "إجازة بالخصم"],
+};
+
+/** يضيف مرة واحدة الأنواع الأساسية الناقصة إلى القائمة المحفوظة؛ لا يغيّر الموجود، وما يحذفه المستخدم لاحقاً لا يعود. */
+export function ensureStandardTypes(): void {
+  try {
+    if (localStorage.getItem(SEED_KEY)) return;
+    const list = listMovementTypes();
+    for (const kind of ["addition", "deduction"] as const) {
+      STANDARD[kind].forEach((name, i) => {
+        if (!list.some((t) => t.name === name)) list.push({ id: `mt_std_${kind}_${i}`, name, kind });
+      });
+    }
+    if (saveMovementTypes(list)) localStorage.setItem(SEED_KEY, "1");
+  } catch { /* التخزين غير متاح */ }
+}
