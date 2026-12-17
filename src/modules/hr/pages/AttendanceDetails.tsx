@@ -6,7 +6,7 @@ import {
 import {
   ARABIC_MONTHS, DAY_STATUS_LABEL, SHIFT_STATUS_LABEL, formatHours, formatDuration, formatTime12,
   type DayDetail, type DayStatus, type MonthStats, type ShiftDetail, type ShiftStatus,
-} from "../../services/attendanceDetails";
+} from "../services/attendanceDetails";
 
 /* ==========================================================================
    جدول «الحضور والانصراف» — واجهة معاد بناؤها بالكامل وفق التصميم المرجعي.

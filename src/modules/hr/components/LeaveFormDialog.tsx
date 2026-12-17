@@ -3,7 +3,7 @@ import { Button, Input, Modal, SearchableSelect, Select, Textarea } from "../../
 import { useAuth } from "../../../auth/AuthContext";
 import type { HrEmployee } from "../types";
 import {
-  LEAVE_STATUSES, LEAVE_TYPES, indexOfLeave, inclusiveDays, leaveConsumesBalance, newLeaveId, previousBalanceAfter,
+  LEAVE_STATUSES, availableLeaveTypes, indexOfLeave, inclusiveDays, leaveConsumesBalance, newLeaveId, previousBalanceAfter,
   saveLeave, type HrLeave, type LeaveStatus,
 } from "../services/leavesStore";
 import { openingBalanceFor } from "../services/leaveOpeningBalance";
@@ -33,7 +33,7 @@ export default function LeaveFormDialog({ initial, employees, onClose, onSaved }
     requestDate: initial?.requestDate ?? todayIso(),
     enteredBy: initial?.enteredBy ?? username,
     employeeId: initial?.employeeId ?? "",
-    leaveType: initial?.leaveType ?? LEAVE_TYPES[0].name,
+    leaveType: initial?.leaveType ?? availableLeaveTypes()[0] ?? "",
     from: initial?.from ?? "",
     to: initial?.to ?? "",
     officialHoliday: initial?.officialHoliday ?? "",
@@ -67,7 +67,7 @@ export default function LeaveFormDialog({ initial, employees, onClose, onSaved }
   const after = Number.isFinite(before) ? (consumes ? round2(before - days) : before) : NaN;
 
   const typeOptions = useMemo(() => {
-    const o = LEAVE_TYPES.map((t) => ({ value: t.name, label: t.name }));
+    const o = availableLeaveTypes().map((name) => ({ value: name, label: name }));
     if (draft.leaveType && !o.some((x) => x.value === draft.leaveType)) o.push({ value: draft.leaveType, label: `${draft.leaveType} (غير مدرج)` });
     return o;
   }, [draft.leaveType]);
