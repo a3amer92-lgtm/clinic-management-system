@@ -17,6 +17,7 @@ import ShiftsPage from "../hr/pages/ShiftsPage";
 import EmployeeCardPage from "../hr/pages/EmployeeCardPage";
 import LeaveSystemsPage from "../hr/pages/LeaveSystemsPage";
 import LeaveTypesPage from "../hr/pages/LeaveTypesPage";
+import LateSystemsPage from "../hr/pages/LateSystemsPage";
 import PermissionSystemsPage from "../hr/pages/PermissionSystemsPage";
 import DepartmentsPage from "./pages/DepartmentsPage";
 import SalarySystemsPage from "./pages/SalarySystemsPage";
@@ -86,6 +87,7 @@ export const settingsRoutes = (
       <Route path="salary-systems" element={<SalarySystemsPage />} />
       <Route path="leave-systems" element={<LeaveSystemsPage />} />
       <Route path="leave-types" element={<LeaveTypesPage />} />
+      <Route path="late-systems" element={<LateSystemsPage />} />
       <Route path="permission-systems" element={<PermissionSystemsPage />} />
       <Route path="salary-items" element={<UnderDevelopment moduleLabel={module.label} screenLabel="بنـــود المرتبــــات" showScreenName />} />
       <Route path="employee-contracts" element={<UnderDevelopment moduleLabel={module.label} screenLabel="عقـود العاملين" showScreenName />} />

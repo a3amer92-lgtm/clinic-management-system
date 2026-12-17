@@ -1,6 +1,7 @@
-import { useCallback, useRef, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
-import { Button } from "../../../shared/ui";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import RowContextMenu from "../components/RowContextMenu";
+import { useRowContextMenu } from "../components/useRowContextMenu";
 import { useToolbarActions } from "../../../shared/context/ToolbarContext";
 import { useHeaderShortcuts } from "../components/useHeaderShortcuts";
 import { tdClass, thClass } from "../components/ledgerStyles";
@@ -10,12 +11,14 @@ import {
   type PermissionSystem,
 } from "../services/permissionSystemsStore";
 
-const checkClass = "h-[18px] w-[18px] rounded accent-primary-700 cursor-pointer";
-/** حقل داخل خلية الجدول: يبدو كنص عادي ويظهر إطاره عند المرور أو التركيز. */
+// نفس أنماط شاشة أنظمة الإجازات (LeaveSystemsPage) حرفياً.
+const checkClass = "h-[18px] w-[18px] rounded accent-primary-700 cursor-pointer disabled:cursor-default disabled:opacity-40";
 const cellInput =
   "h-9 w-full rounded-md border border-transparent bg-transparent px-2 text-sm text-slate-800 placeholder:text-slate-400 " +
   "hover:border-slate-300 focus:outline-none focus:bg-white focus:border-primary-400 focus:ring-2 focus:ring-primary-100 " +
-  "dark:text-slate-100 dark:hover:border-slate-600 dark:focus:bg-slate-800";
+  "group-data-[inactive]:text-slate-400 dark:text-slate-100 dark:hover:border-slate-600 dark:focus:bg-slate-800 dark:group-data-[inactive]:text-slate-500";
+const viewOnly = " read-only:cursor-default read-only:hover:border-transparent read-only:focus:border-transparent read-only:focus:bg-transparent read-only:focus:ring-0";
+const panelClass = "min-w-0 min-h-[60vh] overflow-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900";
 const digits = (v: string) => v.replace(/\D/g, "").slice(0, 3);
 
 type Draft = { name?: string; count?: string };
@@ -29,9 +32,10 @@ export default function PermissionSystemsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(getSelectedPermissionSystemId);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [newName, setNewName] = useState("");
-  const [newCount, setNewCount] = useState("0");
-  const [confirmId, setConfirmId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
+  const [newCount, setNewCount] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
+  /** الصف المفتوح للتعديل؛ يُفتح من قائمة الصف كما في أنظمة الإجازات. */
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   /** يمنع حفظ التعديل عند الخروج من الحقل بعد Escape (التراجع). */
   const skipBlur = useRef(false);
@@ -41,8 +45,12 @@ export default function PermissionSystemsPage() {
   useToolbarActions([{ id: "add", label: "إضافة", icon: Plus, onClick: focusAdd, shortcut: "Alt+N" }], [focusAdd]);
   useHeaderShortcuts({ add: focusAdd });
 
-  const err = (text: string) => setNotice({ tone: "err", text });
-  const ok = (text: string) => setNotice({ tone: "ok", text });
+  const err = setNotice;
+  const { menu, rowProps, closeMenu } = useRowContextMenu<PermissionSystem>();
+  useEffect(() => {
+    const row = document.querySelector("tr[data-permission-editing]");
+    if (row && !row.contains(document.activeElement)) row.querySelector<HTMLInputElement>("input[data-name]")?.focus();
+  }, [editingId]);
   const setDraft = (id: string, p: Draft) => setDrafts((d) => ({ ...d, [id]: { ...d[id], ...p } }));
   const dropDraft = (id: string, key: keyof Draft) =>
     setDrafts((d) => { const { [key]: _drop, ...rest } = d[id] ?? {}; return { ...d, [id]: rest }; });
@@ -51,6 +59,7 @@ export default function PermissionSystemsPage() {
   function commit(next: PermissionSystem[]): boolean {
     if (!savePermissionSystems(next)) { err("تعذّر الحفظ (مساحة التخزين غير متاحة). لم يتم التغيير."); return false; }
     setSystems(next);
+    setNotice(null);
     return true;
   }
 
@@ -59,7 +68,7 @@ export default function PermissionSystemsPage() {
     if (id === selectedId) return;
     if (!saveSelectedPermissionSystem(id)) { err("تعذّر الحفظ (مساحة التخزين غير متاحة). لم يتغير النظام المعتمد."); return; }
     setSelectedId(id);
-    ok(`تم اعتماد النظام: ${systems.find((s) => s.id === id)?.name}`);
+    setNotice(null);
   }
 
   function commitName(s: PermissionSystem) {
@@ -71,7 +80,7 @@ export default function PermissionSystemsPage() {
     if (clean === s.name) return;
     const e = validatePermissionSystemName(systems, draft, s.id);
     if (e) { err(e); return; }
-    if (commit(systems.map((x) => (x.id === s.id ? { ...x, name: clean } : x)))) ok("تم تعديل اسم النظام.");
+    commit(systems.map((x) => (x.id === s.id ? { ...x, name: clean } : x)));
   }
 
   function commitCount(s: PermissionSystem) {
@@ -82,7 +91,7 @@ export default function PermissionSystemsPage() {
     const n = draft.trim() === "" ? NaN : parseInt(draft, 10);
     if (!Number.isFinite(n) || n < 0) { err("أدخل عدد أذونات صحيحاً (0 أو أكثر)."); return; }
     if (n === s.monthlyCount) return;
-    if (commit(systems.map((x) => (x.id === s.id ? { ...x, monthlyCount: n } : x)))) ok("تم تعديل عدد الأذونات.");
+    commit(systems.map((x) => (x.id === s.id ? { ...x, monthlyCount: n } : x)));
   }
 
   function addNew() {
@@ -90,51 +99,62 @@ export default function PermissionSystemsPage() {
     if (e) { err(e); return; }
     const n = newCount.trim() === "" ? 0 : parseInt(newCount, 10);
     const item: PermissionSystem = { id: newPermissionSystemId(), name: cleanPermissionSystemName(newName), monthlyCount: n };
-    if (commit([...systems, item])) { setNewName(""); setNewCount("0"); ok(`تمت إضافة النظام: ${item.name}`); }
+    if (commit([...systems, item])) { setNewName(""); setNewCount(""); }
   }
 
-  /** حذف نظام. حذف النظام المعتمد يُلغي اعتماده (لا يبقى معتمداً نظام محذوف). */
+  /** حذف نظام بعد التأكيد. حذف النظام المعتمد يُلغي اعتماده. */
   function remove(s: PermissionSystem) {
-    setConfirmId(null);
+    const warn = s.id === selectedId ? "\nهذا هو النظام المعتمد، ولن يبقى نظام معتمد بعد حذفه." : "";
+    if (!window.confirm(`حذف نظام الاستئذان «${s.name}»؟${warn}`)) return;
     if (!commit(systems.filter((x) => x.id !== s.id))) return;
-    if (s.id === selectedId) { clearSelectedPermissionSystem(); setSelectedId(null); ok(`تم حذف النظام «${s.name}» وكان معتمداً، فلا يوجد نظام معتمد الآن. اختر نظاماً آخر.`); }
-    else ok(`تم حذف النظام: ${s.name}`);
+    if (s.id === selectedId) { clearSelectedPermissionSystem(); setSelectedId(null); }
   }
 
-  const onKey = (revert: () => void) => (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); }
-    if (e.key === "Escape") { skipBlur.current = true; revert(); e.currentTarget.blur(); skipBlur.current = false; }
+  /** Enter يحفظ (بمغادرة الحقل)، وEsc يتراجع؛ وكلاهما يغلق وضع التعديل. */
+  function onRowKey(e: KeyboardEvent<HTMLTableRowElement>, id: string) {
+    const row = e.currentTarget;
+    if (e.key === "Escape") { skipBlur.current = true; setDrafts((d) => ({ ...d, [id]: {} })); row.focus(); skipBlur.current = false; }
+    else if (e.key === "Enter") row.focus();
+    else return;
+    setEditingId(null);
+  }
+  const onNewKey = (e: KeyboardEvent<HTMLTableRowElement>) => {
+    if (e.key === "Enter") { e.preventDefault(); addNew(); }
+    else if (e.key === "Escape") { setNewName(""); setNewCount(""); setNotice(null); }
   };
 
   return (
     <div className="flex flex-col gap-3">
       {notice && (
-        <div role={notice.tone === "err" ? "alert" : "status"} className={`w-full rounded-xl border px-3 py-2 text-sm ${notice.tone === "ok"
-          ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"
-          : "border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"}`}>
-          {notice.text}
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">
+          {notice}
         </div>
       )}
 
-      <section aria-label="أنظمة الاستئذان" className="w-full overflow-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <section aria-label="أنظمة الاستئذان" className={`${panelClass} w-full`}>
         <table className="w-full min-w-[640px] border-collapse">
-          <thead>
+          <thead className="sticky top-0 z-10">
             <tr>
-              <th scope="col" className={`${thClass} w-24`}>الاختيار</th>
-              <th scope="col" className={thClass}>
-                اسم نظام الاستئذان
-                <span className="mt-0.5 block text-[11px] font-normal text-blue-200">الحد الأدنى للإذن نصف ساعة</span>
+              <th scope="col" className={`${thClass} w-16`}>الاختيار</th>
+              <th scope="col" className={`${thClass} min-w-48`}>
+                اسم نظام الاستئذان <span className="text-xs font-normal text-blue-200">(الحد الأدنى للإذن نصف ساعة)</span>
               </th>
-              <th scope="col" className={`${thClass} w-44`}>عدد الأذونات شهرياً</th>
-              <th scope="col" className={`${thClass} w-44`}><span className="sr-only">إجراءات</span></th>
+              <th scope="col" className={`${thClass} w-32`}>عدد الأذونات شهرياً</th>
             </tr>
           </thead>
           <tbody>
             {systems.map((s) => {
               const isSel = s.id === selectedId;
+              const editing = s.id === editingId;
+              const props = rowProps(s);
               return (
-                <tr key={s.id} data-selected={isSel || undefined}
-                  className={`border-y border-slate-200/80 transition-colors dark:border-slate-700/70 ${isSel
+                <tr key={s.id} {...props} tabIndex={0} aria-selected={isSel} data-permission-editing={editing || undefined}
+                  onKeyDown={(e) => (editing ? onRowKey(e, s.id) : props.onKeyDown(e))}
+                  onBlur={(e) => {
+                    const row = e.currentTarget;
+                    window.setTimeout(() => { if (!row.contains(document.activeElement)) setEditingId((id) => (id === s.id ? null : id)); });
+                  }}
+                  className={`group border-y border-slate-200/80 transition-colors dark:border-slate-700/70 ${isSel
                     ? "bg-blue-50 dark:bg-blue-950/40"
                     : "bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800/60"}`}>
                   <td className={`${tdClass} text-center ${isSel ? "shadow-[inset_-3px_0_0_#1e40af] dark:shadow-[inset_-3px_0_0_#60a5fa]" : ""}`}>
@@ -142,57 +162,39 @@ export default function PermissionSystemsPage() {
                       onChange={(e) => { if (e.target.checked) choose(s.id); }} />
                   </td>
                   <td className={`${tdClass} p-1`}>
-                    <input className={`${cellInput} ${isSel ? "font-bold" : "font-medium"}`} aria-label={`اسم النظام ${s.name}`}
-                      value={drafts[s.id]?.name ?? s.name}
-                      onChange={(e) => setDraft(s.id, { name: e.target.value })} onBlur={() => commitName(s)}
-                      onKeyDown={onKey(() => dropDraft(s.id, "name"))} />
+                    <input data-name readOnly={!editing} tabIndex={editing ? 0 : -1} className={`${cellInput} text-center font-semibold${viewOnly}`} aria-label={`اسم النظام ${s.name}`}
+                      value={drafts[s.id]?.name ?? s.name} onChange={(e) => setDraft(s.id, { name: e.target.value })} onBlur={() => commitName(s)} />
                   </td>
                   <td className={`${tdClass} p-1`}>
-                    <input className={`${cellInput} text-center font-semibold tabular-nums`} dir="ltr" inputMode="numeric" aria-label={`عدد الأذونات شهرياً ${s.name}`}
-                      value={drafts[s.id]?.count ?? String(s.monthlyCount)}
-                      onChange={(e) => setDraft(s.id, { count: digits(e.target.value) })} onBlur={() => commitCount(s)}
-                      onKeyDown={onKey(() => dropDraft(s.id, "count"))} />
-                  </td>
-                  <td className={`${tdClass} text-center`}>
-                    {confirmId === s.id ? (
-                      <span className="inline-flex items-center gap-1">
-                        <Button variant="danger" size="sm" className="whitespace-nowrap" onClick={() => remove(s)}>تأكيد الحذف</Button>
-                        <button type="button" onClick={() => setConfirmId(null)} aria-label="تراجع عن الحذف" title="تراجع"
-                          className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">✕</button>
-                      </span>
-                    ) : (
-                      <button type="button" onClick={() => setConfirmId(s.id)} aria-label={`حذف النظام ${s.name}`} title="حذف"
-                        className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-300 text-slate-500 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 dark:border-slate-600 dark:text-slate-400 dark:hover:bg-slate-800">
-                        <Trash2 aria-hidden="true" className="w-4 h-4" />
-                      </button>
-                    )}
+                    <input readOnly={!editing} tabIndex={editing ? 0 : -1} className={`${cellInput} text-center font-semibold tabular-nums${viewOnly}`} dir="ltr" inputMode="numeric" aria-label={`عدد الأذونات شهرياً ${s.name}`}
+                      value={drafts[s.id]?.count ?? String(s.monthlyCount)} onChange={(e) => setDraft(s.id, { count: digits(e.target.value) })} onBlur={() => commitCount(s)} />
                   </td>
                 </tr>
               );
             })}
 
-            {systems.length === 0 && (
-              <tr><td colSpan={4} className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">لا توجد أنظمة. أضف نظاماً جديداً من الصف الأخير.</td></tr>
-            )}
-
-            {/* صف الإضافة: اسم + عدد ثم زر «إضافة» (أو Enter) */}
-            <tr className="border-y border-slate-200/80 bg-slate-50/60 dark:border-slate-700/70 dark:bg-slate-800/30">
-              <td className={`${tdClass} text-center`}><span aria-hidden="true" className="text-slate-300 dark:text-slate-600">—</span></td>
+            {/* الصف الفارغ الأخير للإضافة: يُحفظ بـ Enter أو بمغادرة الصف. */}
+            <tr onKeyDown={onNewKey}
+              onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget) && (newName.trim() || newCount)) addNew(); }}
+              className="group border-y border-slate-200/80 bg-white dark:border-slate-700/70 dark:bg-slate-900">
+              <td className={`${tdClass} text-center`}><input type="checkbox" className={checkClass} checked={false} disabled readOnly aria-label="اعتماد — صف جديد" /></td>
               <td className={`${tdClass} p-1`}>
-                <input ref={newNameRef} className={`${cellInput} border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800`} placeholder="اسم نظام جديد" aria-label="اسم نظام جديد" value={newName}
-                  onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addNew(); } }} />
+                <input ref={newNameRef} className={`${cellInput} text-center font-semibold`} aria-label="اسم نظام جديد" value={newName} onChange={(e) => setNewName(e.target.value)} />
               </td>
               <td className={`${tdClass} p-1`}>
-                <input className={`${cellInput} border-slate-200 bg-white text-center font-semibold tabular-nums dark:border-slate-700 dark:bg-slate-800`} dir="ltr" inputMode="numeric" aria-label="عدد الأذونات شهرياً للنظام الجديد"
-                  value={newCount} onChange={(e) => setNewCount(digits(e.target.value))} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addNew(); } }} />
-              </td>
-              <td className={`${tdClass} text-center`}>
-                <Button size="sm" icon={<Plus aria-hidden="true" className="w-4 h-4" />} onClick={addNew}>إضافة</Button>
+                <input className={`${cellInput} text-center font-semibold tabular-nums`} dir="ltr" inputMode="numeric" aria-label="عدد الأذونات شهرياً للنظام الجديد"
+                  value={newCount} onChange={(e) => setNewCount(digits(e.target.value))} />
               </td>
             </tr>
           </tbody>
         </table>
       </section>
+
+      {menu && (
+        <RowContextMenu x={menu.x} y={menu.y} label={`إجراءات ${menu.item.name}`} onClose={closeMenu}
+          items={[{ key: "edit", label: "تعديل النظام", icon: <Pencil />, onSelect: () => setEditingId(menu.item.id) },
+            { key: "delete", label: "حذف النظام", icon: <Trash2 />, danger: true, onSelect: () => remove(menu.item) }]} />
+      )}
     </div>
   );
 }

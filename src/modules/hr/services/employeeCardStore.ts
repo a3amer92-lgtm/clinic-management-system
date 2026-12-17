@@ -96,7 +96,7 @@ export function emptyCardData(): EmployeeCardData {
     judicialOrder: "",
     workStart: "", workEnd: "", insuranceStart: "", unit: "", section: "", jobTitle: "", jobTitleId: "",
     parentDept: "", directManager: "", otherWorkplace: "", salaryDue: "", email: "",
-    sectionSystem: "", attendanceSystem: "", leaveSystem: "", lateSystem: "", dueSystem: "",
+    sectionSystem: "", attendanceSystem: "", leaveSystem: "", lateSystem: "", lateSystemId: "", dueSystem: "",
     salarySystemId: "", salaryBasis: "", salaryAmount: "0.00", hourlyRate: "",
     shiftValueA: "", shiftValueB: "", shiftValueC: "", shiftRateA: "", shiftRateB: "", shiftRateC: "", shiftA: "", shiftB: "", shiftC: "", monthlyWorkDays: "30", dailyWorkHours: "8",
     factorOfficialLeave: "1.00", factorHoliday: "1.00", maariya: "", deductFromSalary: false,

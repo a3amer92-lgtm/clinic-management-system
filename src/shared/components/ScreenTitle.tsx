@@ -25,6 +25,7 @@ const SCREEN_ICONS: Record<string, LucideIcon> = {
   "/settings/hr/salary-systems": Coins,
   "/settings/hr/leave-systems": Umbrella,
   "/settings/hr/leave-types": Umbrella,
+  "/settings/hr/late-systems": Clock,
   "/settings/hr/permission-systems": KeyRound,
   "/settings/org-structure/departments": Network,
   "/settings/org-structure/units": Building2,

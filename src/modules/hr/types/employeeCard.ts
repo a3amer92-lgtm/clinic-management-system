@@ -63,6 +63,8 @@ export interface EmployeeCardData {
   attendanceSystem: string;
   leaveSystem: string;
   lateSystem: string;
+  /** معرّف نظام التأخير المربوط؛ lateSystem يحتفظ باسمه. */
+  lateSystemId: string;
   dueSystem: string;
 
   // تفاصيل الحساب والمرتبات

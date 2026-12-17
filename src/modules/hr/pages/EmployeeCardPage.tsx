@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { addEmployee, listEmployees, updateEmployee } from "../services/employeeDirectory";
 import { listSalarySystems } from "../services/salarySystemsStore";
+import { listLateSystems } from "../services/lateSystemsStore";
 import { listShifts } from "../services/shiftsStore";
 import { listMaster } from "../../settings/services/masterDataStore";
 import { basisFromName, emptyCardData, loadCardData, saveCardData, usedValues } from "../services/employeeCardStore";
@@ -121,6 +122,25 @@ function F({ c, k, x, y, w, h = 26, cls = "ec-line", size = 16.5, align, list, r
   );
 }
 /** قائمة المسميات الفعالة؛ القيمة الحالية تبقى ظاهرة حتى لو أُوقفت أو كانت مكتوبة سابقاً. */
+function LateSystemSelect({ c }: { c: Ctx }) {
+  const [systems, setSystems] = useState(listLateSystems);
+  useEffect(() => { setSystems(listLateSystems()); }, []);
+  const linked = systems.find((s) => (c.d.lateSystemId ? s.id === c.d.lateSystemId : s.name === c.d.lateSystem));
+  const value = linked?.id ?? (c.d.lateSystem ? "__text" : "");
+  return (
+    <select aria-label="نظام التأخير" className="ec-line ec-box" style={{ ...box(1090, 590, 187, 30), fontSize: U(15) }} value={value}
+      onChange={(e) => {
+        const s = systems.find((x) => x.id === e.target.value);
+        c.set("lateSystemId", s?.id ?? "");
+        c.set("lateSystem", s?.name ?? "");
+      }}>
+      <option value="" />
+      {value === "__text" && <option value="__text">{c.d.lateSystem} (غير مربوط)</option>}
+      {systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+    </select>
+  );
+}
+
 function JobTitleSelect({ c, x, y, w }: { c: Ctx; x: number; y: number; w: number }) {
   const [titles, setTitles] = useState(() => listMaster("jobTitles"));
   // يُعاد التحميل عند إظهار النافذة من جديد.
@@ -268,7 +288,7 @@ export default function EmployeeCardPage() {
   const shiftNames = useMemo(() => shiftSystems.map((s) => s.name), [shiftSystems]);
   const opts = (k: StrKey, extra: string[] = []) => [...new Set([...extra, ...usedValues(k as keyof EmployeeCardData), draft[k]].filter((v) => v && v.trim()))];
   const lists: Record<string, string[]> = {
-    "ec-l-att": opts("attendanceSystem", shiftNames), "ec-l-late": opts("lateSystem"), "ec-l-due": opts("dueSystem"),
+    "ec-l-att": opts("attendanceSystem", shiftNames), "ec-l-due": opts("dueSystem"),
     "ec-l-qual": opts("qualification"), "ec-l-grp": opts("group"), "ec-l-role": opts("receptionRole"), "ec-l-spcc": opts("spcc"),
     "ec-l-d1": opts("dateFrom"), "ec-l-d2": opts("dateTo"), "ec-l-sa": opts("shiftA", shiftNames), "ec-l-sb": opts("shiftB", shiftNames),
     "ec-l-sc": opts("shiftC", shiftNames), "ec-l-ins": opts("insuranceLabelField"),
@@ -419,7 +439,7 @@ export default function EmployeeCardPage() {
       <T xr={1372} y={575} size={16} cls="blue">نظام الحضور</T>
       <F c={c} k="attendanceSystem" x={1090} y={561} w={187} h={30} cls="ec-box" size={17} list="ec-l-att" />
       <T xr={1372} y={604} size={16} cls="blue">نظام التأخير</T>
-      <F c={c} k="lateSystem" x={1090} y={590} w={187} h={30} cls="ec-box" size={17} list="ec-l-late" />
+      <LateSystemSelect c={c} />
 
       <T xr={1080} y={453} size={17} cls="blue">الوحدة</T>
       <F c={c} k="unit" x={775} y={440} w={194} size={16} bold />

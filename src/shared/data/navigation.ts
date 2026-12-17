@@ -55,6 +55,7 @@ export const MODULES: NavModule[] = [
           { id: "salary-systems", label: "أنظمة المرتبــات" },
           { id: "leave-systems", label: "نظام الإجازات للموظفين" },
           { id: "leave-types", label: "أنواع الإجازات" },
+          { id: "late-systems", label: "أنظمة التأخير" },
           { id: "permission-systems", label: "أنظمة الاستئـذان" },
           { id: "employee-contracts", label: "عقـود العاملين" },
           { id: "hiring-documents", label: "مسوغات التعـيين" },
