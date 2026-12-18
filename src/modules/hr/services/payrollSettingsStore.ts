@@ -74,7 +74,8 @@ export type OvertimeSource = "unset" | "attendance" | "movements";
 export type NormalFactorSource = "shift" | "fixed";
 
 export interface TypeSetting { include: boolean }
-export type IncentivesSource = "unset" | "cardLines" | "movements";
+/** مصدر الحوافز والمكافآت ثابت: الحركات المعتمدة من شاشة «خصومات وإضافات» (بنود كارت الموظف لم تعد مصدراً). */
+export type IncentivesSource = "movements";
 
 export interface PayrollSettings {
   version: number;
@@ -166,7 +167,7 @@ export function defaultPayrollSettings(): PayrollSettings {
       restDay: { enabled: false, factor: "" },
       holiday: { enabled: false, factor: "" },
     },
-    allowances: { countedStatuses: ["موافقة", "تم بالفعل"], incentivesSource: "unset", types: {} },
+    allowances: { countedStatuses: ["موافقة", "تم بالفعل"], incentivesSource: "movements", types: {} },
     deductions: {
       insurance: { configured: false }, tax: { configured: false }, advances: { configured: false },
       types: {},
@@ -281,7 +282,7 @@ export function normalizePayrollSettings(raw: unknown): PayrollSettings {
     },
     allowances: {
       countedStatuses: statuses,
-      incentivesSource: oneOf<IncentivesSource>(am.incentivesSource, ["unset", "cardLines", "movements"], "unset"),
+      incentivesSource: "movements",
       types: normTypes(am.types),
     },
     deductions: {

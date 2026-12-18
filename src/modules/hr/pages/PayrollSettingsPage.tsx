@@ -381,10 +381,8 @@ export default function PayrollSettingsPage() {
               </Card>
               <Card title="تفادي التكرار" icon={<ShieldAlert className="size-4" aria-hidden />}>
                 <Stack>
-                  <Select label="مصدر الحوافز والمكافآت" value={draft.allowances.incentivesSource === "unset" ? "" : draft.allowances.incentivesSource} placeholder="لم يُحدَّد بعد"
-                    options={[{ value: "cardLines", label: "بنود كارت الموظف" }, { value: "movements", label: "الحركات المعتمدة" }]}
-                    onChange={(e) => setAllowances({ incentivesSource: (e.target.value || "unset") as typeof draft.allowances.incentivesSource })} />
-                  <p className="text-(length:--ui-font-size-helper) text-slate-500 dark:text-slate-400">الحوافز والمكافآت قد تُسجَّل في كارت الموظف وفي الحركات معاً؛ اختر مصدراً واحداً حتى لا تُحتسب مرتين.</p>
+                  <Select label="مصدر الحوافز والمكافآت" value="movements" disabled options={[{ value: "movements", label: "شاشة خصومات وإضافات (الحركات المعتمدة)" }]} />
+                  <p className="text-(length:--ui-font-size-helper) text-slate-500 dark:text-slate-400">الحوافز والمكافآت تُؤخذ من الحركات المعتمدة في شاشة «خصومات وإضافات» فقط، فلا تُحتسب من مكان آخر.</p>
                 </Stack>
               </Card>
             </div>

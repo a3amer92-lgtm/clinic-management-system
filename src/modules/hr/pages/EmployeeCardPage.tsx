@@ -1,6 +1,6 @@
 import { useMemo, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
-  Briefcase, Calculator, ChevronDown, ChevronUp, IdCard, Info, NotebookText,
+  Briefcase, Calculator, ChevronDown, IdCard, Info, NotebookText,
   Settings,
 } from "lucide-react";
 import { addEmployee, listEmployees, updateEmployee } from "../services/employeeDirectory";
@@ -119,6 +119,30 @@ function F({ c, k, x, y, w, h = 26, cls = "ec-line", size = 16.5, align, list, r
       onChange={k && !readOnly ? (e) => c.set(k, e.target.value) : undefined}
       onBlur={k && fmtKind && !readOnly ? (e) => { const v = format(e.target.value, fmtKind); if (v !== e.target.value) c.set(k, v); } : undefined}
     />
+  );
+}
+/**
+ * قيمة الدقيقة: عرض وإدخال فقط. المخزَّن يبقى «قيمة الساعة» (hourlyRate) كما هو،
+ * فكل الحسابات الأخرى (التأخير، الحركات، المسير) لا تتغير: الدقيقة = الساعة ÷ 60، والعكس عند الإدخال.
+ */
+function MinuteRateField({ c, x, y, w, h, size, placeholder }: { c: Ctx; x: number; y: number; w: number; h: number; size: number; placeholder?: string }) {
+  const [text, setText] = useState<string | null>(null);
+  const hourly = c.d.hourlyRate.trim() ? parseAmount(c.d.hourlyRate) : NaN;
+  const shown = Number.isFinite(hourly) ? (hourly / 60).toFixed(2) : c.d.hourlyRate; // عرض فقط: منزلتان عشريتان
+  const err = c.errors.hourlyRate;
+  return (
+    <input type="text" className={`ec-box ec-center ${err ? "ec-err" : ""}`} style={{ ...box(x, y, w, h), fontSize: U(size) }}
+      value={text ?? shown} placeholder={placeholder} aria-label="قيمة الدقيقة" aria-invalid={!!err} title={err} autoComplete="off" spellCheck={false}
+      onFocus={() => setText(shown)}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={(e) => {
+        const raw = e.target.value.trim();
+        setText(null);
+        if (raw === shown) return; // لم يُعدَّل النص المعروض: لا نكتب فوق قيمة الساعة المخزَّنة (حتى لا تضيع دقتها بالتقريب)
+        if (raw === "") { c.set("hourlyRate", ""); return; }
+        const m = parseAmount(raw);
+        c.set("hourlyRate", Number.isFinite(m) ? format((m * 60).toFixed(2), "money") : raw);
+      }} />
   );
 }
 /** قائمة المسميات الفعالة؛ القيمة الحالية تبقى ظاهرة حتى لو أُوقفت أو كانت مكتوبة سابقاً. */
@@ -480,8 +504,8 @@ export default function EmployeeCardPage() {
 
       {hourly ? (
         <>
-          <T xr={1160} y={716} size={15} bold>قيمة الساعة</T>
-          <F c={c} k="hourlyRate" label="قيمة الساعة" x={988} y={700} w={82} h={30} cls="ec-box" size={17} align="center" fmtKind="money" placeholder="0.00" />
+          <T xr={1160} y={716} size={15} bold>قيمة الدقيقة</T>
+          <MinuteRateField c={c} x={988} y={700} w={82} h={30} size={17} placeholder="0.00" />
         </>
       ) : (
         <>
@@ -498,8 +522,8 @@ export default function EmployeeCardPage() {
             </span>
           ))}
 
-          <T xr={1118} y={842} size={13.5} bold>قيمة الساعة</T>
-          <F c={c} k="hourlyRate" label="قيمة الساعة" x={950} y={857} w={168} h={28} cls="ec-box" size={17} align="center" fmtKind="money" placeholder={rate} />
+          <T xr={1118} y={842} size={13.5} bold>قيمة الدقيقة</T>
+          <MinuteRateField c={c} x={950} y={857} w={168} h={28} size={17} placeholder={hourlyCalc !== null ? (hourlyCalc / 60).toFixed(2) : "0.00"} />
         </>
       )}
 
@@ -599,33 +623,6 @@ export default function EmployeeCardPage() {
         </span>
       ))}
 
-      {/* ===== جدول الخصومات والاستحقاقات ===== */}
-      <div className="ec-panel" style={box(22, 640, 381, 346)} />
-      <div className="ec-abs" style={{ ...box(47, 646, 350, 331), borderRadius: U(8), border: "1px solid var(--ec-border-strong)", overflow: "hidden", background: "var(--ec-card)" }} />
-      <div className="ec-abs" style={{ ...box(47, 646, 350, 30), borderRadius: `${U(8)} ${U(8)} 0 0`, background: "var(--ec-primary)" }} />
-      <div className="ec-abs" style={{ ...box(169, 646, 1, 331), background: "var(--ec-border-strong)" }} />
-      <T xr={285} y={661} size={16} bold cls="white">الـبنــــــد</T>
-      <span className="ec-lbl white" style={{ left: U(47), width: U(122), justifyContent: "center", top: U(646), height: U(30), fontSize: U(16), fontWeight: 700 }}>مبلغ</span>
-      {draft.lines.map((l, i) => {
-        const y = 677 + i * 25;
-        return (
-          <span key={l.id}>
-            <div className="ec-abs" style={{ ...box(48, y, 349, 1), background: "var(--ec-border)" }} />
-            {i === 0 && <div className="ec-abs" style={{ ...box(48, y + 1, 121, 24), background: "var(--ec-row)" }} />}
-            <input type="text" className="ec-plain ec-center" style={{ ...box(50, y + 2, 116, 21), fontSize: U(16.5), padding: 0 }} value={l.amount}
-              onChange={(e) => setDraft((p) => ({ ...p, lines: p.lines.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)) }))}
-              onBlur={(e) => { const v = format(e.target.value, "money"); if (v !== l.amount) setDraft((p) => ({ ...p, lines: p.lines.map((x, j) => (j === i ? { ...x, amount: v } : x)) })); }} />
-            <T xr={360} y={y + 12.5} size={16}>{l.reason}</T>
-            <input type="checkbox" style={{ left: U(369), top: U(y + 3), width: U(19), height: U(19) }} checked={l.checked}
-              onChange={(e) => setDraft((p) => ({ ...p, lines: p.lines.map((x, j) => (j === i ? { ...x, checked: e.target.checked } : x)) }))} />
-          </span>
-        );
-      })}
-      {/* شريط التمرير الجانبي كما في التصميم */}
-      <div className="ec-abs" style={{ ...box(27, 650, 12, 330), background: "var(--ec-grey)", borderRadius: U(6) }} />
-      <button type="button" className="ec-sb-btn" style={{ left: U(27), top: U(655) }} aria-label="أعلى"><ChevronUp style={{ width: U(11), height: U(11) }} strokeWidth={3} /></button>
-      <div className="ec-abs" style={{ ...box(30, 676, 6, 276), background: "var(--ec-border-strong)", borderRadius: U(3) }} />
-      <button type="button" className="ec-sb-btn" style={{ left: U(27), top: U(960) }} aria-label="أسفل"><ChevronDown style={{ width: U(11), height: U(11) }} strokeWidth={3} /></button>
       </div>
     </div>
   );
