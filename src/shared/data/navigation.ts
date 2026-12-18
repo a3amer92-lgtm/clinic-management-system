@@ -53,11 +53,12 @@ export const MODULES: NavModule[] = [
           { id: "employee-card", label: "كارت الموظف" },
           { id: "salary-items", label: "بنـــود المرتبــــات" },
           { id: "salary-systems", label: "أنظمة المرتبــات" },
+          { id: "payroll-settings", label: "إعدادات الرواتب" },
           { id: "leave-systems", label: "نظام الإجازات للموظفين" },
           { id: "leave-types", label: "أنواع الإجازات" },
           { id: "late-systems", label: "أنظمة التأخير" },
           { id: "permission-systems", label: "أنظمة الاستئـذان" },
-          { id: "employee-contracts", label: "عقـود العاملين" },
+          { id: "employee-contracts", label: "سياسة عقود العاملين" },
           { id: "hiring-documents", label: "مسوغات التعـيين" },
         ]
       },
@@ -189,6 +190,7 @@ export const MODULES: NavModule[] = [
       { id: "deductions-additions", label: "خصومات وإضافات" },
       { id: "leaves", label: "الإجـــــازات" },
       { id: "official-holidays", label: " الاجـــازات الرسمـية" },
+      { id: "worker-contracts", label: "عقود العاملين" },
     ]
   },
   {

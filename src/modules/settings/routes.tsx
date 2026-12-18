@@ -19,8 +19,10 @@ import LeaveSystemsPage from "../hr/pages/LeaveSystemsPage";
 import LeaveTypesPage from "../hr/pages/LeaveTypesPage";
 import LateSystemsPage from "../hr/pages/LateSystemsPage";
 import PermissionSystemsPage from "../hr/pages/PermissionSystemsPage";
+import ContractPolicyPage from "../hr/pages/ContractPolicyPage";
 import DepartmentsPage from "./pages/DepartmentsPage";
 import SalarySystemsPage from "./pages/SalarySystemsPage";
+import PayrollSettingsPage from "../hr/pages/PayrollSettingsPage";
 import MasterDataPage from "./pages/MasterDataPage";
 
 /**
@@ -85,12 +87,13 @@ export const settingsRoutes = (
       <Route path="shifts" element={<ShiftsPage />} />
       <Route path="employee-card" element={<EmployeeCardPage />} />
       <Route path="salary-systems" element={<SalarySystemsPage />} />
+      <Route path="payroll-settings" element={<PayrollSettingsPage />} />
       <Route path="leave-systems" element={<LeaveSystemsPage />} />
       <Route path="leave-types" element={<LeaveTypesPage />} />
       <Route path="late-systems" element={<LateSystemsPage />} />
       <Route path="permission-systems" element={<PermissionSystemsPage />} />
       <Route path="salary-items" element={<UnderDevelopment moduleLabel={module.label} screenLabel="بنـــود المرتبــــات" showScreenName />} />
-      <Route path="employee-contracts" element={<UnderDevelopment moduleLabel={module.label} screenLabel="عقـود العاملين" showScreenName />} />
+      <Route path="employee-contracts" element={<ContractPolicyPage />} />
       <Route path="hiring-documents" element={<UnderDevelopment moduleLabel={module.label} screenLabel="مسوغات التعـيين" showScreenName />} />
     </Route>
 

@@ -2,7 +2,7 @@ import {
   ArrowLeftRight, BadgeCheck, BedDouble, BookOpen, Briefcase, Building2, CalendarCheck, CalendarClock,
   CalendarDays, CalendarPlus, CalendarRange, ClipboardList, Clock, Coins, Contact, DatabaseBackup,
   DoorOpen, FileBarChart, Fingerprint, Globe, HandCoins, IdCard, KeyRound, Map, MapPin, Network, Palette,
-  Bell, Printer, Receipt, Search, ShieldCheck, Stethoscope, Tags, Umbrella, UserPlus, Users, type LucideIcon,
+  Bell, Printer, Receipt, Search, ShieldCheck, Stethoscope, Tags, Umbrella, UserPlus, Users, Wallet, type LucideIcon,
 } from "lucide-react";
 import { createElement } from "react";
 import { findModule } from "../data/navigation";
@@ -23,6 +23,7 @@ const SCREEN_ICONS: Record<string, LucideIcon> = {
   "/settings/hr/add-employee": UserPlus,
   "/settings/hr/employee-card": IdCard,
   "/settings/hr/salary-systems": Coins,
+  "/settings/hr/payroll-settings": Wallet,
   "/settings/hr/leave-systems": Umbrella,
   "/settings/hr/leave-types": Umbrella,
   "/settings/hr/late-systems": Clock,

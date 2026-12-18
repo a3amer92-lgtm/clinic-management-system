@@ -5,6 +5,7 @@ import UnderDevelopment from "../../shared/components/UnderDevelopment";
 import EmployeeAttendancePage from "./pages/EmployeeAttendancePage";
 import AttendanceDetailsPage from "./pages/AttendanceDetailsPage";
 import DeductionsAdditionsPage from "./pages/DeductionsAdditionsPage";
+import WorkerContractsPage from "./pages/WorkerContractsPage";
 
 /**
  * Routes for the "hr" module. Screen labels/ids come from the shared
@@ -22,6 +23,7 @@ const HANDLED_IDS = new Set([
   "deductions-additions",
   "attendance-details",
   "leaves",
+  "worker-contracts",
 ]);
 const remainingScreens = module.screens.filter((s) => !HANDLED_IDS.has(s.id));
 
@@ -46,6 +48,7 @@ export const hrRoutes = (
     {/* المسار القديم (الرواتب ← الخصومات) قبل نقل الشاشة إلى القائمة الرئيسية للموارد البشرية. */}
     <Route path="payroll/deductions" element={<MovedTo to="/hr/deductions-additions" />} />
     <Route path="leaves" element={<LeavesPage />} />
+    <Route path="worker-contracts" element={<WorkerContractsPage />} />
 
     {/* الشاشات غير المطورة: تعرض اسمها ورسالة «هذه الشاشة تحت التطوير» فقط. */}
     {remainingScreens.map((s) => (
