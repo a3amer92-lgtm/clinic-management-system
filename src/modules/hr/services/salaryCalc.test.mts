@@ -48,3 +48,26 @@ assert.equal(computeSalaryFields({ ...base, dailyWorkHours: "" }, systems), null
 assert.equal(computeSalaryFields({ ...base, salaryAmount: "0.00", shiftA: "ليلي" }, systems)!.shiftValueA, "0.00");
 
 console.log("salaryCalc ok");
+
+// ربط «المرتب» ببند «مرتب أساسى» في بنود إضافية للراتب
+{
+  const { withBasicSalaryLine, syncBasicLineOnLoad, BASIC_SALARY_LINE_ID } = await import("./salaryCalc.ts");
+  const lines = [{ id: BASIC_SALARY_LINE_ID, amount: "0.00" }, { id: "line.shift1", amount: "5.00" }];
+  assert.deepEqual(withBasicSalaryLine(lines, "5,000.00"), [{ id: BASIC_SALARY_LINE_ID, amount: "5,000.00" }, { id: "line.shift1", amount: "5.00" }]);
+  assert.equal(syncBasicLineOnLoad(lines, "4,500.00")[0].amount, "4,500.00");
+  assert.equal(syncBasicLineOnLoad(lines, "4,500.00")[1].amount, "5.00");
+  assert.equal(syncBasicLineOnLoad(lines, "0.00"), lines);
+  const kept = [{ id: BASIC_SALARY_LINE_ID, amount: "3,000.00" }];
+  assert.equal(syncBasicLineOnLoad(kept, "4,500.00"), kept, "قيمة قديمة غير صفرية لا تُستبدل");
+}
+
+// عرض المبلغ المكتوب: بلا فاصل آلاف وبلا أصفار عشرية زائدة
+{
+  const { fmtPlain } = await import("./salaryCalc.ts");
+  assert.equal(fmtPlain(20000), "20000");
+  assert.equal(fmtPlain(parseAmount("20,000.00")), "20000");
+  assert.equal(fmtPlain(parseAmount("٢٠٠٠٠")), "20000");
+  assert.equal(fmtPlain(1250.5), "1250.5");
+  assert.equal(fmtPlain(83.3333), "83.33");
+  assert.equal(fmtPlain(0), "0");
+}

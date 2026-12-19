@@ -1,32 +1,25 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  Calculator, CheckCircle2, UserCheck, Clock, FileText, Gift, Info, MinusCircle, PlusCircle, Printer, Save, Settings, CalendarDays, ShieldAlert,
+  Calculator, CheckCircle2, UserCheck, Clock, FileText, Info, MinusCircle, Printer, Save, Settings, CalendarDays, ShieldAlert,
 } from "lucide-react";
-import { Badge, Button, Card, Input, Select, Textarea } from "../../../shared/ui";
+import { Badge, Button, Card, Select, Textarea } from "../../../shared/ui";
 import { useToolbarActions } from "../../../shared/context/ToolbarContext";
 import { useWindowDirty } from "../../../shared/windows/WindowManagerContext";
 import { useAuth } from "../../../auth/AuthContext";
 import { useHeaderShortcuts } from "../components/useHeaderShortcuts";
 import { listLateSystems } from "../services/lateSystemsStore";
-import { listMovementTypes } from "../services/movementTypesStore";
-import { MOVEMENT_STATUSES } from "../services/movementsStore";
-import { listShifts } from "../services/shiftsStore";
-import { CARD_LINE_OPTIONS } from "../services/employeeCardStore";
 import {
   CALC_METHODS, CURRENCIES, CYCLES, ERROR_TAB, HOURLY_METHODS, MAX_CYCLE_START_DAY, MONTHLY_METHODS, PAYROLL_RUN_STATUSES,
   SHIFT_METHODS, PAY_BASIS_LABEL, RESPONSIBLE_LABEL, RESPONSIBLE_ROLES, SAME_AS_REVIEW_LABEL, loadPayrollSettings, savePayrollSettings,
   type ResponsibleChoice, type SendResponsibleChoice,
-  type BasisPolicy, type LateItem, type MethodOption, type PayBasis, type PayrollSettings, type SettingsErrors, type TypeSetting,
+  type BasisPolicy, type LateItem, type MethodOption, type PayBasis, type PayrollSettings, type SettingsErrors,
 } from "../services/payrollSettingsStore";
 
-type TabId = "general" | "absence" | "overtime" | "allowances" | "deductions" | "approval";
+type TabId = "general" | "absence" | "approval";
 
 const TABS: { id: TabId; label: string; icon: typeof Settings }[] = [
   { id: "general", label: "عام", icon: Settings },
   { id: "absence", label: "الغياب والتأخير", icon: Clock },
-  { id: "overtime", label: "الإضافي", icon: PlusCircle },
-  { id: "allowances", label: "البدلات والمكافآت", icon: Gift },
-  { id: "deductions", label: "الاستقطاعات", icon: MinusCircle },
   { id: "approval", label: "الاعتماد والصرف", icon: CheckCircle2 },
 ];
 
@@ -150,21 +143,6 @@ function LateCard({ title, subtitle, icon, value, onChange, systems, error }: {
 
 /* ---------- إعدادات أنواع الحركات ---------- */
 
-function TypesList({ names, value, onChange, empty }: {
-  names: string[]; value: Record<string, TypeSetting>; onChange: (v: Record<string, TypeSetting>) => void; empty: string;
-}) {
-  if (names.length === 0) return <p className="text-(length:--ui-font-size-helper) text-slate-500">{empty}</p>;
-  return (
-    <div className="divide-y divide-slate-100 dark:divide-slate-800">
-      {names.map((n) => (
-        <Toggle key={n} label={n} checked={value[n]?.include ?? false}
-          hint={value[n]?.include ? "تُدرج الحركات المعتمدة من هذا النوع في الرواتب." : "غير مُدرج في الرواتب."}
-          onChange={(include) => onChange({ ...value, [n]: { include } })} />
-      ))}
-    </div>
-  );
-}
-
 /* ---------- الصفحة ---------- */
 
 export default function PayrollSettingsPage() {
@@ -180,20 +158,9 @@ export default function PayrollSettingsPage() {
 
   // مصادر القراءة فقط من الشاشات الأخرى (لا تُكتب هنا).
   const lateSystems = useMemo(() => listLateSystems().map((s) => ({ id: s.id, name: s.name })), []);
-  const movementTypes = useMemo(() => listMovementTypes(), []);
-  const additionNames = useMemo(() => [...new Set(movementTypes.filter((t) => t.kind === "addition").map((t) => t.name))], [movementTypes]);
-  const deductionNames = useMemo(() => [...new Set(movementTypes.filter((t) => t.kind === "deduction").map((t) => t.name))], [movementTypes]);
-  const shiftOvertime = useMemo(() => {
-    const days = listShifts().flatMap((s) => s.days).filter((d) => d.autoOvertime);
-    return { count: days.length, factors: [...new Set(days.map((d) => d.overtimeFactor))].sort((a, b) => a - b) };
-  }, []);
-
   const set = useCallback((fn: (d: PayrollSettings) => PayrollSettings) => { setDraft((d) => fn(d)); setNotice(null); }, []);
   const setGeneral = (p: Partial<PayrollSettings["general"]>) => set((d) => ({ ...d, general: { ...d.general, ...p } }));
   const setAbsenceLate = (p: Partial<PayrollSettings["absenceLate"]>) => set((d) => ({ ...d, absenceLate: { ...d.absenceLate, ...p } }));
-  const setOvertime = (p: Partial<PayrollSettings["overtime"]>) => set((d) => ({ ...d, overtime: { ...d.overtime, ...p } }));
-  const setAllowances = (p: Partial<PayrollSettings["allowances"]>) => set((d) => ({ ...d, allowances: { ...d.allowances, ...p } }));
-  const setDeductions = (p: Partial<PayrollSettings["deductions"]>) => set((d) => ({ ...d, deductions: { ...d.deductions, ...p } }));
   const setApproval = (p: Partial<PayrollSettings["approval"]>) => set((d) => ({ ...d, approval: { ...d.approval, ...p } }));
   const setResponsibles = (p: Partial<PayrollSettings["approval"]["responsibles"]>) =>
     set((d) => ({ ...d, approval: { ...d.approval, responsibles: { ...d.approval.responsibles, ...p } } }));
@@ -203,7 +170,8 @@ export default function PayrollSettingsPage() {
     if (!res.ok) {
       setErrors(res.errors);
       const first = Object.keys(res.errors)[0];
-      if (first && ERROR_TAB[first]) setTab(ERROR_TAB[first]);
+      const t = first ? ERROR_TAB[first] : undefined;
+      if (t && TABS.some((x) => x.id === t)) setTab(t as TabId);
       setNotice({ ok: false, text: res.storage ? "تعذّر الحفظ: التخزين في المتصفح غير متاح." : "تعذّر الحفظ. راجع الحقول المعلَّمة." });
       return;
     }
@@ -216,11 +184,12 @@ export default function PayrollSettingsPage() {
   const handlers = useRef({ save, dirty });
   handlers.current = { save, dirty };
   const onSave = useCallback(() => { if (handlers.current.dirty) handlers.current.save(); }, []);
-  useToolbarActions([{ id: "save", label: "حفظ", icon: Save, onClick: onSave, shortcut: "Ctrl+S", disabled: !dirty }], [onSave, dirty]);
+  useToolbarActions([
+    { id: "save", label: "حفظ", icon: Save, onClick: onSave, shortcut: "Ctrl+S", disabled: !dirty },
+  ], [onSave, dirty]);
   useHeaderShortcuts({ save: onSave });
 
   const g = draft.general;
-  const ov = draft.overtime;
   const errCount = (t: TabId) => Object.keys(errors).filter((k) => ERROR_TAB[k] === t).length;
 
   return (
@@ -239,7 +208,7 @@ export default function PayrollSettingsPage() {
       )}
 
       {/* التبويبات: تبقى كل الحالة في draft فلا تضيع القيم عند التنقل */}
-      <div role="tablist" aria-label="أقسام إعدادات الرواتب" className="grid grid-cols-2 gap-(--ui-space-1) rounded-(--ui-radius-lg) border border-slate-200 bg-white p-(--ui-space-1) sm:grid-cols-3 xl:grid-cols-6 dark:border-slate-800 dark:bg-slate-900">
+      <div role="tablist" aria-label="أقسام إعدادات الرواتب" className="grid grid-cols-3 gap-(--ui-space-1) rounded-(--ui-radius-lg) border border-slate-200 bg-white p-(--ui-space-1) dark:border-slate-800 dark:bg-slate-900">
         {TABS.map(({ id, label, icon: Icon }) => {
           const active = tab === id;
           const n = errCount(id);
@@ -305,128 +274,6 @@ export default function PayrollSettingsPage() {
               <LateCard title="الانصراف المبكر" subtitle="من أنظمة التأخير الموجودة" icon={<Clock className="size-4" aria-hidden />} systems={lateSystems}
                 value={draft.absenceLate.earlyLeave} error={errors["absence.earlyLeave.systemId"]} onChange={(earlyLeave) => setAbsenceLate({ earlyLeave })} />
             </Grid>
-          </>
-        )}
-
-        {/* ============ الإضافي ============ */}
-        {tab === "overtime" && (
-          <>
-            <Notice>للإضافي مصدر واحد فقط يُختار هنا، حتى لا يُحتسب من الحضور ومن الحركات المعتمدة معاً.</Notice>
-            <Grid>
-              <Card title="مصدر الإضافي" icon={<PlusCircle className="size-4" aria-hidden />}>
-                <Stack>
-                  <Select label="يُحتسب الإضافي من" value={ov.source === "unset" ? "" : ov.source} placeholder="لم يُحدَّد بعد" error={errors["overtime.source"]}
-                    options={[{ value: "attendance", label: "الحضور والانصراف (معامل الشيفت)" }, { value: "movements", label: "الحركات المعتمدة (خصومات وإضافات)" }]}
-                    onChange={(e) => setOvertime({ source: (e.target.value || "unset") as typeof ov.source, enabled: false })} />
-                  <Toggle label="تفعيل احتساب الإضافي" checked={ov.enabled} disabled={ov.source === "unset"}
-                    hint={ov.source === "unset" ? "حدّد المصدر أولاً." : undefined} onChange={(enabled) => setOvertime({ enabled })} />
-                </Stack>
-              </Card>
-              <Card title="الإضافي العادي" icon={<Clock className="size-4" aria-hidden />}>
-                <Stack>
-                  <Select label="مصدر المعامل" value={ov.normal.factorSource}
-                    options={[{ value: "shift", label: "معامل الإضافي في نظام الشيفت" }, { value: "fixed", label: "معامل ثابت" }]}
-                    onChange={(e) => setOvertime({ normal: { ...ov.normal, factorSource: e.target.value as typeof ov.normal.factorSource } })} />
-                  {ov.normal.factorSource === "shift" ? (
-                    <p className="text-(length:--ui-font-size-helper) text-slate-500 dark:text-slate-400">
-                      {shiftOvertime.count > 0
-                        ? `يُقرأ من أنظمة الحضور (${shiftOvertime.count} يوم بإضافي تلقائي، المعاملات الحالية: ${shiftOvertime.factors.join("، ")}).`
-                        : "لا توجد أيام شيفت بإضافي تلقائي حالياً. يُضبط المعامل من شاشة مواعيد الشيفتات."}
-                    </p>
-                  ) : (
-                    <Input label="المعامل" inputMode="decimal" value={ov.normal.fixedFactor} error={errors["overtime.normal.fixedFactor"]}
-                      onChange={(e) => setOvertime({ normal: { ...ov.normal, fixedFactor: e.target.value } })} />
-                  )}
-                </Stack>
-              </Card>
-              <Card title="إضافي أيام الراحة" icon={<CalendarDays className="size-4" aria-hidden />}>
-                <Stack>
-                  <Input label="المعامل" inputMode="decimal" value={ov.restDay.factor} error={errors["overtime.restDay.factor"]}
-                    onChange={(e) => setOvertime({ restDay: { ...ov.restDay, factor: e.target.value } })} />
-                  <Toggle label="تفعيل" checked={ov.restDay.enabled} onChange={(enabled) => setOvertime({ restDay: { ...ov.restDay, enabled } })} />
-                </Stack>
-              </Card>
-              <Card title="إضافي العطلات" icon={<CalendarDays className="size-4" aria-hidden />}>
-                <Stack>
-                  <Input label="المعامل" inputMode="decimal" value={ov.holiday.factor} error={errors["overtime.holiday.factor"]}
-                    onChange={(e) => setOvertime({ holiday: { ...ov.holiday, factor: e.target.value } })} />
-                  <Toggle label="تفعيل" checked={ov.holiday.enabled} onChange={(enabled) => setOvertime({ holiday: { ...ov.holiday, enabled } })} />
-                  <p className="text-(length:--ui-font-size-helper) text-slate-500 dark:text-slate-400">شاشة «الإجازات الرسمية» قيد التطوير، فتحديد أيام العطلات سيُربط لاحقاً.</p>
-                </Stack>
-              </Card>
-            </Grid>
-          </>
-        )}
-
-        {/* ============ البدلات والمكافآت ============ */}
-        {tab === "allowances" && (
-          <Grid>
-            <Card title="أنواع الإضافات" subtitle="من أنواع الحركات الموجودة في «خصومات وإضافات»" icon={<Gift className="size-4" aria-hidden />}>
-              <TypesList names={additionNames} value={draft.allowances.types} onChange={(types) => setAllowances({ types })}
-                empty="لا توجد أنواع إضافات. تُضاف من شاشة «خصومات وإضافات» وتظهر هنا تلقائياً." />
-            </Card>
-            <div className="flex flex-col gap-(--ui-section-gap)">
-              <Card title="بنود إضافية للراتب (كارت الموظف)" subtitle="اختر البنود التي يأخذ مبلغها من كارت كل موظف ويدخل في مستحقات الراتب" icon={<Gift className="size-4" aria-hidden />}>
-                <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {CARD_LINE_OPTIONS.map((o) => {
-                    const on = draft.allowances.cardLines[o.id]?.include ?? false;
-                    return (
-                      <Toggle key={o.id} label={o.label} checked={on}
-                        hint={on ? "يُضاف مبلغه من الكارت إلى المستحقات (إن كان البند مفعّلاً في الكارت ومبلغه أكبر من صفر)." : "لا يدخل في الرواتب."}
-                        onChange={(include) => setAllowances({ cardLines: { ...draft.allowances.cardLines, [o.id]: { include } } })} />
-                    );
-                  })}
-                </div>
-                <p className="mt-(--ui-space-2) text-(length:--ui-font-size-helper) text-slate-500 dark:text-slate-400">تنبيه: الراتب الأساسي يُؤخذ أصلاً من نظام المرتب في الكارت، فلا تُفعّل «مرتب أساسى» أو الورديات إلا إذا لم تكن محسوبة فيه، وكذلك «حوافز» و«مكافأت» إن كنت تسجلها كحركات، حتى لا تُحتسب مرتين.</p>
-              </Card>
-              <Card title="الحركات المحتسبة" icon={<CheckCircle2 className="size-4" aria-hidden />}>
-                <p className="mb-(--ui-space-2) text-(length:--ui-font-size-helper) text-slate-500 dark:text-slate-400">تنطبق على الإضافات والخصومات معاً: تُحتسب الحركات في الحالات المحددة فقط.</p>
-                <div className="flex flex-wrap gap-(--ui-component-gap)">
-                  {MOVEMENT_STATUSES.map((s) => {
-                    const on = draft.allowances.countedStatuses.includes(s);
-                    return (
-                      <label key={s} className={`inline-flex h-(--ui-button-height-sm) cursor-pointer items-center gap-(--ui-space-2) rounded-(--ui-radius-md) border px-(--ui-space-3) text-(length:--ui-font-size-control) ${
-                        on ? "border-primary-300 bg-primary-50 text-primary-800 dark:border-primary-700 dark:bg-primary-950/40 dark:text-primary-200" : "border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300"}`}>
-                        <input type="checkbox" className="size-4 accent-primary-700" checked={on}
-                          onChange={(e) => setAllowances({ countedStatuses: MOVEMENT_STATUSES.filter((x) => (x === s ? e.target.checked : draft.allowances.countedStatuses.includes(x))) })} />
-                        {s}
-                      </label>
-                    );
-                  })}
-                </div>
-                {errors["allowances.countedStatuses"] && <p className="mt-(--ui-space-1) text-(length:--ui-font-size-helper) text-rose-600">{errors["allowances.countedStatuses"]}</p>}
-              </Card>
-              <Card title="تفادي التكرار" icon={<ShieldAlert className="size-4" aria-hidden />}>
-                <Stack>
-                  <Select label="مصدر الحوافز والمكافآت" value="movements" disabled options={[{ value: "movements", label: "شاشة خصومات وإضافات (الحركات المعتمدة)" }]} />
-                  <p className="text-(length:--ui-font-size-helper) text-slate-500 dark:text-slate-400">الحوافز والمكافآت تُؤخذ من الحركات المعتمدة في شاشة «خصومات وإضافات»، وبنود كارت الموظف لا تدخل إلا إذا اخترتها في الكارت أعلاه.</p>
-                </Stack>
-              </Card>
-            </div>
-          </Grid>
-        )}
-
-        {/* ============ الاستقطاعات ============ */}
-        {tab === "deductions" && (
-          <>
-            <Notice tone="warn">التأمينات الاجتماعية والضرائب والسلف غير مهيأة حالياً: لا توجد قواعد ولا مصادر بيانات مكتملة لها في النظام. لا نسب ولا مبالغ ولا معادلات افتراضية، ولن تدخل في أي رواتب قبل تهيئتها في مرحلة لاحقة.</Notice>
-            <Grid cols={3}>
-              {[
-                { t: "التأمينات الاجتماعية", d: "لا توجد نسب أو أوعية احتساب. المتاح في كارت الموظف أرقام وتواريخ تأمينية فقط." },
-                { t: "الضرائب", d: "لا توجد شرائح ولا قواعد احتساب." },
-                { t: "السلف", d: "لا يوجد سجل سلف ولا شاشة لها بعد." },
-              ].map((x) => (
-                <Card key={x.t} title={x.t} icon={<MinusCircle className="size-4" aria-hidden />} actions={<Badge tone="amber" size="sm">غير مهيأ</Badge>}>
-                  <p className="mb-(--ui-space-2) text-(length:--ui-font-size-helper) text-slate-500 dark:text-slate-400">{x.d}</p>
-                  <Toggle label="التفعيل" checked={false} disabled />
-                </Card>
-              ))}
-            </Grid>
-            <Card title="استقطاعات أخرى" subtitle="من أنواع الخصم الموجودة في «خصومات وإضافات»" icon={<MinusCircle className="size-4" aria-hidden />}>
-              <TypesList names={deductionNames} value={draft.deductions.types} onChange={(types) => setDeductions({ types })}
-                empty="لا توجد أنواع خصم. تُضاف من شاشة «خصومات وإضافات» وتظهر هنا تلقائياً." />
-              <p className="mt-(--ui-space-2) text-(length:--ui-font-size-helper) text-slate-500 dark:text-slate-400">خصم التأخير والغياب يُضبط في تبويب «الغياب والتأخير»، فلا يُدرج هنا مرة ثانية.</p>
-            </Card>
           </>
         )}
 

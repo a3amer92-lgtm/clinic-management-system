@@ -1,9 +1,10 @@
 import { useMemo, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
-  Briefcase, Calculator, ChevronDown, IdCard, Info, ListPlus, NotebookText,
-  Settings,
+  AlertTriangle, Briefcase, Calculator, CheckCircle2, ChevronDown, FolderOpen, IdCard, Info, ListPlus, NotebookText,
+  Plus, Save, Settings, UserPlus, X,
 } from "lucide-react";
-import { addEmployee, listEmployees, updateEmployee } from "../services/employeeDirectory";
+import { useSearchParams } from "react-router-dom";
+import { listEmployees, updateEmployee } from "../services/employeeDirectory";
 import { listSalarySystems } from "../services/salarySystemsStore";
 import { listLateSystems } from "../services/lateSystemsStore";
 import { listLeaveSystems } from "../services/leaveSystemsStore";
@@ -11,8 +12,14 @@ import { listPermissionSystems } from "../services/permissionSystemsStore";
 import { listDepartments } from "../../settings/services/organizationStore";
 import { listShifts } from "../services/shiftsStore";
 import { listMaster } from "../../settings/services/masterDataStore";
-import { basisFromName, emptyCardData, loadCardData, saveCardData, usedValues } from "../services/employeeCardStore";
-import { SALARY_CALC_TRIGGERS, computeSalaryFields, fmtMoney, hourlyFromSalary, parseAmount } from "../services/salaryCalc";
+import { basisFromName, emptyCardData, loadCardData, usedValues } from "../services/employeeCardStore";
+import { createEmployeeCard, createEmployeeWithCard, employeeHasCard, saveEmployeeCard } from "../services/employeeLinks";
+import EmployeeCardPickerDialog from "../components/EmployeeCardPickerDialog";
+import { useHeaderShortcuts } from "../components/useHeaderShortcuts";
+import { useToolbarActions } from "../../../shared/context/ToolbarContext";
+import { Button } from "../../../shared/ui";
+import { BASIC_SALARY_LINE_ID, SALARY_CALC_TRIGGERS, computeSalaryFields, fmtMoney, fmtPlain, hourlyFromSalary, parseAmount, syncBasicLineOnLoad, withBasicSalaryLine } from "../services/salaryCalc";
+import { activeItemsFor, CALC_METHOD_LABEL, itemAppliesTo, KIND_LABEL, listPayrollItems, type PayrollItemDef } from "../services/payrollItemsStore";
 import type { EmployeeCardData } from "../types/employeeCard";
 import type { HrEmployee } from "../types";
 import { useWindowDirty, useWindowManager } from "../../../shared/windows/WindowManagerContext";
@@ -44,12 +51,13 @@ function buildDraft(emp: HrEmployee | null): Draft {
   if (!emp) return blankDraft();
   const card = loadCardData(emp.id);
   const kind = emp.isDoctor ? "doctor" : card.kind === "doctor" ? "regular" : card.kind;
-  return { ...card, kind, name: emp.name, zkCode: emp.zkCode };
+  return { ...card, kind, name: emp.name, zkCode: emp.zkCode, lines: syncBasicLineOnLoad(card.lines, card.salaryAmount) };
 }
 
 const num = parseAmount;
-const fmt2 = fmtMoney;
-/** تنسيق رقم بخانتين عشريتين عند ترك الحقل (يترك القيمة كما هي لو لم تكن رقماً). */
+/** المبالغ المكتوبة في الكارت تُعرض بلا فاصل آلاف وبلا «.00» زائدة (20000 تبقى 20000). */
+const fmt2 = fmtPlain;
+/** تنسيق الرقم عند ترك الحقل (يترك القيمة كما هي لو لم تكن رقماً). */
 function format(s: string, kind: "money" | "dec2"): string {
   const n = num(s);
   if (!Number.isFinite(n)) return s;
@@ -239,15 +247,31 @@ const KINDS: { v: Draft["kind"]; label: string; cx: number; lr: number }[] = [
 export default function EmployeeCardPage() {
   const { closeActive } = useWindowManager();
   const [emps, setEmps] = useState<HrEmployee[]>(() => listEmployees());
-  const [idx, setIdx] = useState(0);
+  // الفتح من شاشة أخرى (مثل الخصومات والإضافات) يمرّر معرّف الموظف: ?employee=<Employee ID>
+  const [params] = useSearchParams();
+  const [targetId] = useState(() => params.get("employee"));
+  const [idx, setIdx] = useState(() => Math.max(emps.findIndex((e) => e.id === targetId), 0));
   const [isNew, setIsNew] = useState(() => emps.length === 0);
-  const [draft, setDraft] = useState<Draft>(() => buildDraft(emps[0] ?? null));
+  const [draft, setDraft] = useState<Draft>(() => buildDraft(emps[Math.max(emps.findIndex((e) => e.id === targetId), 0)] ?? null));
   const [errors, setErrors] = useState<Ctx["errors"]>({});
   const [idxText, setIdxText] = useState<string | null>(null);
   const [saved, setSaved] = useState(() => JSON.stringify(draft));
   const notesRef = useRef<HTMLTextAreaElement>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [notice, setNotice] = useState<{ tone: "ok" | "warn" | "err"; text: string; openId?: string } | null>(
+    () => (targetId && !emps.some((e) => e.id === targetId) ? { tone: "err", text: "الموظف المطلوب غير موجود في سجل الموظفين." } : null));
+  /** آخر موظف بكارت كان معروضاً قبل الدخول في وضع الإنشاء (للرجوع إليه عند الإلغاء). */
+  const prevIdRef = useRef<string | null>(null);
+  /** يزيد عند كل تحميل/حفظ ليُعاد فحص «هل للموظف كارت؟» حتى لو تطابق نص المسودة. */
+  const [rev, setRev] = useState(0);
 
   const current = isNew ? null : emps[idx] ?? null;
+  /** موظف موجود في السجل وليس له كارت بعد: الحفظ هنا ينشئ الكارت فقط ويربطه بسجله (لا سجل جديد). */
+  const cardless = useMemo(() => !!current && !employeeHasCard(current.id), [current?.id, rev]);
+  /** وضع إنشاء (موظف جديد، أو كارت لموظف موجود): لا حفظ تلقائي، والحفظ صريح فقط. */
+  const creating = isNew || cardless;
+  /** تعريفات «بنود المرتبات» (المصدر الوحيد لما يُعرض في قسم «بنود إضافية للراتب»). */
+  const payDefs = useMemo(() => listPayrollItems(), []);
   const total = isNew ? emps.length + 1 : emps.length;
   const position = isNew ? emps.length + 1 : idx + 1;
 
@@ -257,6 +281,8 @@ export default function EmployeeCardPage() {
   function set(k: StrKey, v: string) {
     setDraft((p) => {
       const next = { ...p, [k]: v };
+      // «المبلغ» في تفاصيل الحساب ↔ بند «مرتب أساسى» في بنود إضافية للراتب: نفس القيمة في الاتجاهين.
+      if (k === "salaryAmount") next.lines = withBasicSalaryLine(p.lines, v);
       if (k === "birthDate") { const a = ageFrom(v); if (a !== null) next.age = a; }
       return (SALARY_CALC_TRIGGERS as readonly string[]).includes(k) ? withSalaryCalc(next) : next;
     });
@@ -271,71 +297,195 @@ export default function EmployeeCardPage() {
   function setBool(k: BoolKey, v: boolean) { setDraft((p) => ({ ...p, [k]: v })); }
   /** تعديل بند من «بنود إضافية للراتب» (مبلغ أو تفعيل) دون المساس بباقي البنود. */
   function setLine(id: string, patch: Partial<{ amount: string; checked: boolean }>) {
-    setDraft((p) => ({ ...p, lines: p.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) }));
+    setDraft((p) => {
+      const lines = p.lines.map((l) => (l.id === id ? { ...l, ...patch } : l));
+      const next = { ...p, lines };
+      // تعديل مبلغ «مرتب أساسى» يغيّر «المبلغ» في تفاصيل الحساب (وتُعاد حسابات الساعة والشيفتات كما لو كُتب هناك).
+      if (id === BASIC_SALARY_LINE_ID && patch.amount !== undefined) return withSalaryCalc({ ...next, salaryAmount: patch.amount });
+      return next;
+    });
   }
 
-  /** حفظ الكارت الحالي (الاسم/الكود/طبيب في سجل الموظف، وباقي الحقول في بيانات الكارت). */
-  function commit(): boolean {
-    if (JSON.stringify(draft) === saved) return true;
+  /** قيمة بند معرَّف (غير أساسي) لهذا الموظف؛ تُحفظ في itemValues بمعرّف التعريف دون المساس بباقي البنود. */
+  function setItemValue(id: string, patch: Partial<{ amount: string; checked: boolean }>) {
+    setDraft((p) => {
+      const cur = p.itemValues?.[id] ?? { amount: "", checked: true };
+      return { ...p, itemValues: { ...(p.itemValues ?? {}), [id]: { ...cur, ...patch } } };
+    });
+  }
+
+  /** أخطاء حقول المرتب المعدَّلة منذ آخر حفظ (null = سليمة). */
+  function salaryErrors(): Ctx["errors"] | null {
     const before = JSON.parse(saved) as Draft;
     const invalid: Ctx["errors"] = {};
     for (const k of SALARY_FIELDS) {
       const e = draft[k] !== before[k] ? salaryError(k, draft[k]) : null;
       if (e) invalid[k] = e;
     }
-    if (Object.keys(invalid).length) { setErrors(invalid); return false; }
-    const isDoctor = draft.kind === "doctor";
-    let id = current?.id;
-    if (current) {
-      const r = updateEmployee(current.id, { name: draft.name, zkCode: draft.zkCode, isDoctor });
-      if (!r.ok) { setErrors(r.error.includes("الكود") ? { zkCode: r.error } : { name: r.error }); return false; }
-    } else {
-      if (!draft.name.trim() || !draft.zkCode.trim()) return true; // كارت جديد لم يكتمل بعد (يلزم الاسم وكود ZK)
-      const r = addEmployee({ name: draft.name, zkCode: draft.zkCode, isDoctor });
-      if (!r.ok) { setErrors(r.error.includes("الكود") ? { zkCode: r.error } : { name: r.error }); return false; }
-      id = r.employee.id;
-    }
+    return Object.keys(invalid).length ? invalid : null;
+  }
+  /** بيانات الكارت من المسودة (بدون الاسم وكود ZK اللذين يخصان سجل الموظف). */
+  function buildCard(): EmployeeCardData {
     const { name: _n, zkCode: _z, ...card } = draft;
     void _n; void _z;
     // طريقة الحساب تتبع نظام المرتب دائماً (لا اختيار مستقل لها).
     const system = salarySystems.find((x) => x.id === card.salarySystemId);
     card.salaryBasis = system ? basisFromName(system.name) : "";
-    if (!id || !saveCardData(id, card)) return false;
-    setErrors({});
+    return card;
+  }
+
+  /**
+   * حفظ صريح في وضع الإنشاء.
+   * - موظف جديد: سجل جديد + كارت بنفس المعرّف كوحدة واحدة (يُتراجع عن الكل لو فشل جزء).
+   * - موظف موجود بلا كارت: كارت فقط بمعرّفه الأصلي؛ لا سجل جديد، وإن وُجد كارت له الآن (من شاشة أخرى) لا يُنشأ ثانٍ.
+   */
+  function saveCreation(): boolean {
+    const invalid = salaryErrors();
+    if (invalid) { setErrors(invalid); setNotice({ tone: "err", text: "راجع الحقول المُعلَّمة بالأحمر قبل الحفظ." }); return false; }
+    const card = buildCard();
+    const isDoctor = draft.kind === "doctor";
+    if (!current) {
+      const missing: Ctx["errors"] = {};
+      if (!draft.name.trim()) missing.name = "أدخل اسم الموظف.";
+      if (!draft.zkCode.trim()) missing.zkCode = "أدخل كود الموظف في جهاز البصمة.";
+      if (Object.keys(missing).length) { setErrors(missing); setNotice({ tone: "err", text: "الاسم وكود الموظف (ZK) مطلوبان لحفظ موظف جديد." }); return false; }
+      const r = createEmployeeWithCard({ name: draft.name, zkCode: draft.zkCode, isDoctor }, card);
+      if (!r.ok) {
+        setErrors(r.field === "zkCode" ? { zkCode: r.error } : r.field === "name" ? { name: r.error } : {});
+        setNotice({ tone: "err", text: r.error });
+        return false;
+      }
+      const list = listEmployees();
+      const i = list.findIndex((e) => e.id === r.employee.id);
+      setEmps(list); setIdx(i); setIsNew(false); load(list, i);
+      setNotice({ tone: "ok", text: `تم حفظ الموظف «${r.employee.name}» وإنشاء كارته.` });
+      return true;
+    }
+    const r = createEmployeeCard(current.id, card);
+    if (!r.ok) {
+      setNotice(r.code === "exists"
+        ? { tone: "warn", text: `للموظف «${current.name}» كارت بالفعل (أُنشئ للتو من شاشة أخرى) فلم يُنشأ كارت ثانٍ.`, openId: current.id }
+        : { tone: "err", text: r.error });
+      return false;
+    }
+    // نوع الموظف (طبيب) يخص سجل الموظف؛ يُحدَّث فقط عند تغييره.
+    if (isDoctor !== !!current.isDoctor) updateEmployee(current.id, { isDoctor });
     const list = listEmployees();
-    setEmps(list);
-    if (!current) { setIdx(list.findIndex((e) => e.id === id)); setIsNew(false); }
+    setEmps(list); load(list, Math.max(list.findIndex((e) => e.id === current.id), 0));
+    setNotice({ tone: "ok", text: `تم إنشاء كارت «${current.name}» وربطه بسجله الحالي.` });
+    return true;
+  }
+
+  /** حفظ الكارت الحالي (الاسم/الكود/طبيب في سجل الموظف، وباقي الحقول في بيانات الكارت). في وضع الإنشاء لا يحفظ إلا بطلب صريح. */
+  function commit(explicit = false): boolean {
+    if (creating) return explicit ? saveCreation() : true;
+    if (JSON.stringify(draft) === saved) return true;
+    if (!current) return true;
+    const invalid = salaryErrors();
+    if (invalid) { setErrors(invalid); return false; }
+    const isDoctor = draft.kind === "doctor";
+    const r = updateEmployee(current.id, { name: draft.name, zkCode: draft.zkCode, isDoctor });
+    if (!r.ok) { setErrors(r.error.includes("الكود") ? { zkCode: r.error } : { name: r.error }); return false; }
+    if (!saveEmployeeCard(current.id, buildCard()).ok) return false;
+    setErrors({});
+    setEmps(listEmployees());
     setSaved(JSON.stringify(draft));
     return true;
   }
 
   function load(list: HrEmployee[], i: number) {
     const d = buildDraft(list[i] ?? null);
-    setDraft(d); setSaved(JSON.stringify(d)); setErrors({});
+    setDraft(d); setSaved(JSON.stringify(d)); setErrors({}); setRev((r) => r + 1);
+  }
+  /**
+   * مغادرة الكارت المعروض قبل التنقل: الكارت الموجود يُحفظ كما كان (حفظ تلقائي)،
+   * أما وضع الإنشاء فلا يُحفظ تلقائياً أبداً — لو به بيانات يُسأل المستخدم عن تجاهلها.
+   */
+  function leave(): boolean {
+    if (creating) return !dirty || window.confirm("لديك بيانات كارت لم تُحفظ. هل تريد تجاهلها؟");
+    if (!commit()) return false;
+    if (current) prevIdRef.current = current.id;
+    return true;
   }
   function goTo(i: number) {
-    if (!commit()) return;
+    if (!leave()) return;
     const list = listEmployees();
     if (list.length === 0) return;
     const n = Math.min(Math.max(i, 0), list.length - 1);
+    setNotice(null);
     setEmps(list); setIdx(n); setIsNew(false); load(list, n);
   }
+  /** فتح كارت موظف بمعرّفه (force: بدون سؤال المغادرة، مثل فتح الكارت الموجود بعد تعارض). */
+  function openEmployee(id: string, force = false) {
+    if (!force && !leave()) return;
+    const list = listEmployees();
+    const i = list.findIndex((e) => e.id === id);
+    if (i < 0) { setNotice({ tone: "err", text: "الموظف غير موجود في سجل الموظفين." }); return; }
+    setNotice(null);
+    setEmps(list); setIdx(i); setIsNew(false); load(list, i);
+  }
+  /** المسار الأول: موظف جديد (نموذج فارغ، لا يُكتب شيء قبل «حفظ»). */
   function newCard() {
-    if (!commit()) return;
+    if (!leave()) return;
     const d = blankDraft();
-    setIsNew(true); setDraft(d); setSaved(JSON.stringify(d)); setErrors({});
+    setNotice(null);
+    setIsNew(true); setDraft(d); setSaved(JSON.stringify(d)); setErrors({}); setRev((r) => r + 1);
+  }
+  /** المسار الثاني: اختيار موظف موجود من النافذة لإنشاء كارت له. */
+  function pickExisting(emp: HrEmployee) {
+    setPickerOpen(false);
+    if (employeeHasCard(emp.id)) {
+      // أُنشئ له كارت منذ فتح النافذة: لا كارت ثانٍ، ويُعرض الكارت الموجود.
+      openEmployee(emp.id);
+      setNotice({ tone: "warn", text: `للموظف «${emp.name}» كارت بالفعل، فتم فتح كارته الموجود.` });
+      return;
+    }
+    openEmployee(emp.id);
+  }
+  /** إلغاء الإنشاء: لا يُكتب شيء، ونعود لآخر كارت كان معروضاً. */
+  function cancelCreation() {
+    if (dirty && !window.confirm("سيتم تجاهل البيانات غير المحفوظة. متابعة؟")) return;
+    const list = listEmployees();
+    const target = list.find((e) => e.id === prevIdRef.current && employeeHasCard(e.id)) ?? list.find((e) => employeeHasCard(e.id));
+    setNotice(null);
+    if (target) { setEmps(list); setIdx(list.indexOf(target)); setIsNew(false); load(list, list.indexOf(target)); return; }
+    if (current) { load(list, Math.max(list.findIndex((e) => e.id === current.id), 0)); return; }
+    const d = blankDraft();
+    setDraft(d); setSaved(JSON.stringify(d)); setErrors({}); setRev((r) => r + 1);
   }
   function refresh() {
     const list = listEmployees();
     const i = current ? Math.max(list.findIndex((e) => e.id === current.id), 0) : 0;
+    setNotice(null);
     setEmps(list); setIdx(i); setIsNew(list.length === 0); load(list, i);
   }
-  function print() { if (commit()) setTimeout(() => window.print(), 0); }
+  function print() { if (creating || commit()) setTimeout(() => window.print(), 0); }
+
+  // أزرار الهيدر: «إضافة» (قائمة: موظف جديد / كارت لموظف موجود) و«حفظ». المعالجات عبر ref فالأزرار لا تُسجَّل من جديد كل رسم.
+  const act = useRef({ addNew: () => {}, pick: () => {}, save: () => {} });
+  act.current = { addNew: newCard, pick: () => setPickerOpen(true), save: () => { commit(true); } };
+  useToolbarActions([
+    {
+      id: "add", label: "إضافة", icon: Plus, variant: "primary", shortcut: "Alt+N", onClick: () => act.current.addNew(),
+      menu: [
+        { id: "add-employee", label: "إضافة موظف جديد", icon: UserPlus, shortcut: "Alt+N", onClick: () => act.current.addNew() },
+        { id: "card-for-existing", label: "إنشاء كارت لموظف موجود", icon: IdCard, onClick: () => act.current.pick() },
+      ],
+    },
+    { id: "save", label: "حفظ", icon: Save, variant: "success", shortcut: "Ctrl+S", onClick: () => act.current.save(), disabled: !dirty && !cardless },
+  ], [dirty, cardless]);
+  useHeaderShortcuts({ add: () => act.current.addNew(), save: () => act.current.save() }, !pickerOpen);
+
+  // رسالة النجاح تختفي وحدها.
+  useEffect(() => {
+    if (notice?.tone !== "ok") return;
+    const t = window.setTimeout(() => setNotice(null), 6000);
+    return () => window.clearTimeout(t);
+  }, [notice]);
 
   function onKeyDown(e: React.KeyboardEvent) {
     const inText = (e.target as HTMLElement).tagName === "TEXTAREA";
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); commit(); }
-    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n") { e.preventDefault(); newCard(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "n") { e.preventDefault(); newCard(); }
     else if (e.key === "PageDown" && !inText) { e.preventDefault(); if (!isNew) goTo(idx + 1); }
     else if (e.key === "PageUp" && !inText) { e.preventDefault(); goTo(isNew ? emps.length - 1 : idx - 1); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p") { e.preventDefault(); print(); }
@@ -398,7 +548,50 @@ export default function EmployeeCardPage() {
   // بدون صفوف الشيفتات (الحساب بالساعة) تُرفع الأيام والساعات مكانها.
   const lift = hourly ? 95 : 0;
 
+  const noticeStyle = { ok: "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200",
+    warn: "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200",
+    err: "border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200" } as const;
+
   return (
+    <>
+    {(creating || notice) && (
+      <div className="mx-auto mb-2 flex w-full max-w-[1452px] flex-col gap-2" dir="rtl">
+        {creating && (
+          <div role="status" className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-2.5 text-sm ${cardless
+            ? "border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200"
+            : "border-primary-200 bg-primary-50 text-primary-900 dark:border-primary-800 dark:bg-primary-950/30 dark:text-primary-200"}`}>
+            <span className="flex items-center gap-2 font-semibold">
+              {cardless ? <IdCard className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
+              {cardless ? "إنشاء كارت لموظف موجود بالفعل" : "موظف جديد — لم يُحفظ بعد"}
+            </span>
+            {cardless && current && (
+              <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-700 dark:text-slate-200">
+                <span>الاسم: <b>{current.name}</b></span>
+                <span>كود الموظف: <b dir="ltr">{current.zkCode}</b></span>
+                <span>المعرّف: <b dir="ltr" className="font-mono text-xs">{current.id}</b></span>
+              </span>
+            )}
+            <span className="text-xs text-slate-600 dark:text-slate-300">
+              {cardless ? "سيُربط الكارت بسجله الحالي ولن يُنشأ سجل موظف جديد. الاسم وكود ZK للعرض فقط." : "سيُنشأ سجل موظف جديد وكارت مرتبط به عند الحفظ."}
+            </span>
+            <span className="ms-auto flex items-center gap-2">
+              <Button size="sm" variant="success" icon={<Save className="h-4 w-4" />} onClick={() => { commit(true); }}>{cardless ? "حفظ الكارت" : "حفظ الموظف"}</Button>
+              <Button size="sm" variant="outline" onClick={cancelCreation}>إلغاء</Button>
+            </span>
+          </div>
+        )}
+        {notice && (
+          <div role={notice.tone === "ok" ? "status" : "alert"} className={`flex flex-wrap items-center gap-3 rounded-xl border px-4 py-2 text-sm ${noticeStyle[notice.tone]}`}>
+            {notice.tone === "ok" ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <AlertTriangle className="h-4 w-4 shrink-0" />}
+            <span className="flex-1">{notice.text}</span>
+            {notice.openId && (
+              <Button size="sm" variant="outline" icon={<FolderOpen className="h-4 w-4" />} onClick={() => openEmployee(notice.openId!, true)}>فتح الكارت الموجود</Button>
+            )}
+            <button type="button" aria-label="إغلاق" onClick={() => setNotice(null)} className="rounded p-1 hover:bg-black/5 dark:hover:bg-white/10"><X className="h-4 w-4" /></button>
+          </div>
+        )}
+      </div>
+    )}
     <div className="ec-stage" dir="rtl" onKeyDown={onKeyDown} onBlur={() => { commit(); }}>
       <div className="ec-abs" style={{ left: 0, top: U(-TOP_CUT), width: U(W), height: U(H) }}>
       {Object.entries(lists).map(([id, values]) => (
@@ -427,7 +620,8 @@ export default function EmployeeCardPage() {
       <div className="ec-abs" style={{ ...box(787, 120, 498, 46), borderRadius: U(12), background: "var(--ec-primary-soft)", border: "1px solid var(--ec-primary-border)" }} />
       <button type="button" className="ec-abs" onClick={() => document.getElementById("ec-name")?.focus()}
         style={{ ...box(789, 128, 26, 30), background: "none", border: 0, color: "var(--ec-primary-text)", fontSize: U(20), fontWeight: 800, lineHeight: 1 }}>…</button>
-      <input id="ec-name" type="text" className={`ec-name ${errors.name ? "ec-err" : ""}`} title={errors.name}
+      <input id="ec-name" type="text" className={`ec-name ${errors.name ? "ec-err" : ""} ${cardless ? "ec-locked" : ""}`}
+        readOnly={cardless} title={errors.name ?? (cardless ? "من سجل الموظف الحالي — لا يُعدَّل من إنشاء الكارت" : undefined)}
         style={{ ...box(814, 123, 469, 40), fontSize: U(25), paddingInlineEnd: U(8) }} value={draft.name} autoComplete="off"
         onChange={(e) => set("name", e.target.value)} />
 
@@ -445,7 +639,7 @@ export default function EmployeeCardPage() {
       <T xr={777} y={212} size={16}>انثى</T>
       <F c={c} k="fingerCode" x={558} y={120} w={117} h={22} cls="ec-plain" />
       <T xr={751} y={109} size={16}>كود ZK</T>
-      <F c={c} k="zkCode" x={561} y={93} w={117} h={34} cls="ec-cyan" size={23} align="center" />
+      <F c={c} k="zkCode" x={561} y={93} w={117} h={34} cls={cardless ? "ec-cyan ec-locked" : "ec-cyan"} size={23} align="center" readOnly={cardless} />
       <Chk c={c} k="attendAndLeave" x={690} y={152} />
       <T xr={679} y={162} size={16}>حضور وانصراف</T>
 
@@ -667,34 +861,85 @@ export default function EmployeeCardPage() {
       ))}
 
 
-      {/* ===== بنود إضافية للراتب (بيانات مستقلة داخل الكارت: إدخال وحفظ وعرض فقط، بلا أي ربط بباقي النظام) ===== */}
-      <div className="ec-panel" style={box(22, 640, 381, 342)} />
-      <div className="ec-abs" style={{ ...box(22, 642, 376, 38), borderRadius: U(14), background: "var(--ec-primary)", boxShadow: `0 ${U(2)} ${U(4)} var(--ec-shadow)` }} />
-      <ListPlus className="ec-abs" style={{ left: U(359), top: U(649), width: U(25), height: U(25), color: "#fff" }} strokeWidth={2.2} />
-      <T xr={330} y={661} size={16} bold cls="white">بنود إضافية للراتب</T>
-      <div className="ec-abs" style={{ ...box(34, 692, 357, 28 + LINE_ROW_H * draft.lines.length), border: "1px solid var(--ec-border-strong)", borderRadius: U(8), overflow: "hidden", background: "var(--ec-input)" }} />
-      <div className="ec-abs" style={{ ...box(34, 692, 357, 28), borderRadius: `${U(8)} ${U(8)} 0 0`, background: "var(--ec-primary)" }} />
-      <div className="ec-abs" style={{ ...box(155, 692, 1, 28 + LINE_ROW_H * draft.lines.length), background: "var(--ec-border-strong)" }} />
-      <span className="ec-lbl white" style={{ ...box(155, 692, 236, 28), justifyContent: "center", fontSize: U(15.5), fontWeight: 700 }}>البند</span>
-      <span className="ec-lbl white" style={{ ...box(34, 692, 121, 28), justifyContent: "center", fontSize: U(15.5), fontWeight: 700 }}>مبلغ</span>
-      {draft.lines.map((l, i) => {
-        const top = 720 + i * LINE_ROW_H;
-        return (
-          <span key={l.id}>
+      {/* ===== بنود إضافية للراتب: تعتمد على تعريفات شاشة «بنود المرتبات» (الفعالة التي ينطبق نطاقها على الموظف فقط) ===== */}
+      {(() => {
+        const who = { employeeId: current?.id ?? "", sectionId: draft.sectionId, jobTitleId: draft.jobTitleId, salarySystemId: draft.salarySystemId };
+        const defOf = (id: string) => payDefs.find((d) => d.id === id);
+        // البنود الأساسية: تُعرض إن كان تعريفها فعالاً وينطبق عليه (غياب التعريف = تُعرض كما كانت).
+        const legacyRows = draft.lines.filter((l) => { const d = defOf(l.id); return !d || (d.active && itemAppliesTo(d, who)); });
+        const customDefs: PayrollItemDef[] = activeItemsFor(payDefs.filter((d) => !d.legacy), who);
+        const total = legacyRows.length + customDefs.length;
+        const shown = Math.max(Math.min(total, 14), 11);
+        const bodyH = Math.max(legacyRows.length + customDefs.length, 11) * LINE_ROW_H;
+        const visibleH = shown * LINE_ROW_H;
+        const extra = (shown - 11) * LINE_ROW_H;
+        const rowEls = (top: number, key: string, label: string, title: string, checked: boolean, onCheck: (v: boolean) => void, cell: ReactNode) => (
+          <span key={key}>
+            {Math.round(top / LINE_ROW_H) % 2 === 1 && <div className="ec-abs" style={{ ...box(35, top, 355, LINE_ROW_H - 1), background: "color-mix(in srgb, var(--ec-primary) 5%, transparent)" }} />}
             <div className="ec-abs" style={{ ...box(35, top + LINE_ROW_H - 1, 355, 1), background: "var(--ec-border)" }} />
-            <input type="checkbox" aria-label={`تفعيل البند: ${l.reason}`} style={{ left: U(363), top: U(top + (LINE_ROW_H - 20) / 2) }}
-              checked={l.checked} onChange={(e) => setLine(l.id, { checked: e.target.checked })} />
-            <span className="ec-lbl" style={{ right: U(W - 355), top: U(top), height: U(LINE_ROW_H), fontSize: U(15.5), fontWeight: 500, color: "var(--ec-text)", opacity: l.checked ? 1 : 0.5 }}>{l.reason}</span>
-            <input type="text" inputMode="decimal" aria-label={`مبلغ البند: ${l.reason}`} className="ec-plain ec-center ec-ltr" autoComplete="off" spellCheck={false}
-              style={{ ...box(37, top + 1, 116, LINE_ROW_H - 2), fontSize: U(16), fontWeight: 600, opacity: l.checked ? 1 : 0.5 }}
-              value={l.amount}
-              onChange={(e) => setLine(l.id, { amount: e.target.value.replace(/[^0-9.,]/g, "") })}
-              onFocus={(e) => e.target.select()}
-              onBlur={(e) => { const v = format(e.target.value, "money"); if (v !== e.target.value) setLine(l.id, { amount: v }); }} />
+            <input type="checkbox" aria-label={`تفعيل البند: ${label}`} style={{ left: U(363), top: U(top + (LINE_ROW_H - 20) / 2) }} checked={checked} onChange={(e) => onCheck(e.target.checked)} />
+            {/* اسم البند داخل عمود «البند» فقط: لا يتداخل مع خانة المبلغ؛ الأسماء الطويلة تصغر قليلاً ثم تُقتطع بنقاط والاسم الكامل في التلميح */}
+            <span className="ec-lbl" title={title} style={{ ...box(160, top, 195, LINE_ROW_H), fontSize: U(label.length > 30 ? 12.5 : label.length > 22 ? 13.5 : 15.5), fontWeight: 500, color: "var(--ec-text)", opacity: checked ? 1 : 0.5 }}>
+              <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
+            </span>
+            {cell}
           </span>
         );
-      })}
+        const readCell = (top: number, text: string, checked: boolean, small = false) => (
+          <span className="ec-lbl ec-ltr" style={{ ...box(37, top + 1, 116, LINE_ROW_H - 2), justifyContent: "center", fontSize: U(small ? 12.5 : 16), fontWeight: 600, opacity: checked ? 1 : 0.5, color: small ? "var(--ec-text)" : undefined }}>{text}</span>
+        );
+        return (
+          <>
+            <div className="ec-panel" style={box(22, 640, 381, 342 + extra)} />
+            <div className="ec-abs" style={{ ...box(22, 642, 376, 38), borderRadius: U(14), background: "var(--ec-primary)", boxShadow: `0 ${U(2)} ${U(4)} var(--ec-shadow)` }} />
+            <ListPlus className="ec-abs" style={{ left: U(359), top: U(649), width: U(25), height: U(25), color: "#fff" }} strokeWidth={2.2} />
+            <T xr={330} y={661} size={16} bold cls="white">بنود إضافية للراتب</T>
+            <div className="ec-abs" style={{ ...box(34, 692, 357, 28 + visibleH), border: "1px solid var(--ec-border-strong)", borderRadius: U(8), overflow: "hidden", background: "var(--ec-input)" }} />
+            <div className="ec-abs" style={{ ...box(34, 692, 357, 28), borderRadius: `${U(8)} ${U(8)} 0 0`, background: "var(--ec-primary)" }} />
+            <div className="ec-abs" style={{ ...box(155, 692, 1, 28 + visibleH), background: "var(--ec-border-strong)" }} />
+            <span className="ec-lbl white" style={{ ...box(155, 692, 236, 28), justifyContent: "center", fontSize: U(15.5), fontWeight: 700 }}>البند</span>
+            <span className="ec-lbl white" style={{ ...box(34, 692, 121, 28), justifyContent: "center", fontSize: U(15.5), fontWeight: 700 }}>مبلغ</span>
+            {/* منطقة الصفوف: تبقى إحداثيات الصفوف بالنسبة للوحة كما هي، وتمرَّر عمودياً فقط إذا زادت عن 14 صفاً */}
+            <div className="ec-abs" style={{ left: U(22), top: U(720), width: U(381), height: U(visibleH), overflowX: "hidden", overflowY: total > 14 ? "auto" : "hidden" }}>
+              <div className="ec-abs" style={{ left: U(-22), top: 0, width: U(W), height: U(bodyH) }}>
+                {legacyRows.map((l, i) => rowEls(i * LINE_ROW_H, l.id, l.reason, l.reason, l.checked, (v) => setLine(l.id, { checked: v }),
+                  <input type="text" inputMode="decimal" aria-label={`مبلغ البند: ${l.reason}`} className="ec-plain ec-center ec-ltr" autoComplete="off" spellCheck={false}
+                    style={{ ...box(37, i * LINE_ROW_H + 1, 116, LINE_ROW_H - 2), fontSize: U(16), fontWeight: 600, opacity: l.checked ? 1 : 0.5, color: parseAmount(l.amount) > 0 ? undefined : "var(--ec-muted)" }}
+                    value={l.amount}
+                    onChange={(e) => setLine(l.id, { amount: e.target.value.replace(/[^0-9.,]/g, "") })}
+                    onFocus={(e) => e.target.select()}
+                    onBlur={(e) => { const v = format(e.target.value, "money"); if (v !== e.target.value) setLine(l.id, { amount: v }); }} />))}
+                {customDefs.map((d, j) => {
+                  const top = (legacyRows.length + j) * LINE_ROW_H;
+                  const v = draft.itemValues?.[d.id] ?? { amount: "", checked: true };
+                  const label = d.name;
+                  const tip = `${d.name} — ${KIND_LABEL[d.kind]} — ${CALC_METHOD_LABEL[d.calcMethod]}${d.value ? ` (${d.value}${d.calcMethod === "percentOfSalary" ? "%" : ""})` : ""}`;
+                  let cell: ReactNode;
+                  if (d.calcMethod === "fromEmployeeCard") {
+                    cell = <input type="text" inputMode="decimal" aria-label={`مبلغ البند: ${d.name}`} className="ec-plain ec-center ec-ltr" autoComplete="off" spellCheck={false}
+                      style={{ ...box(37, top + 1, 116, LINE_ROW_H - 2), fontSize: U(16), fontWeight: 600, opacity: v.checked ? 1 : 0.5, color: parseAmount(v.amount) > 0 ? undefined : "var(--ec-muted)" }}
+                      value={v.amount}
+                      onChange={(e) => setItemValue(d.id, { amount: e.target.value.replace(/[^0-9.,]/g, "") })}
+                      onFocus={(e) => e.target.select()}
+                      onBlur={(e) => { if (e.target.value.trim() === "") return; const f = format(e.target.value, "money"); if (f !== e.target.value) setItemValue(d.id, { amount: f }); }} />;
+                  } else if (d.calcMethod === "fixed") {
+                    cell = readCell(top, d.value !== null ? fmtMoney(parseAmount(d.value)) : "غير محدد", v.checked);
+                  } else {
+                    cell = readCell(top, `${d.value ?? "؟"}% — تحتاج إعداداً`, v.checked, true);
+                  }
+                  return rowEls(top, d.id, label, tip, v.checked, (c) => setItemValue(d.id, { checked: c }), cell);
+                })}
+              </div>
+            </div>
+          </>
+        );
+      })()}
       </div>
     </div>
+    {pickerOpen && (
+      <EmployeeCardPickerDialog onClose={() => setPickerOpen(false)} onCreate={pickExisting}
+        onOpenExisting={(e) => { setPickerOpen(false); openEmployee(e.id); }} />
+    )}
+    </>
   );
 }

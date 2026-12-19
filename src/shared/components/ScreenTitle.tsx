@@ -22,6 +22,7 @@ const SCREEN_ICONS: Record<string, LucideIcon> = {
   "/settings/hr/employees": CalendarRange,
   "/settings/hr/add-employee": UserPlus,
   "/settings/hr/employee-card": IdCard,
+  "/settings/hr/salary-items": ClipboardList,
   "/settings/hr/salary-systems": Coins,
   "/settings/hr/payroll-settings": Wallet,
   "/settings/hr/leave-systems": Umbrella,

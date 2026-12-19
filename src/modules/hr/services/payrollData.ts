@@ -18,6 +18,7 @@ import { listLeaves, type HrLeave } from "./leavesStore";
 import { loadLeaveTypes, type LeaveTypesConfig } from "./leaveTypesStore";
 import { listLateSystems, type LateSystem } from "./lateSystemsStore";
 import { loadPayrollSettings, type PayrollSettings } from "./payrollSettingsStore";
+import { listPayrollItems, type PayrollItemDef } from "./payrollItemsStore";
 import { computeEmployeePayroll, type EmployeePayroll } from "./payrollCalc";
 
 export interface PayrollSources {
@@ -32,6 +33,8 @@ export interface PayrollSources {
   leaveTypes: LeaveTypesConfig;
   lateSystems: LateSystem[];
   settings: PayrollSettings;
+  /** تعريفات شاشة «بنود المرتبات» (مصدرها الوحيد؛ لا مخزن مكرر). اختياري لتوافق المصادر القديمة/الاختبارات. */
+  payItems?: PayrollItemDef[];
 }
 
 /** قراءة كل المصادر من التخزين الحالي (لا كتابة). */
@@ -49,6 +52,7 @@ export function loadPayrollSources(): PayrollSources {
     leaveTypes: loadLeaveTypes(),
     lateSystems: listLateSystems(),
     settings: loadPayrollSettings(),
+    payItems: listPayrollItems(),
   };
 }
 
@@ -78,7 +82,7 @@ export function buildPayroll(src: PayrollSources, year: number, month: number, n
       employee: emp, card, salarySystemName: sys ? sys.name : null, month: month_, hasSchedule: schedule.length > 0,
       movements: src.movements.filter((m) => m.employeeId === emp.id),
       leaves: src.leaves.filter((l) => l.employeeId === emp.id),
-    }, { year, month, settings: src.settings, leaveTypes: src.leaveTypes, lateSystems: src.lateSystems, movementTypes: src.movementTypes });
+    }, { year, month, settings: src.settings, leaveTypes: src.leaveTypes, lateSystems: src.lateSystems, movementTypes: src.movementTypes, payItems: src.payItems });
   });
   return { year, month, computedAt: nowIso, settings: src.settings, employees, excludedInactive: src.employees.length - active.length };
 }

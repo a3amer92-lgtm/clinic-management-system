@@ -173,6 +173,8 @@ export default function PayslipModal({ employee, meta, onClose, onPrint }: {
                 <Row label="المكافآت والحوافز"><CategoryValue e={e} cat="incentive" /></Row>
                 {lines("incentive").map((l, k) => <Row key={`i${k}`} label={l.label} sub><Money value={l.amount} /></Row>)}
                 <Row label="الإضافي"><CategoryValue e={e} cat="overtime" /></Row>
+                {lines("payItem").filter((l) => l.group === "earning").map((l, k) => <Row key={`pe${k}`} label={`${l.label} (استحقاق)`} sub><Money value={l.amount} /></Row>)}
+                {(e.unavailableItems ?? []).filter((u) => u.kind === "earning").map((u) => <Row key={`ue${u.id}`} label={u.name} sub><span className="text-amber-700 dark:text-amber-400" title={u.reason}>غير مُعدّ: {u.reason}</span></Row>)}
                 <Row label="إجمالي المستحقات" strong><Money value={e.totalEarnings} strong /></Row>
               </Panel>
 
@@ -183,6 +185,8 @@ export default function PayslipModal({ employee, meta, onClose, onPrint }: {
                 <Row label="خصم إجازة بدون راتب"><CategoryValue e={e} cat="unpaidLeave" /></Row>
                 <Row label="خصومات أخرى (حركات)"><CategoryValue e={e} cat="movementDeduction" /></Row>
                 {lines("movementDeduction").map((l, k) => <Row key={`m${k}`} label={l.label} sub><Money value={l.amount} /></Row>)}
+                {lines("payItem").filter((l) => l.group === "deduction").map((l, k) => <Row key={`pd${k}`} label={`${l.label} (استقطاع)`} sub><Money value={l.amount} /></Row>)}
+                {(e.unavailableItems ?? []).filter((u) => u.kind === "deduction").map((u) => <Row key={`ud${u.id}`} label={u.name} sub><span className="text-amber-700 dark:text-amber-400" title={u.reason}>غير مُعدّ: {u.reason}</span></Row>)}
                 {e.notConfigured.map((n) => <Row key={n} label={n}><span className="text-amber-700 dark:text-amber-400" title="لا توجد قواعد أو مصادر بيانات لهذا البند؛ لم يدخل الحساب.">غير مُعدّة</span></Row>)}
                 <Row label="إجمالي الاستقطاعات" strong><Money value={e.totalDeductions} strong /></Row>
               </Panel>

@@ -39,6 +39,18 @@ export function findEmployeeByZkCode(zkCode: string): HrEmployee | null {
   return listEmployees().find((e) => e.zkCode === code) ?? null;
 }
 
+/**
+ * معرّف جديد بنفس الصيغة القديمة (emp_<وقت>)، ولا يتطابق أبداً مع معرّف موجود: إضافتان في الميلي ثانية نفسها
+ * كانتا تنتجان المعرّف نفسه فيشترك موظفان في كارت واحد. المعرّفات الحالية لا تُغيَّر.
+ */
+export function newEmployeeId(existing: readonly { id: string }[]): string {
+  const base = `emp_${Date.now().toString(36)}`;
+  const taken = new Set(existing.map((e) => e.id));
+  let id = base;
+  for (let n = 2; taken.has(id); n++) id = `${base}_${n}`;
+  return id;
+}
+
 export type AddEmployeeResult = { ok: true; employee: HrEmployee } | { ok: false; error: string };
 
 export function addEmployee(
@@ -55,7 +67,7 @@ export function addEmployee(
   const shiftError = validateAssignments(shiftAssignments, listShifts());
   if (shiftError) return { ok: false, error: shiftError };
   const employee: HrEmployee = {
-    id: `emp_${Date.now().toString(36)}`,
+    id: newEmployeeId(list),
     name, zkCode, shiftAssignments,
     classification: d.classification?.trim() || undefined,
     isDoctor: d.isDoctor ? true : undefined,

@@ -65,7 +65,8 @@ export function payslipHtml(e: EmployeePayroll, meta: PrintMeta): string {
     && (group === "earning" ? ["allowance", "incentive", "overtime"] : ["absence", "unpaidLeave", "late", "earlyLeave", "movementDeduction"]).includes(i.category));
   const rows = (list: typeof earn) => list.map((l) => `<tr><td>${esc(l.label)}<div class="muted">${esc(l.detail)}</div></td><td class="num">${money(l.amount)}</td></tr>`).join("")
     || `<tr><td class="muted" colspan="2">لا توجد بنود</td></tr>`;
-  const na = (group: "earning" | "deduction") => unresolved(group).map((i) => `<tr><td class="na" colspan="2">غير محتسب: ${esc(i.message)}</td></tr>`).join("");
+  const na = (group: "earning" | "deduction") => unresolved(group).map((i) => `<tr><td class="na" colspan="2">غير محتسب: ${esc(i.message)}</td></tr>`).join("")
+    + (e.unavailableItems ?? []).filter((u) => u.kind === group).map((u) => `<tr><td class="na" colspan="2">${esc(u.name)}: غير مُعدّ — ${esc(u.reason)}</td></tr>`).join("");
   const notCfg = meta.settings.general.print.includeInsuranceTaxDetails
     ? e.notConfigured.map((n) => `<tr><td>${esc(n)}</td><td class="num na">غير مُعدّة</td></tr>`).join("") : "";
   const a = e.attendance;

@@ -17,6 +17,9 @@ function readAll(): ProfileMap {
   }
 }
 
+/** معرّفات الموظفين التي لها ملف إضافي محفوظ (قراءة فقط). */
+export const listProfileOwnerIds = (): string[] => Object.keys(readAll());
+
 /** يدمج المخزَّن مع القيم الافتراضية (حقول جديدة مستقبلاً لا تكسر السجلات القديمة). */
 export function loadProfile(employeeId: string): EmployeeProfile {
   return { ...emptyProfile(), ...(readAll()[employeeId] ?? {}) };

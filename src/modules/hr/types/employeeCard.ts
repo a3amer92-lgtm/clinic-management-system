@@ -131,5 +131,11 @@ export interface EmployeeCardData {
   lines: EmployeeCardLine[];
   /** بنود محفوظة سابقاً لم تعد ضمن قائمة البنود الحالية: لا تُعرض، وتُحفظ فقط حتى لا تضيع مبالغها. */
   archivedLines?: EmployeeCardLine[];
+  /**
+   * قيم البنود المعرَّفة في شاشة «بنود المرتبات» (غير الأساسية) لهذا الموظف، مفتاحها معرّف التعريف (pi_*).
+   * تبقى محفوظة حتى لو عُطّل البند أو خرج الموظف من نطاقه (قيم تاريخية لا تُحذف).
+   * البنود الأساسية الـ 11 تبقى في lines كما هي.
+   */
+  itemValues?: Record<string, { amount: string; checked: boolean }>;
   notes: string;
 }

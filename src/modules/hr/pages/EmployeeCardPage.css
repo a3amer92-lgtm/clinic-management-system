@@ -220,6 +220,8 @@
 
   /* ---------- الأزرار ---------- */
   .ec-stage button { font: inherit; cursor: pointer; }
+  /* حقول من سجل الموظف الحالي أثناء إنشاء كارت لموظف موجود: للعرض فقط */
+  .ec-stage .ec-locked { cursor: default; box-shadow: inset 0 0 0 1px var(--ec-primary-border); }
   .ec-stage .ec-link {
     position: absolute; background: none; border: 0; padding: 0;
     color: var(--ec-primary-text); font-weight: 600; white-space: nowrap; line-height: 1;

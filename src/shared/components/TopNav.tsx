@@ -90,7 +90,7 @@ export default function TopNav() {
   const { actions: screenActions } = useToolbar();
   const withScreenActions = toolbarActions.map((a) => {
     const r = screenActions.find((x) => x.id === a.id);
-    return r ? { ...a, onClick: r.onClick, disabled: r.disabled, shortcut: r.shortcut ?? a.shortcut } : a;
+    return r ? { ...a, onClick: r.onClick, disabled: r.disabled, shortcut: r.shortcut ?? a.shortcut, ...(r.menu ? { menu: r.menu } : null) } : a;
   });
   // «خروج» يغلق الشاشة الحالية (مع تنبيه لو بها تغييرات غير محفوظة).
   const toolbarActionsWithExit = withScreenActions.map((a) =>

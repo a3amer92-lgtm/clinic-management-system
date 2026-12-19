@@ -160,6 +160,18 @@ export function saveCardData(employeeId: string, data: EmployeeCardData): boolea
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(all)); return true; } catch { return false; }
 }
 
+/** هل للموظف كارت محفوظ فعلاً؟ (loadCardData تعيد قيماً افتراضية دائماً فلا تصلح لهذا السؤال). قراءة فقط. */
+export function hasCardData(employeeId: string): boolean {
+  const c = readAll()[employeeId];
+  return !!employeeId && Object.prototype.hasOwnProperty.call(readAll(), employeeId) && !!c && typeof c === "object";
+}
+
+/** معرّفات الموظفين التي لها كارت محفوظ (مفتاح الكارت = Employee ID دائماً). قراءة فقط. */
+export const listCardOwnerIds = (): string[] => Object.keys(readAll());
+
+/** نسخة قراءة فقط من الكروت الخام (للفحص والتدقيق). */
+export const readRawCards = (): Record<string, Partial<EmployeeCardData>> => readAll();
+
 export function deleteCardData(employeeId: string): void {
   const all = readAll();
   if (!(employeeId in all)) return;

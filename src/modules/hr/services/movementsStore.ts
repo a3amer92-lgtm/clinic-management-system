@@ -38,6 +38,13 @@ export interface HrMovement {
   kind?: MovementKind;
   /** ساعة أو شيفت؛ يغيب في السجلات القديمة المدخلة يدوياً. */
   unitType?: UnitType;
+  /**
+   * معرّف البند في شاشة «بنود إضافية للرواتب» (PayrollItemDef.id) وكوده وقت التسجيل.
+   * يغيبان في الحركات القديمة (سُجّلت باسم النوع نصاً)؛ هذه لا تُرحَّل ولا يُربط اسمها ببند.
+   * `type` يبقى لقطة اسم البند وقت التسجيل، فلا يتغير عرض الحركة ولا مبلغها بتعديل اسم البند لاحقاً.
+   */
+  itemId?: string;
+  itemCode?: number;
 }
 
 export type DateBasis = "entry" | "event";
@@ -71,6 +78,8 @@ export function listMovements(): HrMovement[] {
         status: r.status, notes: str(r.notes), source: str(r.source) || undefined,
         kind: isKind(r.kind) ? r.kind : undefined,
         unitType: r.unitType === "hour" || r.unitType === "shift" ? r.unitType : undefined,
+        itemId: str(r.itemId) || undefined,
+        itemCode: typeof r.itemCode === "number" && Number.isInteger(r.itemCode) ? r.itemCode : undefined,
       });
     }
     return out;

@@ -24,7 +24,7 @@ function hasValidShape(key: string, value: unknown): boolean {
   if (key.startsWith("clinic.seq.")) return typeof value === "number" && Number.isFinite(value);
   if (key === "clinic.servicesCatalog.v1") return isObject(value) && Array.isArray(value.services) && Array.isArray(value.categories);
   if (key === "clinic.hr.attendance.v1") return isObject(value) && Array.isArray(value.records);
-  if (["clinic.hr.attendance.conn.v1", "clinic.hr.employeeCards.v1", "clinic.hr.employeeProfiles.v1", "clinic.hr.permissionSystem.v1", "clinic.hr.leaveTypes.v1", "clinic.hr.payrollSettings.v1"].includes(key)) {
+  if (["clinic.hr.attendance.conn.v1", "clinic.hr.employeeCards.v1", "clinic.hr.employeeProfiles.v1", "clinic.hr.permissionSystem.v1", "clinic.hr.leaveTypes.v1", "clinic.hr.payrollSettings.v1", "clinic.hr.payrollItems.v1"].includes(key)) {
     return isObject(value);
   }
   const lists = ["employees", "shifts", "salarySystems", "salarySystems.legacy", "leaveSystems", "leaves", "movements", "movementTypes", "permissionSystems", "payrollRuns"];

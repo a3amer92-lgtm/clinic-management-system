@@ -23,6 +23,7 @@ import ContractPolicyPage from "../hr/pages/ContractPolicyPage";
 import DepartmentsPage from "./pages/DepartmentsPage";
 import SalarySystemsPage from "./pages/SalarySystemsPage";
 import PayrollSettingsPage from "../hr/pages/PayrollSettingsPage";
+import PayrollItemsPage from "../hr/pages/PayrollItemsPage";
 import MasterDataPage from "./pages/MasterDataPage";
 
 /**
@@ -92,7 +93,7 @@ export const settingsRoutes = (
       <Route path="leave-types" element={<LeaveTypesPage />} />
       <Route path="late-systems" element={<LateSystemsPage />} />
       <Route path="permission-systems" element={<PermissionSystemsPage />} />
-      <Route path="salary-items" element={<UnderDevelopment moduleLabel={module.label} screenLabel="بنـــود المرتبــــات" showScreenName />} />
+      <Route path="salary-items" element={<PayrollItemsPage />} />
       <Route path="employee-contracts" element={<ContractPolicyPage />} />
       <Route path="hiring-documents" element={<UnderDevelopment moduleLabel={module.label} screenLabel="مسوغات التعـيين" showScreenName />} />
     </Route>

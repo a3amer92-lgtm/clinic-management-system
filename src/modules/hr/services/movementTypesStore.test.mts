@@ -7,36 +7,28 @@ const mem = new Map<string, string>();
   removeItem: (k: string) => void mem.delete(k),
 };
 const KEY = "clinic.hr.movementTypes.v1";
-const { listMovementTypes, saveMovementTypes, validateTypeName, newMovementTypeId, KIND_LABEL } = await import("./movementTypesStore.ts");
+const M = await import("./movementTypesStore.ts");
 
-// لم تُحفظ قائمة بعد: أنواع مبدئية (خصم وإضافة)، ولا يُكتب شيء في التخزين بمجرد القراءة
+// المرحلة الثانية: المخزن مرجع تاريخي للقراءة فقط — لا توجد دوال إدارة (إضافة/حفظ/حذف/بذر)
+for (const gone of ["saveMovementTypes", "newMovementTypeId", "validateTypeName", "ensureStandardTypes"]) {
+  assert.equal((M as Record<string, unknown>)[gone], undefined, `${gone} يجب ألا تبقى`);
+}
+assert.equal(M.KIND_LABEL.deduction, "خصم"); assert.equal(M.KIND_LABEL.addition, "إضافة");
+
+// بلا قائمة محفوظة: نفس القيم التاريخية المبدئية، والقراءة لا تكتب شيئاً
 mem.clear();
-const d = listMovementTypes();
-assert.deepEqual(d.map((t) => t.name), ["خصم جزاءات", "عجز عهدة", "مكافآت", "حوافز"]);
-assert.deepEqual(d.map((t) => t.kind), ["deduction", "deduction", "addition", "addition"]);
+assert.deepEqual(M.listMovementTypes().map((t) => t.name), ["خصم جزاءات", "عجز عهدة", "مكافآت", "حوافز"]);
 assert.equal(mem.has(KEY), false);
-assert.equal(KIND_LABEL.deduction, "خصم"); assert.equal(KIND_LABEL.addition, "إضافة");
 
-// بعد الحفظ تُحترم القائمة المحفوظة حتى لو فارغة (المستخدم حذف الكل)، والأنواع قابلة للتعديل
-const list = [...d, { id: newMovementTypeId(), name: "بدل سكن", kind: "addition" as const }];
-assert.equal(saveMovementTypes(list), true);
-assert.equal(listMovementTypes().length, 5);
-saveMovementTypes([]); assert.deepEqual(listMovementTypes(), []);
+// القائمة المحفوظة سابقاً تُقرأ كما هي (حتى فارغة)، والعناصر الفاسدة تُتجاهل، والتالف يعود للمبدئي
+mem.set(KEY, JSON.stringify([{ id: "x", name: "بدل راحة", kind: "addition" }, null, { id: "a", name: "ج", kind: "bad" }]));
+assert.deepEqual(M.listMovementTypes(), [{ id: "x", name: "بدل راحة", kind: "addition" }]);
+mem.set(KEY, "[]"); assert.deepEqual(M.listMovementTypes(), []);
+mem.set(KEY, "not json"); assert.equal(M.listMovementTypes().length, 4);
 
-// عناصر فاسدة تُتجاهل، والتالف بالكامل يعود للمبدئي
-mem.set(KEY, JSON.stringify([null, { id: "a", name: "ج", kind: "bad" }, { id: "b", name: "جيد", kind: "deduction" }]));
-assert.deepEqual(listMovementTypes(), [{ id: "b", name: "جيد", kind: "deduction" }]);
-mem.set(KEY, "not json"); assert.equal(listMovementTypes().length, 4);
-
-// التحقق: فارغ، مكرر في نفس التصنيف (مسموح في تصنيف آخر)، وتجاهل النوع نفسه عند التعديل
-const L = [{ id: "1", name: "خصم جزاءات", kind: "deduction" as const }, { id: "2", name: "مكافآت", kind: "addition" as const }];
-assert.ok(validateTypeName(L, "   ", "deduction"));
-assert.ok(validateTypeName(L, "خصم  جزاءات", "deduction"));            // مسافات زائدة تُطبَّع
-assert.equal(validateTypeName(L, "خصم جزاءات", "addition"), null);
-assert.equal(validateTypeName(L, "خصم جزاءات", "deduction", "1"), null);
-assert.equal(validateTypeName(L, "نوع جديد", "deduction"), null);
-
-// فشل التخزين
-(globalThis as any).localStorage.setItem = () => { throw new Error("quota"); };
-assert.equal(saveMovementTypes(L), false);
-console.log("movementTypesStore: all tests passed");
+// تصنيف حركة قديمة بالاسم، والمفتاح لا يُمسح ولا يتغير بالقراءة
+const saved = JSON.stringify([{ id: "x", name: "بدل راحة", kind: "addition" }]);
+mem.set(KEY, saved);
+assert.equal(M.legacyKindOfName("بدل راحة"), "addition"); assert.equal(M.legacyKindOfName("غير موجود"), undefined);
+assert.equal(mem.get(KEY), saved);
+console.log("movementTypesStore (legacy read-only): all tests passed");

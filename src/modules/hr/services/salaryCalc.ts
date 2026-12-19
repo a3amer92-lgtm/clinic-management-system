@@ -24,6 +24,9 @@ export const parseAmount = (s: string): number => {
 export const fmtMoney = (n: number): string =>
   n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+/** مبلغ مكتوب بلا فاصل آلاف وبلا أصفار عشرية زائدة (20000 ← «20000»، 83.333 ← «83.33»). */
+export const fmtPlain = (n: number): string => n.toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 2 });
+
 /** إجمالي ساعات العمل الشهرية؛ null إن كانت الأيام أو الساعات غير صالحة. */
 export function monthlyHours(days: number, dailyHours: number): number | null {
   return days > 0 && dailyHours > 0 ? days * dailyHours : null;
@@ -83,4 +86,29 @@ export function computeSalaryFields(d: CalcInput, shiftSystems: HrShiftSystem[])
     patch[`shiftValue${code}`] = fmtMoney(rate * hours);
   }
   return patch;
+}
+
+/* ---------- ربط «المرتب» (تفاصيل الحساب) ببند «مرتب أساسى» في بنود إضافية للراتب ---------- */
+
+/** معرّف بند «مرتب أساسى» في كارت الموظف (نفس معرّف CARD_LINE_ID_BY_REASON). */
+export const BASIC_SALARY_LINE_ID = "line.basicSalary";
+
+type LineLike = { id: string; amount: string };
+
+/** نسخة من البنود يظهر فيها بند «مرتب أساسى» بالمبلغ المعطى؛ باقي البنود لا تُلمس. */
+export function withBasicSalaryLine<T extends LineLike>(lines: T[], amount: string): T[] {
+  return lines.map((l) => (l.id === BASIC_SALARY_LINE_ID && l.amount !== amount ? { ...l, amount } : l));
+}
+
+/**
+ * عند فتح كارت محفوظ: إن كان مبلغ المرتب موجباً وبند «مرتب أساسى» صفراً أو فارغاً يُملأ بنفس المبلغ للعرض.
+ * لا يُستبدل مبلغ غير صفري مسجَّل في البند (لا تضيع قيمة قديمة)، ولا يُكتب شيء في مبلغ المرتب نفسه.
+ */
+export function syncBasicLineOnLoad<T extends LineLike>(lines: T[], salaryAmount: string): T[] {
+  const salary = parseAmount(salaryAmount);
+  if (!(salary > 0)) return lines;
+  const line = lines.find((l) => l.id === BASIC_SALARY_LINE_ID);
+  if (!line) return lines;
+  const cur = parseAmount(line.amount);
+  return Number.isFinite(cur) && cur > 0 ? lines : withBasicSalaryLine(lines, salaryAmount);
 }

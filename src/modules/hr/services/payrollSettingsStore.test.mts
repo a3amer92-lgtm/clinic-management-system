@@ -192,3 +192,29 @@ console.log("payrollSettingsStore: ok");
   assert.deepEqual(normalizePayrollSettings(raw).allowances.cardLines, { "line.incentives": { include: true }, "line.bonuses": { include: false } });
   assert.deepEqual(normalizePayrollSettings({}).allowances.cardLines, {});
 }
+
+// المرحلة الأولى: إزالة تبويبات الإضافي/البدلات/الاستقطاعات من الشاشة لا تحذف بياناتها المحفوظة،
+// فحفظ «عام/الغياب/الاعتماد» يُبقي هذه الأقسام كما كانت (لا تُصفَّر ولا تُعاد لقيم افتراضية).
+{
+  mem.clear();
+  (globalThis as any).localStorage.setItem = (k: string, v: string) => void mem.set(k, v); // الاختبار السابق عطّل التخزين عمداً
+  const base = defaultPayrollSettings();
+  const custom = {
+    ...base,
+    overtime: { ...base.overtime, source: "attendance" as const, enabled: true },
+    allowances: { ...base.allowances, types: { "حافز أداء": { include: true } }, countedStatuses: ["موافقة"] },
+    deductions: { ...base.deductions, types: { "جزاء": { include: true } } },
+  };
+  { const r = savePayrollSettings(custom as any, "t"); assert.ok(r.ok, JSON.stringify((r as any).errors)); }
+  // مستخدم يعدّل قسماً ظاهراً فقط (الدورة العامة) ثم يحفظ
+  const loaded = loadPayrollSettings();
+  const edited = { ...loaded, general: { ...loaded.general, cycleStartDay: 5 } };
+  assert.ok(savePayrollSettings(edited as any, "t").ok);
+  const after = loadPayrollSettings();
+  assert.equal(after.general.cycleStartDay, 5);
+  assert.equal(after.overtime.enabled, true);
+  assert.equal(after.overtime.source, "attendance");
+  assert.equal(after.allowances.types["حافز أداء"]?.include, true);
+  assert.deepEqual(after.allowances.countedStatuses, ["موافقة"]);
+  assert.equal(after.deductions.types["جزاء"]?.include, true);
+}

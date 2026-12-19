@@ -1,16 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, CalendarDays, Plus, Printer, RefreshCw, CheckCheck, X, Scale, Save, Settings2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { ChevronLeft, ChevronRight, CalendarDays, Plus, Printer, RefreshCw, CheckCheck, X, Scale, Save } from "lucide-react";
 import { Button, Modal, SearchableSelect } from "../../../shared/ui";
 import { useToolbarActions } from "../../../shared/context/ToolbarContext";
 import { listEmployees } from "../services/employeeDirectory";
-import MovementTypesDialog from "../components/MovementTypesDialog";
 import CellSelect from "../components/CellSelect";
 import { loadCardData } from "../services/employeeCardStore";
 import { listShifts } from "../services/shiftsStore";
 import { shiftNameFor, shiftOptions } from "../services/hrLookups";
 import { parseAmount } from "../services/salaryCalc";
 import { UNIT_LABEL, defaultUnitType, unitPrice, type UnitType } from "../services/movementEntry";
-import { ensureStandardTypes, listMovementTypes, type MovementKind } from "../services/movementTypesStore";
+import { legacyKindOfName, type MovementKind } from "../services/movementTypesStore";
+import { listPayrollItems } from "../services/payrollItemsStore";
+import { checkItemForMovement, itemsForNewMovement, movementFieldsFromItem } from "../services/movementItems";
 import { useHeaderShortcuts } from "../components/useHeaderShortcuts";
 import RowContextMenu from "../components/RowContextMenu";
 import { useRowContextMenu } from "../components/useRowContextMenu";
@@ -51,12 +53,27 @@ const STATUS_STYLE: Record<MovementStatus, { row: string; badge: string; swatch:
   },
 };
 
+/**
+ * لون السطر كاملاً حسب تصنيف الحركة المسجَّل (إضافة/خصم) لا حسب الحالة أو المبلغ أو الموظف.
+ * الحالة تبقى ظاهرة بشارتها الملونة ودليل الألوان. حركة قديمة تعذّر تحديد تصنيفها تحتفظ بلون حالتها.
+ */
+const KIND_ROW: Record<MovementKind, string> = {
+  addition: "bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:hover:bg-emerald-900/40",
+  deduction: "bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/30 dark:hover:bg-rose-900/40",
+};
+const rowTone = (m: HrMovement) => {
+  const k = m.kind ?? legacyKindOfName(m.type);
+  return k ? KIND_ROW[k] : STATUS_STYLE[m.status].row;
+};
+
 /** ترتيب عناصر دليل الألوان كما في الشاشة الأصلية (من اليمين لليسار). */
 const LEGEND_ORDER: MovementStatus[] = ["طلب", "إلغاء", "رفض", "موافقة", "تم بالفعل"];
 
 /** سطر الإدخال المباشر (جديد أو تعديل). unit=null يعني أن قيمة الوحدة غير متاحة من الكارت. */
 interface Draft {
   id: string; isNew: boolean; dirty: boolean; priced: boolean; shiftTouched: boolean; unitTouched: boolean;
+  /** itemTouched: اختار المستخدم بنداً في هذه الجلسة (وإلا يبقى بند/اسم الحركة المحفوظ كما هو). */
+  itemId?: string; itemCode?: number; itemTouched: boolean;
   enteredAt: string; enteredBy: string; type: string; kind: MovementKind; eventDate: string;
   employeeId: string; employeeName?: string; shift: string; unitType?: UnitType; unit: number | null;
   quantity: string; status: MovementStatus; notes: string; source?: string;
@@ -78,8 +95,8 @@ export default function DeductionsAdditionsPage() {
 
   const [savedId, setSavedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [types, setTypes] = useState(() => { ensureStandardTypes(); return listMovementTypes(); });
-  const [typesOpen, setTypesOpen] = useState(false);
+  /** تعريفات البنود من شاشة «بنود إضافية للرواتب» (المصدر الوحيد)؛ لا تُحفظ ولا تُعدَّل من هنا. */
+  const [items, setItems] = useState(listPayrollItems);
   const { user } = useAuth();
   const me = user?.username ?? "";
   const canDecide = user?.role === "مدير عام";
@@ -97,7 +114,7 @@ export default function DeductionsAdditionsPage() {
     setNotice(null);
     setDraft({
       id: newMovementId(), isNew: true, dirty: false, priced: false, shiftTouched: false, unitTouched: false,
-      enteredAt: nowLocalIso(), enteredBy: me, type: "", kind: "deduction", eventDate: todayIso(),
+      itemTouched: false, enteredAt: nowLocalIso(), enteredBy: me, type: "", kind: "deduction", eventDate: todayIso(),
       employeeId: "", shift: "", unit: null, quantity: "1", status: "طلب", notes: "",
     });
   }, [busy, me]);
@@ -110,8 +127,24 @@ export default function DeductionsAdditionsPage() {
     setNotice(null);
     setDraft({
       ...m, isNew: false, dirty: false, priced: false, shiftTouched: true, unitTouched: !!m.unitType,
-      kind: m.kind ?? types.find((t) => t.name === m.type)?.kind ?? "deduction", quantity: String(m.quantity),
+      itemTouched: false, kind: m.kind ?? legacyKindOfName(m.type) ?? "deduction", quantity: String(m.quantity),
     });
+  }
+
+  // فتح كارت الموظف بالضغط المزدوج على اسمه فقط (الربط بـ Employee ID، والكارت يتحقق من حالته عند فتحه).
+  const navigate = useNavigate();
+  const editTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(editTimer.current), []);
+  const employeeIds = useMemo(() => new Set(employees.map((e) => e.id)), [employees]);
+  /**
+   * نقرة واحدة على الاسم تبقى «تعديل السطر» كما كانت (بعد مهلة قصيرة ننتظر فيها نقرة ثانية)،
+   * ونقرتان متتاليتان تفتحان كارت الموظف وتلغيان التعديل. النقر على أي خلية أخرى لا يتأثر.
+   */
+  function onNameClick(e: MouseEvent, m: HrMovement) {
+    e.stopPropagation();
+    window.clearTimeout(editTimer.current);
+    if (e.detail >= 2) { navigate(`/settings/hr/employee-card?employee=${encodeURIComponent(m.employeeId)}`); return; }
+    editTimer.current = window.setTimeout(() => startEdit(m), 250);
   }
 
   const nameOf = useMemo(() => {
@@ -172,15 +205,19 @@ export default function DeductionsAdditionsPage() {
     const fail = (text: string) => { setDraft(d); setNotice({ tone: "err", text }); };
     if (!d.type) return fail("اختر الحركة.");
     if (!d.employeeId) return fail("اختر الموظف.");
+    // حركة جديدة (أو تغيير بندها): لا بد من بند معرَّف وفعّال ومخصص لنظام مرتب الموظف. الحركة القديمة غير المعدَّلة بندها تبقى كما سُجّلت.
+    const itemCheck = d.isNew || d.itemTouched ? checkItemForMovement(items, d.itemId) : null;
+    if (itemCheck && !itemCheck.ok) return fail(itemCheck.error);
     if (!d.eventDate) return fail("أدخل تاريخ الحدث.");
     const quantity = quantityOf(d);
     if (!(quantity > 0)) return fail("أدخل كمية أكبر من صفر.");
     if (d.unit === null) return fail(`بيانات المرتب غير مكتملة: ${d.priceError ?? "لا توجد قيمة للوحدة."} أكملها من كارت الموظف ثم احفظ.`);
     const rec: HrMovement = {
-      id: d.id, enteredAt: d.enteredAt, enteredBy: d.enteredBy, type: d.type, kind: d.kind, eventDate: d.eventDate,
+      id: d.id, enteredAt: d.enteredAt, enteredBy: d.enteredBy, type: d.type, kind: d.kind, itemId: d.itemId, itemCode: d.itemCode, eventDate: d.eventDate,
       employeeId: d.employeeId, employeeName: employees.find((e) => e.id === d.employeeId)?.name ?? d.employeeName,
       shift: d.shift, unitType: d.unitType, unit: d.unit, quantity, total: movementTotal(d.unit, quantity),
       status: d.status, notes: d.notes.trim(), source: d.source,
+      ...(itemCheck?.ok ? movementFieldsFromItem(itemCheck.item) : {}),
     };
     // الحفظ بالمعرّف نفسه، فتكرار الضغط يعدّل السطر ولا يكرره.
     if (!upsertMovement(rec)) return fail("تعذّر الحفظ (مساحة التخزين غير متاحة).");
@@ -208,7 +245,7 @@ export default function DeductionsAdditionsPage() {
     { id: "add", label: "إضافة", icon: Plus, onClick: openAdd, shortcut: "Alt+N" },
     ...(draft ? [{ id: "save", label: "حفظ", icon: Save, onClick: saveDraft, shortcut: "Ctrl+S" }] : []),
   ], [openAdd, draft]);
-  useHeaderShortcuts({ add: openAdd, save: draft ? saveDraft : undefined }, !typesOpen);
+  useHeaderShortcuts({ add: openAdd, save: draft ? saveDraft : undefined });
 
   // يُظهر السطر الجديد إن كان أسفل الجدول.
   useEffect(() => {
@@ -236,7 +273,7 @@ export default function DeductionsAdditionsPage() {
   }
 
   function refresh() {
-    setTypes(listMovementTypes());
+    setItems(listPayrollItems());
     setMovements(listMovements());
     setEmployees(listEmployees());
     setNotice(null);
@@ -295,11 +332,13 @@ tr{page-break-inside:avoid}.s0{background:#fef3c7}.s1{background:#e2e8f0}.s2{bac
     const total = totalOf(d);
     const error = d.priced && d.employeeId && d.unit === null ? price(d).priceError : undefined;
     const tone = (k: MovementKind) => (k === "addition" ? "bg-green-100 text-green-950 dark:bg-green-950 dark:text-green-100" : undefined);
-    // الإضافات أولاً بخلفية خضراء ثم الخصومات، كما في الشاشة المرجعية.
-    const typeItems = [...types].sort((x, y) => Number(x.kind === "deduction") - Number(y.kind === "deduction"))
-      .map((t) => ({ value: t.id, label: t.name, className: tone(t.kind) }));
-    const current = types.find((t) => t.name === d.type && t.kind === d.kind);
-    if (d.type && !current) typeItems.push({ value: "__current", label: d.type, className: tone(d.kind) });
+    // البنود من شاشة «بنود إضافية للرواتب»: الفعّالة والمحددة «خصم وإضافة» فقط؛ الإضافات (استحقاق) أولاً بخلفية خضراء ثم الخصومات (استقطاع).
+    const typeItems = itemsForNewMovement(items)
+      .sort((x, y) => Number(x.kind === "deduction") - Number(y.kind === "deduction"))
+      .map(({ item, kind }) => ({ value: item.id, label: `${item.name} · ${item.code}`, className: tone(kind) }));
+    const current = d.itemId ? typeItems.find((t) => t.value === d.itemId) : undefined;
+    // اسم الحركة المحفوظ (قديمة بلا بند، أو بند عُطّل/تغير نطاقه بعد التسجيل) يبقى ظاهراً ولا يضيع عند التعديل.
+    if (d.type && !current) typeItems.push({ value: "__current", label: d.itemId ? `${d.type} (غير متاح حالياً)` : `${d.type} (حركة قديمة)`, className: tone(d.kind) });
     const people = employeeOptions.some((o) => o.value === d.employeeId) || !d.employeeId
       ? employeeOptions : [...employeeOptions, { value: d.employeeId, label: d.employeeName ?? "—" }];
     return (
@@ -312,8 +351,11 @@ tr{page-break-inside:avoid}.s0{background:#fef3c7}.s1{background:#e2e8f0}.s2{bac
         <td className={`${td} tabular-nums`}><bdi dir="ltr" className="whitespace-nowrap">{timeOf(d.enteredAt)} {shortDate(d.enteredAt)}</bdi></td>
         <td className={td}>{d.enteredBy}</td>
         <td className={td}>
-          <CellSelect label="الحركة" autoFocus={d.isNew} value={current?.id ?? (d.type ? "__current" : "")} options={typeItems}
-            onChange={(v) => { const t = types.find((x) => x.id === v); if (t) change({ type: t.name, kind: t.kind }, true); }} />
+          <CellSelect label="الحركة" autoFocus={d.isNew} value={current?.value ?? (d.type ? "__current" : "")} options={typeItems}
+            onChange={(v) => {
+              const o = itemsForNewMovement(items).find((x) => x.item.id === v);
+              if (o) change({ type: o.item.name, kind: o.kind, itemId: o.item.id, itemCode: o.item.code, itemTouched: true }, true);
+            }} />
         </td>
         <td className={td}>
           <input type="date" dir="ltr" aria-label="تاريخ الحدث" className={`${field} min-w-27`} value={d.eventDate}
@@ -381,9 +423,6 @@ tr{page-break-inside:avoid}.s0{background:#fef3c7}.s1{background:#e2e8f0}.s2{bac
           <Button variant="outline" size="sm" className="w-7 px-0!" aria-label="مسح الفلاتر" title="مسح الفلاتر" onClick={clearFilters} disabled={!filtered}>
             <X aria-hidden="true" className="w-3.5 h-3.5" />
           </Button>
-          <Button variant="outline" size="sm" className="w-7 px-0!" aria-label="إدارة أنواع الحركات" title="إدارة أنواع الحركات" onClick={() => setTypesOpen(true)}>
-            <Settings2 aria-hidden="true" className="w-3.5 h-3.5" />
-          </Button>
           <Button variant="outline" size="sm" className="w-7 px-0!" aria-label="تحديث" title="تحديث" onClick={refresh}>
             <RefreshCw aria-hidden="true" className="w-3.5 h-3.5" />
           </Button>
@@ -434,7 +473,7 @@ tr{page-break-inside:avoid}.s0{background:#fef3c7}.s1{background:#e2e8f0}.s2{bac
             ) : rows.map((m) => draft?.id === m.id ? editRow(draft) : (
               <tr key={m.id} {...rowProps(m)} id={`mv-row-${m.id}`} tabIndex={0} title="انقر للتعديل، وزر الماوس الأيمن للإجراءات" onClick={() => startEdit(m)}
                 onKeyDown={(e) => { if (e.key === "Enter") startEdit(m); else rowProps(m).onKeyDown(e); }}
-                className={`cursor-pointer border-y border-slate-200/80 dark:border-slate-700/70 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-400 ${STATUS_STYLE[m.status].row} ${m.id === savedId ? "ring-2 ring-inset ring-primary-500" : ""}`}>
+                className={`cursor-pointer border-y border-slate-200/80 dark:border-slate-700/70 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-400 ${rowTone(m)} ${m.id === savedId ? "ring-2 ring-inset ring-primary-500" : ""}`}>
                 <td className={`${tdClass} text-center tabular-nums`}>
                   <bdi className="inline-flex items-center gap-2 whitespace-nowrap">
                     <span dir="ltr" className="font-semibold">{timeOf(m.enteredAt)}</span>
@@ -444,7 +483,12 @@ tr{page-break-inside:avoid}.s0{background:#fef3c7}.s1{background:#e2e8f0}.s2{bac
                 <td className={`${tdClass} text-center tabular-nums`}>{m.enteredBy}</td>
                 <td className={`${tdClass} font-medium`}>{m.type}</td>
                 <td className={`${tdClass} text-center tabular-nums whitespace-nowrap`}><span dir="ltr">{shortDate(m.eventDate)}</span></td>
-                <td className={`${tdClass} font-medium`}>{nameOf(m)}</td>
+                <td className={`${tdClass} font-medium`}>
+                  {employeeIds.has(m.employeeId)
+                    ? <span onClick={(e) => onNameClick(e, m)} title="اضغط مرتين لفتح كارت الموظف"
+                        className="cursor-pointer select-none underline decoration-transparent decoration-dotted underline-offset-4 transition-colors hover:text-primary-700 hover:decoration-current dark:hover:text-primary-400">{nameOf(m)}</span>
+                    : nameOf(m)}
+                </td>
                 <td className={`${tdClass} text-center`}>{m.shift}</td>
                 <td className={`${tdClass} text-center tabular-nums whitespace-nowrap`}>
                   {money(m.unit)}{m.unitType && <b className="ms-1 text-[10.5px] text-slate-500 dark:text-slate-400">{UNIT_LABEL[m.unitType]}</b>}
@@ -491,8 +535,6 @@ tr{page-break-inside:avoid}.s0{background:#fef3c7}.s1{background:#e2e8f0}.s2{bac
           ]} />
         );
       })()}
-
-      {typesOpen && <MovementTypesDialog onClose={() => { setTypesOpen(false); setTypes(listMovementTypes()); }} />}
 
       <Modal open={confirmOpen} onClose={() => setConfirmOpen(false)} title="تحويل جميع الموافقات إلى تم بالفعل" size="sm"
         footer={

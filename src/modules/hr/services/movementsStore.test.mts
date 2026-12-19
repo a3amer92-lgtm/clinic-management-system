@@ -85,4 +85,10 @@ assert.equal(listMovements().find((m) => m.id === "new2")?.kind, "deduction");
 // فشل التخزين
 (globalThis as any).localStorage.setItem = () => { throw new Error("quota"); };
 assert.equal(upsertMovement(mv("fail")), false);
+// مرجع البند: يُقرأ ويُحفظ، ويغيب (undefined) في السجلات القديمة دون تغييرها
+(globalThis as any).localStorage.setItem = (k: string, v: string) => void mem.set(k, v);
+upsertMovement(mv("lnk", { itemId: "pi_x", itemCode: 105, type: "بدل انتقال", kind: "addition" }));
+const lnk = listMovements().find((m) => m.id === "lnk")!;
+assert.deepEqual([lnk.itemId, lnk.itemCode], ["pi_x", 105]);
+assert.equal(listMovements().find((m) => m.id === "old")?.itemId, undefined);
 console.log("movementsStore: all tests passed");

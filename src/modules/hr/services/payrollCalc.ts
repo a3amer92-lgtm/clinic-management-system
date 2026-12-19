@@ -20,6 +20,7 @@ import { normalizeArabic } from "../../../shared/utils/normalizeArabic";
 import { parseAmount } from "./salaryCalc";
 import { calcLate, type LateSystem } from "./lateSystemsStore";
 import { CARD_LINE_OPTIONS } from "./employeeCardStore";
+import { activeItemsFor, itemAppliesTo, type PayrollItemDef } from "./payrollItemsStore";
 import { isPolicyActive, parseFactor, type PayBasis, type PayrollSettings } from "./payrollSettingsStore";
 import { LEAVE_TYPE_CATALOG, type LeaveTypesConfig } from "./leaveTypesStore";
 import { isApproved, type HrLeave } from "./leavesStore";
@@ -39,7 +40,9 @@ export const CALC_STATUS_LABEL: Record<CalcStatus, string> = {
 export type LineGroup = "earning" | "deduction";
 export type LineCategory =
   | "basic" | "allowance" | "incentive" | "overtime"
-  | "absence" | "unpaidLeave" | "late" | "earlyLeave" | "movementDeduction";
+  | "absence" | "unpaidLeave" | "late" | "earlyLeave" | "movementDeduction"
+  /** بند معرَّف في شاشة «بنود المرتبات»؛ المجموعة (استحقاق/استقطاع) تحددها خاصية النوع في التعريف لا اسمه. */
+  | "payItem";
 
 export interface PayrollLine {
   category: LineCategory;
@@ -50,6 +53,30 @@ export interface PayrollLine {
   detail: string;
   /** معرّفات الحركات التي دخلت هذا البند (لمنع التكرار وللتتبع). */
   refs: string[];
+  /** لقطة تعريف البند وقت الاحتساب (للبنود المعرَّفة فقط): تحفظ مع المسير المعتمد فلا يتأثر بتعديل التعريف لاحقاً. */
+  item?: PayrollLineItemSnapshot;
+}
+
+export interface PayrollLineItemSnapshot {
+  id: string;
+  code: number;
+  name: string;
+  kind: "earning" | "deduction";
+  calcMethod: "fixed" | "percentOfSalary" | "fromEmployeeCard";
+  /** المبلغ/النسبة المعرَّفة وقت الاحتساب (null = من الكارت). */
+  value: string | null;
+  scope: { mode: string; ids: string[] };
+  /** المبلغ الذي دخل الحساب فعلاً. */
+  amount: number;
+}
+
+/** بند معرَّف ينطبق على الموظف ولم يدخل الحساب، مع السبب (يظهر في القسيمة، ولا يتحول إلى صفر). */
+export interface UnavailableItem {
+  id: string;
+  code: number;
+  name: string;
+  kind: "earning" | "deduction";
+  reason: string;
 }
 
 export interface PayrollIssue {
@@ -112,6 +139,8 @@ export interface EmployeePayroll {
   notConfigured: string[];
   /** ملاحظات معلوماتية (ليست مشاكل): بنود استُبعدت عمداً لمنع الازدواج. */
   notes: string[];
+  /** بنود معرَّفة تنطبق على الموظف لكن تعذّر احتسابها (سياسة/بيانات ناقصة). غائب في المسيرات القديمة. */
+  unavailableItems?: UnavailableItem[];
   attendance: AttendanceSummary;
   days: PayrollDayRow[];
   /**
@@ -149,6 +178,8 @@ export interface PayrollContext {
   leaveTypes: LeaveTypesConfig;
   lateSystems: LateSystem[];
   movementTypes: MovementType[];
+  /** تعريفات «بنود المرتبات». غيابها = لا بنود معرَّفة (سلوك المحرك السابق كما هو). */
+  payItems?: PayrollItemDef[];
 }
 
 /* ====================== أدوات ====================== */
@@ -415,13 +446,22 @@ export function computeEmployeePayroll(input: PayrollInput, ctx: PayrollContext)
   /* ---------- الحركات المعتمدة ---------- */
   const counted = new Set(settings.allowances.countedStatuses);
   const seen = new Set<string>();
-  const kindOf = (m: HrMovement) => m.kind ?? ctx.movementTypes.find((t) => t.name === m.type)?.kind;
+  // تصنيف الحركة المسجَّل وقت التسجيل هو المعتمد (تغيير نوع البند لاحقاً لا يُعيد تصنيف حركات سابقة).
+  // الحركات القديمة بلا kind: من تعريف البند عبر itemId إن وُجد، ثم من قائمة الأنواع التاريخية بالاسم (قراءة فقط).
+  const kindOf = (m: HrMovement): "addition" | "deduction" | undefined => m.kind
+    ?? (m.itemId ? ((k) => (k === "deduction" ? "deduction" : k === "earning" ? "addition" : undefined))((ctx.payItems ?? []).find((d) => d.id === m.itemId)?.kind) : undefined)
+    ?? ctx.movementTypes.find((t) => t.name === m.type)?.kind;
+  // الحركة المرتبطة ببند معرَّف (itemId) تعريفُ البند نفسه هو سياستها؛ القديمة تبقى على بوابة «إدراج النوع» في إعدادات الرواتب كما كانت.
+  const typeIncluded = (m: HrMovement, group: "allowances" | "deductions") => !!m.itemId || !!settings[group].types[m.type]?.include;
+  /** عدد الحركات المعتمدة المحتسبة لكل بند، لتنبيه المراجع إن كان البند محسوباً أيضاً من تعريفه الثابت. */
+  const itemMovementCount = new Map<string, number>();
   const bucket = new Map<string, { cat: LineCategory; group: LineGroup; label: string; amount: number; refs: string[] }>();
   const addTo = (cat: LineCategory, group: LineGroup, label: string, m: HrMovement, amount: number) => {
     const key = `${cat}|${label}`;
     const b = bucket.get(key) ?? { cat, group, label, amount: 0, refs: [] };
     b.amount += amount; b.refs.push(m.id);
     bucket.set(key, b);
+    if (m.itemId) itemMovementCount.set(m.itemId, (itemMovementCount.get(m.itemId) ?? 0) + 1);
   };
   let overtimeFromMovements = 0;
   const overtimeRefs: string[] = [];
@@ -463,11 +503,11 @@ export function computeEmployeePayroll(input: PayrollInput, ctx: PayrollContext)
         continue;
       }
       if (isIncentiveType(m.type)) {
-        if (!settings.allowances.types[m.type]?.include) { review(`النوع «${m.type}» غير مُدرج في إعدادات الرواتب فلم تُحتسب حركته (${m.eventDate}).`, "incentive"); continue; }
+        if (!typeIncluded(m, "allowances")) { review(`النوع «${m.type}» غير مُدرج في إعدادات الرواتب فلم تُحتسب حركته (${m.eventDate}).`, "incentive"); continue; }
         addTo("incentive", "earning", m.type, m, m.total);
         continue;
       }
-      if (!settings.allowances.types[m.type]?.include) { review(`النوع «${m.type}» غير مُدرج في إعدادات الرواتب فلم تُحتسب حركته (${m.eventDate}).`, "allowance"); continue; }
+      if (!typeIncluded(m, "allowances")) { review(`النوع «${m.type}» غير مُدرج في إعدادات الرواتب فلم تُحتسب حركته (${m.eventDate}).`, "allowance"); continue; }
       addTo("allowance", "earning", m.type, m, m.total);
       continue;
     }
@@ -475,7 +515,7 @@ export function computeEmployeePayroll(input: PayrollInput, ctx: PayrollContext)
     // خصم
     if (isLateType(m.type) || isEarlyType(m.type)) { notes.push(`استُبعدت حركة «${m.type}» (${m.eventDate}) لأن خصم التأخير يُحسب من سياسة التأخير.`); continue; }
     if (isUnpaidLeaveType(m.type)) { notes.push(`استُبعدت حركة «${m.type}» (${m.eventDate}) لأن خصم الإجازة بدون راتب يُحسب من سياسته.`); continue; }
-    if (!settings.deductions.types[m.type]?.include) { review(`النوع «${m.type}» غير مُدرج في إعدادات الرواتب فلم تُحتسب حركته (${m.eventDate}).`, "movementDeduction"); continue; }
+    if (!typeIncluded(m, "deductions")) { review(`النوع «${m.type}» غير مُدرج في إعدادات الرواتب فلم تُحتسب حركته (${m.eventDate}).`, "movementDeduction"); continue; }
     addTo("movementDeduction", "deduction", m.type, m, m.total);
   }
 
@@ -499,12 +539,72 @@ export function computeEmployeePayroll(input: PayrollInput, ctx: PayrollContext)
   const push = (category: LineCategory, group: LineGroup, label: string, amount: number, detail: string, refs: string[] = []) =>
     lines.push({ category, group, label, amount: round2(amount), detail, refs });
   for (const b of bucket.values()) push(b.cat, b.group, b.label, b.amount, `${b.refs.length} حركة`, b.refs);
-  // بنود كارت الموظف التي اختارتها إعدادات الرواتب فقط (مفعّلة في الكارت ومبلغها موجب)؛ غير المختارة لا تدخل أبداً.
+  // بنود كارت الموظف الأساسية: تبقى بسلوكها السابق (تدخل فقط إن اختارتها إعدادات الرواتب، ومفعّلة في الكارت ومبلغها موجب)،
+  // ويُضاف إليها تعريف البند: بند أساسي عُطّل أو خرج الموظف من نطاقه لا يُحتسب. غياب التعريفات = لا قيد إضافي.
+  const defs = ctx.payItems ?? [];
+  /** الحركات تُحتسب مرة واحدة (منع تكرار المعرّف أعلاه)؛ وإن كان للبند نفسه سطر من تعريفه (ثابت/كارت) فيُنبَّه المراجع دون تغيير أي مبلغ. */
+  const noteStanding = (id: string, name: string) => {
+    const n = itemMovementCount.get(id) ?? 0;
+    if (n > 0) notes.push(`البند «${name}» محتسب من تعريفه (ثابت/كارت الموظف) ومن ${n} حركة معتمدة؛ كل منهما يُحتسب مرة واحدة، راجع أنهما غير مقصود تكرارهما.`);
+  };
+  const who = { employeeId: employee.id, sectionId: card.sectionId, jobTitleId: card.jobTitleId, salarySystemId: card.salarySystemId };
   for (const o of CARD_LINE_OPTIONS) {
     if (!settings.allowances.cardLines[o.id]?.include) continue;
+    const def = defs.find((d) => d.id === o.id);
+    if (def && !(def.active && itemAppliesTo(def, who))) continue;
     const l = card.lines.find((x) => x.id === o.id);
     const amount = l && l.checked ? parseAmount(l.amount) : NaN;
-    if (Number.isFinite(amount) && amount > 0) push("allowance", "earning", o.label, amount, "من بنود إضافية للراتب في كارت الموظف");
+    if (Number.isFinite(amount) && amount > 0) {
+      // نوع البند من تعريفه: الاستقطاع يذهب لإجمالي الاستقطاعات (لا افتراض أنه استحقاق).
+      if (def?.kind === "deduction") {
+        lines.push({
+          category: "payItem", group: "deduction", label: o.label, amount: round2(amount), detail: "استقطاع — من بنود إضافية للراتب في كارت الموظف", refs: [],
+          item: { id: def.id, code: def.code, name: def.name, kind: "deduction", calcMethod: def.calcMethod, value: def.value, scope: { mode: def.scope.mode, ids: [...def.scope.ids] }, amount: round2(amount) },
+        });
+      } else push("allowance", "earning", o.label, amount, "من بنود إضافية للراتب في كارت الموظف");
+      noteStanding(o.id, o.label);
+    }
+  }
+
+  /* ---------- البنود المعرَّفة (شاشة «بنود المرتبات»، غير الأساسية) ---------- */
+  // النوع (استحقاق/استقطاع) من التعريف وحده. الضريبة والتأمينات خصائص محفوظة فقط ولا تدخل أي حساب هنا.
+  const unavailableItems: UnavailableItem[] = [];
+  const itemSeen = new Set<string>();
+  for (const def of activeItemsFor(defs.filter((d) => !d.legacy), who)) {
+    if (itemSeen.has(def.id)) continue; // منع تكرار البند نفسه
+    itemSeen.add(def.id);
+    const kind = def.kind;
+    const group: LineGroup = kind === "deduction" ? "deduction" : "earning";
+    const skip = (reason: string, asIssue: boolean) => {
+      unavailableItems.push({ id: def.id, code: def.code, name: def.name, kind, reason });
+      if (asIssue) review(`البند «${def.name}»: ${reason}`, "payItem");
+    };
+    const cardVal = card.itemValues?.[def.id];
+    if (cardVal && cardVal.checked === false) continue; // استبعاد صريح لهذا الموظف من كارته
+    let amount: number | null = null;
+    let detail = "";
+    if (def.calcMethod === "fixed") {
+      const v = positive(def.value ?? "");
+      if (v === null) { skip("المبلغ الثابت غير محدد في تعريف البند.", true); continue; }
+      amount = v; detail = "مبلغ ثابت من تعريف البند";
+    } else if (def.calcMethod === "fromEmployeeCard") {
+      const raw = (cardVal?.amount ?? "").trim();
+      if (raw === "") { skip("لم يُدخل مبلغ هذا البند في كارت الموظف.", false); continue; }
+      const n = parseAmount(raw);
+      if (!Number.isFinite(n) || n < 0) { skip("المبلغ المدخل في كارت الموظف غير صالح.", true); continue; }
+      if (n === 0) continue; // صفر مُدخل صراحةً = لا مبلغ
+      amount = n; detail = "مبلغ من كارت الموظف";
+    } else {
+      // نسبة من الراتب: التعريف لا يحمل «أساس حساب» معتمداً، فلا يُفترض أساس ولا يُحسب مبلغ.
+      skip("نسبة من الراتب: أساس الحساب غير مُعدّ (تحتاج إعداداً).", true);
+      continue;
+    }
+    lines.push({
+      category: "payItem", group, label: def.name, amount: round2(amount),
+      detail: `${kind === "deduction" ? "استقطاع" : "استحقاق"} — ${detail}`, refs: [],
+      item: { id: def.id, code: def.code, name: def.name, kind, calcMethod: def.calcMethod, value: def.value, scope: { mode: def.scope.mode, ids: [...def.scope.ids] }, amount: round2(amount) },
+    });
+    noteStanding(def.id, def.name);
   }
   if (overtimeFromMovements > 0) push("overtime", "earning", "الإضافي", overtimeFromMovements, `${overtimeRefs.length} حركة معتمدة × معامل الإضافي`, overtimeRefs);
   if (overtimeFromAttendance > 0) push("overtime", "earning", "الإضافي", overtimeFromAttendance, `${Math.round(overtimeUnits)} دقيقة من الحضور × سعر الساعة × المعامل`);
@@ -530,7 +630,7 @@ export function computeEmployeePayroll(input: PayrollInput, ctx: PayrollContext)
     employeeId: employee.id, zkCode: employee.zkCode, name: employee.name,
     department: card.section || card.parentDept || "", jobTitle: card.jobTitle, nationalId: card.nationalId,
     basis, basisLabel, baseSalary: base !== null ? round2(base) : null,
-    lines, totalEarnings, totalDeductions, net, status, issues, notConfigured, notes, attendance, days,
+    lines, totalEarnings, totalDeductions, net, status, issues, notConfigured, notes, attendance, days, unavailableItems,
   };
 }
 
