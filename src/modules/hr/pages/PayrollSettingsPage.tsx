@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  Calculator, CheckCircle2, Clock, FileText, Gift, Info, MinusCircle, PlusCircle, Printer, Save, Settings, CalendarDays, ShieldAlert,
+  Calculator, CheckCircle2, UserCheck, Clock, FileText, Gift, Info, MinusCircle, PlusCircle, Printer, Save, Settings, CalendarDays, ShieldAlert,
 } from "lucide-react";
 import { Badge, Button, Card, Input, Select, Textarea } from "../../../shared/ui";
 import { useToolbarActions } from "../../../shared/context/ToolbarContext";
@@ -11,9 +11,11 @@ import { listLateSystems } from "../services/lateSystemsStore";
 import { listMovementTypes } from "../services/movementTypesStore";
 import { MOVEMENT_STATUSES } from "../services/movementsStore";
 import { listShifts } from "../services/shiftsStore";
+import { CARD_LINE_OPTIONS } from "../services/employeeCardStore";
 import {
   CALC_METHODS, CURRENCIES, CYCLES, ERROR_TAB, HOURLY_METHODS, MAX_CYCLE_START_DAY, MONTHLY_METHODS, PAYROLL_RUN_STATUSES,
-  SHIFT_METHODS, PAY_BASIS_LABEL, loadPayrollSettings, savePayrollSettings,
+  SHIFT_METHODS, PAY_BASIS_LABEL, RESPONSIBLE_LABEL, RESPONSIBLE_ROLES, SAME_AS_REVIEW_LABEL, loadPayrollSettings, savePayrollSettings,
+  type ResponsibleChoice, type SendResponsibleChoice,
   type BasisPolicy, type LateItem, type MethodOption, type PayBasis, type PayrollSettings, type SettingsErrors, type TypeSetting,
 } from "../services/payrollSettingsStore";
 
@@ -156,7 +158,7 @@ function TypesList({ names, value, onChange, empty }: {
     <div className="divide-y divide-slate-100 dark:divide-slate-800">
       {names.map((n) => (
         <Toggle key={n} label={n} checked={value[n]?.include ?? false}
-          hint={value[n]?.include ? "تُدرج الحركات المعتمدة من هذا النوع في المسير." : "غير مُدرج في المسير."}
+          hint={value[n]?.include ? "تُدرج الحركات المعتمدة من هذا النوع في الرواتب." : "غير مُدرج في الرواتب."}
           onChange={(include) => onChange({ ...value, [n]: { include } })} />
       ))}
     </div>
@@ -193,6 +195,8 @@ export default function PayrollSettingsPage() {
   const setAllowances = (p: Partial<PayrollSettings["allowances"]>) => set((d) => ({ ...d, allowances: { ...d.allowances, ...p } }));
   const setDeductions = (p: Partial<PayrollSettings["deductions"]>) => set((d) => ({ ...d, deductions: { ...d.deductions, ...p } }));
   const setApproval = (p: Partial<PayrollSettings["approval"]>) => set((d) => ({ ...d, approval: { ...d.approval, ...p } }));
+  const setResponsibles = (p: Partial<PayrollSettings["approval"]["responsibles"]>) =>
+    set((d) => ({ ...d, approval: { ...d.approval, responsibles: { ...d.approval.responsibles, ...p } } }));
 
   function save() {
     const res = savePayrollSettings(draft, user?.name ?? "", lateSystems.map((s) => s.id));
@@ -257,9 +261,9 @@ export default function PayrollSettingsPage() {
         {tab === "general" && (
           <>
             <div className="grid gap-(--ui-section-gap) lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
-              <Card title="إعدادات مسير الرواتب" icon={<CalendarDays className="size-4" aria-hidden />}>
-                <Toggle label="إظهار مسير الرواتب بعد الاعتماد" checked={g.showRunAfterApproval} onChange={(v) => setGeneral({ showRunAfterApproval: v })} />
-                <Toggle label="إغلاق المسير تلقائياً بعد الصرف" hint="يُغلق الشهر بعد تسجيل الصرف ولا يُعاد فتحه إلا بإجراء صريح." checked={g.autoCloseAfterPayment} onChange={(v) => setGeneral({ autoCloseAfterPayment: v })} />
+              <Card title="إعدادات الرواتب" icon={<CalendarDays className="size-4" aria-hidden />}>
+                <Toggle label="إظهار الرواتب بعد الاعتماد" checked={g.showRunAfterApproval} onChange={(v) => setGeneral({ showRunAfterApproval: v })} />
+                <Toggle label="إغلاق الرواتب تلقائياً بعد الصرف" hint="يُغلق الشهر بعد تسجيل الصرف ولا يُعاد فتحه إلا بإجراء صريح." checked={g.autoCloseAfterPayment} onChange={(v) => setGeneral({ autoCloseAfterPayment: v })} />
               </Card>
               <Card title="إعدادات عامة" icon={<Settings className="size-4" aria-hidden />}>
                 <div className="grid gap-(--ui-component-gap) sm:grid-cols-3">
@@ -362,6 +366,19 @@ export default function PayrollSettingsPage() {
                 empty="لا توجد أنواع إضافات. تُضاف من شاشة «خصومات وإضافات» وتظهر هنا تلقائياً." />
             </Card>
             <div className="flex flex-col gap-(--ui-section-gap)">
+              <Card title="بنود إضافية للراتب (كارت الموظف)" subtitle="اختر البنود التي يأخذ مبلغها من كارت كل موظف ويدخل في مستحقات الراتب" icon={<Gift className="size-4" aria-hidden />}>
+                <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {CARD_LINE_OPTIONS.map((o) => {
+                    const on = draft.allowances.cardLines[o.id]?.include ?? false;
+                    return (
+                      <Toggle key={o.id} label={o.label} checked={on}
+                        hint={on ? "يُضاف مبلغه من الكارت إلى المستحقات (إن كان البند مفعّلاً في الكارت ومبلغه أكبر من صفر)." : "لا يدخل في الرواتب."}
+                        onChange={(include) => setAllowances({ cardLines: { ...draft.allowances.cardLines, [o.id]: { include } } })} />
+                    );
+                  })}
+                </div>
+                <p className="mt-(--ui-space-2) text-(length:--ui-font-size-helper) text-slate-500 dark:text-slate-400">تنبيه: الراتب الأساسي يُؤخذ أصلاً من نظام المرتب في الكارت، فلا تُفعّل «مرتب أساسى» أو الورديات إلا إذا لم تكن محسوبة فيه، وكذلك «حوافز» و«مكافأت» إن كنت تسجلها كحركات، حتى لا تُحتسب مرتين.</p>
+              </Card>
               <Card title="الحركات المحتسبة" icon={<CheckCircle2 className="size-4" aria-hidden />}>
                 <p className="mb-(--ui-space-2) text-(length:--ui-font-size-helper) text-slate-500 dark:text-slate-400">تنطبق على الإضافات والخصومات معاً: تُحتسب الحركات في الحالات المحددة فقط.</p>
                 <div className="flex flex-wrap gap-(--ui-component-gap)">
@@ -382,7 +399,7 @@ export default function PayrollSettingsPage() {
               <Card title="تفادي التكرار" icon={<ShieldAlert className="size-4" aria-hidden />}>
                 <Stack>
                   <Select label="مصدر الحوافز والمكافآت" value="movements" disabled options={[{ value: "movements", label: "شاشة خصومات وإضافات (الحركات المعتمدة)" }]} />
-                  <p className="text-(length:--ui-font-size-helper) text-slate-500 dark:text-slate-400">الحوافز والمكافآت تُؤخذ من الحركات المعتمدة في شاشة «خصومات وإضافات» فقط، فلا تُحتسب من مكان آخر.</p>
+                  <p className="text-(length:--ui-font-size-helper) text-slate-500 dark:text-slate-400">الحوافز والمكافآت تُؤخذ من الحركات المعتمدة في شاشة «خصومات وإضافات»، وبنود كارت الموظف لا تدخل إلا إذا اخترتها في الكارت أعلاه.</p>
                 </Stack>
               </Card>
             </div>
@@ -392,7 +409,7 @@ export default function PayrollSettingsPage() {
         {/* ============ الاستقطاعات ============ */}
         {tab === "deductions" && (
           <>
-            <Notice tone="warn">التأمينات الاجتماعية والضرائب والسلف غير مهيأة حالياً: لا توجد قواعد ولا مصادر بيانات مكتملة لها في النظام. لا نسب ولا مبالغ ولا معادلات افتراضية، ولن تدخل في أي مسير قبل تهيئتها في مرحلة لاحقة.</Notice>
+            <Notice tone="warn">التأمينات الاجتماعية والضرائب والسلف غير مهيأة حالياً: لا توجد قواعد ولا مصادر بيانات مكتملة لها في النظام. لا نسب ولا مبالغ ولا معادلات افتراضية، ولن تدخل في أي رواتب قبل تهيئتها في مرحلة لاحقة.</Notice>
             <Grid cols={3}>
               {[
                 { t: "التأمينات الاجتماعية", d: "لا توجد نسب أو أوعية احتساب. المتاح في كارت الموظف أرقام وتواريخ تأمينية فقط." },
@@ -419,13 +436,33 @@ export default function PayrollSettingsPage() {
             <Notice tone="warn">النظام يعمل حالياً على تخزين المتصفح فقط، بلا خادم مركزي. الاعتماد وسجل المعتمِد هنا محلي لهذا المتصفح ولا يتزامن بين الأجهزة، وليس صلاحية أمنية حقيقية.</Notice>
             <Grid>
               <Card title="خطوات الاعتماد" icon={<CheckCircle2 className="size-4" aria-hidden />}>
-                <Toggle label="إعادة احتساب المسير قبل الاعتماد" checked={draft.approval.recalcBeforeApproval} onChange={(v) => setApproval({ recalcBeforeApproval: v })} />
-                <Toggle label="تأكيد الاعتماد" hint="رسالة تأكيد صريحة قبل اعتماد المسير." checked={draft.approval.requireConfirmation} onChange={(v) => setApproval({ requireConfirmation: v })} />
+                <Toggle label="إعادة احتساب الرواتب قبل الاعتماد" checked={draft.approval.recalcBeforeApproval} onChange={(v) => setApproval({ recalcBeforeApproval: v })} />
+                <Toggle label="تأكيد الاعتماد" hint="رسالة تأكيد صريحة قبل اعتماد الرواتب." checked={draft.approval.requireConfirmation} onChange={(v) => setApproval({ requireConfirmation: v })} />
                 <Toggle label="تسجيل تاريخ الاعتماد والمستخدم" hint="المستخدم المسجَّل هو مستخدم الجلسة الحالية." checked={draft.approval.recordApprover} onChange={(v) => setApproval({ recordApprover: v })} />
                 <Toggle label="حفظ نسخة ثابتة (Snapshot) وقت الاعتماد" hint="إلزامي." checked disabled />
-                <Toggle label="منع تعديل المسير المعتمد" hint="إلزامي." checked disabled />
+                <Toggle label="منع تعديل الرواتب المعتمدة" hint="إلزامي." checked disabled />
               </Card>
-              <Card title="حالات المسير" icon={<FileText className="size-4" aria-hidden />}>
+              <Card title="تحديد المسؤولين عن دورة الرواتب" subtitle="لكل مرحلة جهة مستقلة؛ يمكن اختيار جهات مختلفة." icon={<UserCheck className="size-4" aria-hidden />}>
+                <Stack>
+                  <Select label="مراجعة واعتماد الرواتب" hint="الجهة المسؤولة عن مراجعة الرواتب واعتمادها." value={draft.approval.responsibles.review} placeholder="لم يُحدَّد بعد"
+                    options={RESPONSIBLE_ROLES.map((r) => ({ value: r.id, label: r.label }))}
+                    onChange={(e) => setResponsibles({ review: e.target.value as ResponsibleChoice })} />
+                  <Select label="إرسال الرواتب للصرف"
+                    hint={draft.approval.responsibles.send === "sameAsReview"
+                      ? (draft.approval.responsibles.review ? `مرتبط بإعداد المراجعة والاعتماد — حالياً: ${RESPONSIBLE_LABEL[draft.approval.responsibles.review]}.` : "مرتبط بإعداد المراجعة والاعتماد، وهو غير محدَّد بعد.")
+                      : "الجهة المسؤولة عن إرسال الرواتب بعد اعتمادها إلى مرحلة الصرف."}
+                    value={draft.approval.responsibles.send} placeholder="لم يُحدَّد بعد"
+                    options={[...RESPONSIBLE_ROLES.map((r) => ({ value: r.id, label: r.label })), { value: "sameAsReview", label: SAME_AS_REVIEW_LABEL }]}
+                    onChange={(e) => setResponsibles({ send: e.target.value as SendResponsibleChoice })} />
+                  <Select label="تسجيل عملية الصرف" hint="الجهة المسؤولة عن تسجيل الصرف الفعلي للرواتب." value={draft.approval.responsibles.disburse} placeholder="لم يُحدَّد بعد"
+                    options={RESPONSIBLE_ROLES.map((r) => ({ value: r.id, label: r.label }))}
+                    onChange={(e) => setResponsibles({ disburse: e.target.value as ResponsibleChoice })} />
+                  <p className="text-(length:--ui-font-size-helper) text-slate-500 dark:text-slate-400">
+                    تُحفظ هذه الاختيارات للاستخدام مع نظام الصلاحيات عند تطويره، ولا تمنع المستخدم admin من أي إجراء حالياً.
+                  </p>
+                </Stack>
+              </Card>
+              <Card title="حالات الرواتب" icon={<FileText className="size-4" aria-hidden />}>
                 <div className="flex flex-col gap-(--ui-component-gap)">
                   {PAYROLL_RUN_STATUSES.map((s) => (
                     <div key={s.id} className="flex items-start gap-(--ui-space-3)">

@@ -22,7 +22,7 @@ export function buildPayrollSheets(list: EmployeePayroll[], meta: PrintMeta): Pa
   const cur = currencyLabel(meta.settings.general.currency);
   const heads = ["كود ZK", "اسم الموظف", "القسم", "المسمى الوظيفي", "نوع الراتب", "الراتب الأساسي", "إجمالي المستحقات", "إجمالي الاستقطاعات", "صافي الراتب", "حالة الاحتساب", "ملاحظات المراجعة"];
   const register: SheetData = [
-    [text(`مسير الرواتب — ${monthLabel(meta.year, meta.month)} — ${meta.approved ? "معتمد" : "مسودة غير معتمدة"} — العملة: ${cur}`, { fontWeight: "bold", fontSize: 13 })],
+    [text(`الرواتب — ${monthLabel(meta.year, meta.month)} — ${meta.approved ? "معتمد" : "مسودة غير معتمدة"} — العملة: ${cur}`, { fontWeight: "bold", fontSize: 13 })],
     [],
     heads.map((h) => text(h, HEAD)),
     ...list.map((e) => [
@@ -44,14 +44,14 @@ export function buildPayrollSheets(list: EmployeePayroll[], meta: PrintMeta): Pa
   ];
 
   return [
-    { sheet: "مسير الرواتب", data: register, columns: [{ width: 10 }, { width: 28 }, { width: 18 }, { width: 18 }, { width: 12 }, { width: 16 }, { width: 18 }, { width: 18 }, { width: 16 }, { width: 18 }, { width: 60 }] },
+    { sheet: "الرواتب", data: register, columns: [{ width: 10 }, { width: 28 }, { width: 18 }, { width: 18 }, { width: 12 }, { width: 16 }, { width: 18 }, { width: 18 }, { width: 16 }, { width: 18 }, { width: 60 }] },
     { sheet: "تفاصيل البنود", data: detail, columns: [{ width: 10 }, { width: 28 }, { width: 28 }, { width: 14 }, { width: 16 }, { width: 36 }] },
   ];
 }
 
 /** يبني ملف XLSX (Blob). */
 export async function payrollXlsxBlob(list: EmployeePayroll[], meta: PrintMeta): Promise<Blob> {
-  const sheets = buildPayrollSheets(list, meta).map((s) => ({ ...s, rightToLeft: true, stickyRowsCount: s.sheet === "مسير الرواتب" ? 3 : 1 }));
+  const sheets = buildPayrollSheets(list, meta).map((s) => ({ ...s, rightToLeft: true, stickyRowsCount: s.sheet === "الرواتب" ? 3 : 1 }));
   return writeXlsxFile(sheets as never).toBlob();
 }
 

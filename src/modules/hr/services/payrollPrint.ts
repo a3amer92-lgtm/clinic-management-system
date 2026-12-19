@@ -73,7 +73,7 @@ export function payslipHtml(e: EmployeePayroll, meta: PrintMeta): string {
     ? `<div class="warn"><b>${meta.approved ? "" : "مسودة غير معتمدة — "}${esc(CALC_STATUS_LABEL[e.status])}</b>${e.issues.length ? `<ul style="margin:4px 0 0;padding-inline-start:18px">${e.issues.map((i) => `<li>${esc(i.message)}</li>`).join("")}</ul>` : ""}</div>` : "";
 
   return shell(`قسيمة راتب - ${e.name}`, `
-<header><div><h1>قسيمة راتب</h1><div class="sub">${esc(monthLabel(meta.year, meta.month))} — ${meta.approved ? "مسير معتمد" : "مسودة"}</div></div>${meta.settings.general.print.showLogo ? LOGO : ""}</header>
+<header><div><h1>قسيمة راتب</h1><div class="sub">${esc(monthLabel(meta.year, meta.month))} — ${meta.approved ? "رواتب معتمدة" : "مسودة"}</div></div>${meta.settings.general.print.showLogo ? LOGO : ""}</header>
 ${draft}
 <table class="kv"><tr><th>اسم الموظف</th><td>${esc(e.name)}</td><th>كود ZK</th><td class="num">${esc(e.zkCode)}</td></tr>
 <tr><th>القسم</th><td>${esc(e.department || "—")}</td><th>المسمى الوظيفي</th><td>${esc(e.jobTitle || "—")}</td></tr>
@@ -96,8 +96,8 @@ export function registerHtml(list: EmployeePayroll[], meta: PrintMeta): string {
   const t = summarizePayroll(list);
   const body = list.map((e) => `<tr><td class="num">${esc(e.zkCode)}</td><td>${esc(e.name)}</td><td>${esc(e.department || "—")}</td><td>${esc(e.jobTitle || "—")}</td>
 <td class="num">${money(e.baseSalary)}</td><td class="num">${money(e.totalEarnings)}</td><td class="num">${money(e.totalDeductions)}</td><td class="num">${money(e.net)}</td><td>${esc(CALC_STATUS_LABEL[e.status])}</td></tr>`).join("");
-  return shell(`مسير الرواتب - ${monthLabel(meta.year, meta.month)}`, `
-<header><div><h1>مسير الرواتب</h1><div class="sub">${esc(monthLabel(meta.year, meta.month))} — ${meta.approved ? "مسير معتمد" : "مسودة غير معتمدة"} — العملة: ${esc(cur)}</div></div>${meta.settings.general.print.showLogo ? LOGO : ""}</header>
+  return shell(`الرواتب - ${monthLabel(meta.year, meta.month)}`, `
+<header><div><h1>الرواتب</h1><div class="sub">${esc(monthLabel(meta.year, meta.month))} — ${meta.approved ? "رواتب معتمدة" : "مسودة غير معتمدة"} — العملة: ${esc(cur)}</div></div>${meta.settings.general.print.showLogo ? LOGO : ""}</header>
 ${t.calculated < t.employees ? `<div class="warn">الإجماليات تخص ${t.calculated} موظفاً من ${t.employees}؛ الباقون بيانات رواتبهم غير مكتملة.</div>` : ""}
 <table class="grid"><thead><tr><th>كود ZK</th><th>اسم الموظف</th><th>القسم</th><th>المسمى الوظيفي</th><th>الراتب الأساسي</th><th>إجمالي المستحقات</th><th>إجمالي الاستقطاعات</th><th>صافي الراتب</th><th>الحالة</th></tr></thead>
 <tbody>${body}<tr class="total"><td colspan="4">الإجمالي (${t.calculated} من ${t.employees})</td><td class="num">${money(t.base)}</td><td class="num">${money(t.earnings)}</td><td class="num">${money(t.deductions)}</td><td class="num">${money(t.net)}</td><td></td></tr></tbody></table>

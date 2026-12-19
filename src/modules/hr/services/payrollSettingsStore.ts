@@ -9,6 +9,7 @@
  * - القيم الرقمية المكتوبة في الحقول (المعاملات) تُحفظ نصاً كما في كارت الموظف، وتُحوَّل عند الحاجة بـ parseFactor.
  */
 import { MOVEMENT_STATUSES } from "./movementsStore.ts";
+import { CARD_LINE_OPTIONS } from "./employeeCardStore.ts";
 
 export const PAYROLL_SETTINGS_KEY = "clinic.hr.payrollSettings.v1";
 export const PAYROLL_SETTINGS_VERSION = 1;
@@ -74,7 +75,7 @@ export type OvertimeSource = "unset" | "attendance" | "movements";
 export type NormalFactorSource = "shift" | "fixed";
 
 export interface TypeSetting { include: boolean }
-/** مصدر الحوافز والمكافآت ثابت: الحركات المعتمدة من شاشة «خصومات وإضافات» (بنود كارت الموظف لم تعد مصدراً). */
+/** مصدر الحوافز والمكافآت ثابت: الحركات المعتمدة من شاشة «خصومات وإضافات». بنود الكارت لا تدخل إلا لو اختارها المستخدم في allowances.cardLines. */
 export type IncentivesSource = "movements";
 
 export interface PayrollSettings {
@@ -111,6 +112,8 @@ export interface PayrollSettings {
     incentivesSource: IncentivesSource;
     /** مفتاحها اسم نوع الحركة كما يُحفظ في الحركات. */
     types: Record<string, TypeSetting>;
+    /** بنود «بنود إضافية للراتب» في كارت الموظف التي تدخل في الراتب (مفتاحها معرّف البند الثابت). الافتراضي: لا شيء. */
+    cardLines: Record<string, TypeSetting>;
   };
   deductions: {
     /** محجوزة للتوسعة: غير مهيأة لعدم وجود قواعد ومصادر بيانات مكتملة. */
@@ -126,13 +129,50 @@ export interface PayrollSettings {
     /** ثابتان إلزاميان: نسخة ثابتة عند الاعتماد ومنع تعديل المعتمد. */
     snapshotOnApproval: true;
     lockApproved: true;
+    /** المسؤول عن كل مرحلة (انظر ResponsibleRole). غير مُلزِم تقنياً حتى يُنفَّذ نظام المستخدمين والصلاحيات. */
+    responsibles: {
+      review: ResponsibleChoice;
+      send: SendResponsibleChoice;
+      disburse: ResponsibleChoice;
+    };
   };
 }
 
+/**
+ * المسؤولون عن مراحل دورة الرواتب. «جهات» وظيفية فقط (لا مستخدمين ولا أدوار حقيقية): لا يوجد بعد نظام مستخدمين وصلاحيات،
+ * فهذه الإعدادات تُحفظ وتُقرأ وتجهَّز للربط المستقبلي، ولا تمنع أي مستخدم (ومنه admin) من أي إجراء.
+ * القيمة الفارغة = لم تُحدَّد بعد (الوضع قبل هذه الإعدادات).
+ */
+export type ResponsibleRole = "hr" | "finance";
+export type ResponsibleChoice = ResponsibleRole | "";
+export type SendResponsibleChoice = ResponsibleRole | "sameAsReview" | "";
+export type PayrollStage = "review" | "send" | "disburse";
+
+export const RESPONSIBLE_ROLES: readonly { id: ResponsibleRole; label: string }[] = [
+  { id: "hr", label: "مسؤول الموارد البشرية" },
+  { id: "finance", label: "المدير المالي" },
+];
+export const SAME_AS_REVIEW_LABEL = "نفس المسؤول المحدد لمراجعة واعتماد الرواتب";
+export const RESPONSIBLE_LABEL: Record<ResponsibleRole, string> = { hr: "مسؤول الموارد البشرية", finance: "المدير المالي" };
+
+/** الجهة الفعلية لمرحلة (يحلّ «نفس مسؤول المراجعة» تلقائياً من الإعداد الأول). null = غير محدَّدة. */
+export function resolveStageResponsible(settings: Pick<PayrollSettings, "approval">, stage: PayrollStage): ResponsibleRole | null {
+  const r = settings.approval.responsibles;
+  const pick = (v: string): ResponsibleRole | null => (v === "hr" || v === "finance" ? v : null);
+  if (stage === "review") return pick(r?.review ?? "");
+  if (stage === "disburse") return pick(r?.disburse ?? "");
+  return r?.send === "sameAsReview" ? pick(r.review) : pick(r?.send ?? "");
+}
+
 export const PAYROLL_RUN_STATUSES = [
-  { id: "draft", label: "مسودة", hint: "مسير محسوب أو قيد المراجعة ويمكن تعديل أسبابه وإعادة احتسابه." },
-  { id: "ready", label: "جاهز للاعتماد", hint: "تمت مراجعة المسير وبانتظار التأكيد النهائي." },
+  { id: "draft", label: "مسودة", hint: "رواتب بلا موظفين بعد؛ الاحتساب تجريبي وليس اعتماداً مالياً." },
+  { id: "needsReview", label: "يحتاج مراجعة", hint: "محسوب تجريبياً وفيه موظفون يحتاجون مراجعة أو غير مؤهلين؛ يمكن اعتماده استثنائياً بسبب وإقرار." },
+  { id: "ready", label: "جاهز للاعتماد", hint: "كل الموظفين مؤهلون وبانتظار التأكيد النهائي." },
   { id: "approved", label: "معتمد", hint: "نسخة ثابتة لا يمكن تعديلها." },
+  { id: "approvedExceptional", label: "معتمد استثنائياً", hint: "اعتُمد رغم ملاحظات أو نواقص، مع حفظ السبب والملاحظات؛ نسخة ثابتة لا تُعدَّل." },
+  { id: "pendingDisbursement", label: "بانتظار الصرف", hint: "أُرسل للصرف بعد الاعتماد؛ لا يعني أن الرواتب دُفعت." },
+  { id: "disbursed", label: "تم الصرف", hint: "سُجّل الصرف الفعلي (تاريخه وطريقته)." },
+  { id: "closed", label: "مغلق", hint: "أُغلق بعد الصرف؛ يبقى سجل الاعتماد محفوظاً." },
 ] as const;
 
 /* ---------- الافتراضي الآمن ---------- */
@@ -167,12 +207,12 @@ export function defaultPayrollSettings(): PayrollSettings {
       restDay: { enabled: false, factor: "" },
       holiday: { enabled: false, factor: "" },
     },
-    allowances: { countedStatuses: ["موافقة", "تم بالفعل"], incentivesSource: "movements", types: {} },
+    allowances: { countedStatuses: ["موافقة", "تم بالفعل"], incentivesSource: "movements", types: {}, cardLines: {} },
     deductions: {
       insurance: { configured: false }, tax: { configured: false }, advances: { configured: false },
       types: {},
     },
-    approval: { recalcBeforeApproval: true, requireConfirmation: true, recordApprover: true, snapshotOnApproval: true, lockApproved: true },
+    approval: { recalcBeforeApproval: true, requireConfirmation: true, recordApprover: true, snapshotOnApproval: true, lockApproved: true, responsibles: { review: "", send: "", disburse: "" } },
   };
 }
 
@@ -236,6 +276,7 @@ export function normalizePayrollSettings(raw: unknown): PayrollSettings {
   const am = isObj(raw.allowances) ? raw.allowances : {};
   const de = isObj(raw.deductions) ? raw.deductions : {};
   const ap = isObj(raw.approval) ? raw.approval : {};
+  const rs = isObj(ap.responsibles) ? ap.responsibles : {};
 
   const day = typeof g.cycleStartDay === "number" && Number.isInteger(g.cycleStartDay) && g.cycleStartDay >= 1 && g.cycleStartDay <= MAX_CYCLE_START_DAY
     ? g.cycleStartDay : d.general.cycleStartDay;
@@ -284,6 +325,8 @@ export function normalizePayrollSettings(raw: unknown): PayrollSettings {
       countedStatuses: statuses,
       incentivesSource: "movements",
       types: normTypes(am.types),
+      // معرّفات البنود المعروفة فقط.
+      cardLines: Object.fromEntries(Object.entries(normTypes(am.cardLines)).filter(([id]) => CARD_LINE_OPTIONS.some((o) => o.id === id))),
     },
     deductions: {
       insurance: { configured: false }, tax: { configured: false }, advances: { configured: false },
@@ -295,6 +338,11 @@ export function normalizePayrollSettings(raw: unknown): PayrollSettings {
       recordApprover: bool(ap.recordApprover, true),
       snapshotOnApproval: true,
       lockApproved: true,
+      responsibles: {
+        review: oneOf<ResponsibleChoice>(rs.review, ["", "hr", "finance"], ""),
+        send: oneOf<SendResponsibleChoice>(rs.send, ["", "hr", "finance", "sameAsReview"], ""),
+        disburse: oneOf<ResponsibleChoice>(rs.disburse, ["", "hr", "finance"], ""),
+      },
     },
   };
 }

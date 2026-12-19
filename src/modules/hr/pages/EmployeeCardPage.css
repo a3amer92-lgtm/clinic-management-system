@@ -168,7 +168,10 @@
   .ec-stage select.ec-line {
     position: absolute; margin: 0; padding: 0 calc(8 * var(--u));
     font-family: inherit; color: var(--ec-text); outline: none; cursor: pointer;
+    /* بدون سهم القائمة: الضغط على الحقل نفسه يفتح الاختيارات. */
+    appearance: none; -webkit-appearance: none; -moz-appearance: none; background-image: none;
   }
+  .ec-stage select::-ms-expand { display: none; }
   .ec-stage select.ec-line:focus { border-bottom-color: var(--ec-focus) !important; }
   .ec-stage select option { background: var(--ec-input); color: var(--ec-text); }
   .ec-stage .ec-center { text-align: center; }

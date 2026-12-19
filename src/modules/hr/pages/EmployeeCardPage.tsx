@@ -1,11 +1,14 @@
 import { useMemo, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
-  Briefcase, Calculator, ChevronDown, IdCard, Info, NotebookText,
+  Briefcase, Calculator, ChevronDown, IdCard, Info, ListPlus, NotebookText,
   Settings,
 } from "lucide-react";
 import { addEmployee, listEmployees, updateEmployee } from "../services/employeeDirectory";
 import { listSalarySystems } from "../services/salarySystemsStore";
 import { listLateSystems } from "../services/lateSystemsStore";
+import { listLeaveSystems } from "../services/leaveSystemsStore";
+import { listPermissionSystems } from "../services/permissionSystemsStore";
+import { listDepartments } from "../../settings/services/organizationStore";
 import { listShifts } from "../services/shiftsStore";
 import { listMaster } from "../../settings/services/masterDataStore";
 import { basisFromName, emptyCardData, loadCardData, saveCardData, usedValues } from "../services/employeeCardStore";
@@ -25,6 +28,8 @@ type Draft = EmployeeCardData & { name: string; zkCode: string };
 type StrKey = { [K in keyof Draft]-?: Draft[K] extends string ? K : never }[keyof Draft];
 type BoolKey = { [K in keyof Draft]-?: Draft[K] extends boolean ? K : never }[keyof Draft];
 
+/** ارتفاع صف جدول «بنود إضافية للراتب». */
+const LINE_ROW_H = 23;
 const W = 1452;
 /** ارتفاع المساحة التي كان يشغلها الهيدر المحذوف (يُزاح المحتوى لأعلى بهذا المقدار دون تغيير أي إحداثي داخلي). */
 const TOP_CUT = 70;
@@ -184,6 +189,40 @@ function JobTitleSelect({ c, x, y, w }: { c: Ctx; x: number; y: number; w: numbe
     </select>
   );
 }
+/**
+ * قائمة اختيار مربوطة بشاشة أخرى (وحدات / أقسام / أنظمة إجازات / أنظمة استئذان) على نفس نمط المسمى الوظيفي:
+ * يُحفظ المعرّف + الاسم، والقيمة الحالية تبقى ظاهرة حتى لو أُوقفت أو حُذفت أو كانت مكتوبة سابقاً.
+ */
+type LinkItem = { id: string; name: string; active: boolean };
+const loadUnits = (): LinkItem[] => listMaster("units");
+const loadSections = (): LinkItem[] => listDepartments();
+const loadLeaveSystems = (): LinkItem[] => listLeaveSystems();
+const loadPermissionSystems = (): LinkItem[] => listPermissionSystems().map((p) => ({ ...p, active: true }));
+
+function LinkedSelect({ c, x, y, w, h = 26, size = 16, label, idKey, nameKey, load, cls = "ec-line ec-bold" }: {
+  c: Ctx; x: number; y: number; w: number; h?: number; size?: number; label: string;
+  idKey: StrKey; nameKey: StrKey; load: () => LinkItem[]; cls?: string;
+}) {
+  const [items, setItems] = useState(load);
+  // يُعاد التحميل عند إظهار النافذة من جديد.
+  useEffect(() => { setItems(load()); }, [load]);
+  const id = c.d[idKey], name = c.d[nameKey];
+  const linked = items.find((t) => (id ? t.id === id : t.name === name));
+  const value = linked?.id ?? (name ? "__text" : "");
+  return (
+    <select aria-label={label} className={cls} style={{ ...box(x, y, w, h), fontSize: U(size) }} value={value}
+      onChange={(e) => {
+        const t = items.find((i) => i.id === e.target.value);
+        c.set(idKey, t?.id ?? "");
+        c.set(nameKey, t?.name ?? "");
+      }}>
+      <option value="" />
+      {value === "__text" && <option value="__text">{name} (غير مربوط)</option>}
+      {items.filter((t) => t.active || t.id === value).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+    </select>
+  );
+}
+
 function Chk({ c, k, x, y }: { c: Ctx; k: BoolKey; x: number; y: number }) {
   return <input type="checkbox" style={{ left: U(x), top: U(y) }} checked={c.d[k]} onChange={(e) => c.setBool(k, e.target.checked)} />;
 }
@@ -230,6 +269,10 @@ export default function EmployeeCardPage() {
     return patch ? { ...p, ...patch } : p;
   }
   function setBool(k: BoolKey, v: boolean) { setDraft((p) => ({ ...p, [k]: v })); }
+  /** تعديل بند من «بنود إضافية للراتب» (مبلغ أو تفعيل) دون المساس بباقي البنود. */
+  function setLine(id: string, patch: Partial<{ amount: string; checked: boolean }>) {
+    setDraft((p) => ({ ...p, lines: p.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) }));
+  }
 
   /** حفظ الكارت الحالي (الاسم/الكود/طبيب في سجل الموظف، وباقي الحقول في بيانات الكارت). */
   function commit(): boolean {
@@ -466,15 +509,15 @@ export default function EmployeeCardPage() {
       <LateSystemSelect c={c} />
 
       <T xr={1080} y={453} size={17} cls="blue">الوحدة</T>
-      <F c={c} k="unit" x={775} y={440} w={194} size={16} bold />
+      <LinkedSelect c={c} x={775} y={440} w={194} label="الوحدة" idKey="unitId" nameKey="unit" load={loadUnits} />
       <T xr={1080} y={482} size={17} cls="blue">القسم</T>
-      <F c={c} k="section" x={775} y={469} w={194} size={16} bold />
+      <LinkedSelect c={c} x={775} y={469} w={194} label="القسم" idKey="sectionId" nameKey="section" load={loadSections} />
       <T xr={1080} y={513} size={17} cls="blue">مسمي وظيفى</T>
       <JobTitleSelect c={c} x={775} y={500} w={194} />
       <T xr={1080} y={560} size={17} cls="blue">نظام الاجازات</T>
-      <F c={c} k="leaveSystem" x={770} y={548} w={194} bold />
+      <LinkedSelect c={c} x={770} y={548} w={194} size={16.5} label="نظام الاجازات" idKey="leaveSystemId" nameKey="leaveSystem" load={loadLeaveSystems} />
       <T xr={1080} y={603} size={16} cls="blue">نظام الاستئذان</T>
-      <F c={c} k="leaveSystem" x={765} y={590} w={190} size={16} bold />
+      <LinkedSelect c={c} x={765} y={590} w={190} label="نظام الاستئذان" idKey="permissionSystemId" nameKey="permissionSystem" load={loadPermissionSystems} />
 
       <T xr={763} y={453} size={17}>المدير المباشر</T>
       <F c={c} k="directManager" x={427} y={438} w={226} h={29} cls="ec-yel" size={16} bold />
@@ -623,6 +666,34 @@ export default function EmployeeCardPage() {
         </span>
       ))}
 
+
+      {/* ===== بنود إضافية للراتب (بيانات مستقلة داخل الكارت: إدخال وحفظ وعرض فقط، بلا أي ربط بباقي النظام) ===== */}
+      <div className="ec-panel" style={box(22, 640, 381, 342)} />
+      <div className="ec-abs" style={{ ...box(22, 642, 376, 38), borderRadius: U(14), background: "var(--ec-primary)", boxShadow: `0 ${U(2)} ${U(4)} var(--ec-shadow)` }} />
+      <ListPlus className="ec-abs" style={{ left: U(359), top: U(649), width: U(25), height: U(25), color: "#fff" }} strokeWidth={2.2} />
+      <T xr={330} y={661} size={16} bold cls="white">بنود إضافية للراتب</T>
+      <div className="ec-abs" style={{ ...box(34, 692, 357, 28 + LINE_ROW_H * draft.lines.length), border: "1px solid var(--ec-border-strong)", borderRadius: U(8), overflow: "hidden", background: "var(--ec-input)" }} />
+      <div className="ec-abs" style={{ ...box(34, 692, 357, 28), borderRadius: `${U(8)} ${U(8)} 0 0`, background: "var(--ec-primary)" }} />
+      <div className="ec-abs" style={{ ...box(155, 692, 1, 28 + LINE_ROW_H * draft.lines.length), background: "var(--ec-border-strong)" }} />
+      <span className="ec-lbl white" style={{ ...box(155, 692, 236, 28), justifyContent: "center", fontSize: U(15.5), fontWeight: 700 }}>البند</span>
+      <span className="ec-lbl white" style={{ ...box(34, 692, 121, 28), justifyContent: "center", fontSize: U(15.5), fontWeight: 700 }}>مبلغ</span>
+      {draft.lines.map((l, i) => {
+        const top = 720 + i * LINE_ROW_H;
+        return (
+          <span key={l.id}>
+            <div className="ec-abs" style={{ ...box(35, top + LINE_ROW_H - 1, 355, 1), background: "var(--ec-border)" }} />
+            <input type="checkbox" aria-label={`تفعيل البند: ${l.reason}`} style={{ left: U(363), top: U(top + (LINE_ROW_H - 20) / 2) }}
+              checked={l.checked} onChange={(e) => setLine(l.id, { checked: e.target.checked })} />
+            <span className="ec-lbl" style={{ right: U(W - 355), top: U(top), height: U(LINE_ROW_H), fontSize: U(15.5), fontWeight: 500, color: "var(--ec-text)", opacity: l.checked ? 1 : 0.5 }}>{l.reason}</span>
+            <input type="text" inputMode="decimal" aria-label={`مبلغ البند: ${l.reason}`} className="ec-plain ec-center ec-ltr" autoComplete="off" spellCheck={false}
+              style={{ ...box(37, top + 1, 116, LINE_ROW_H - 2), fontSize: U(16), fontWeight: 600, opacity: l.checked ? 1 : 0.5 }}
+              value={l.amount}
+              onChange={(e) => setLine(l.id, { amount: e.target.value.replace(/[^0-9.,]/g, "") })}
+              onFocus={(e) => e.target.select()}
+              onBlur={(e) => { const v = format(e.target.value, "money"); if (v !== e.target.value) setLine(l.id, { amount: v }); }} />
+          </span>
+        );
+      })}
       </div>
     </div>
   );

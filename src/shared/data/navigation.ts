@@ -191,7 +191,7 @@ export const MODULES: NavModule[] = [
       { id: "leaves", label: "الإجـــــازات" },
       { id: "official-holidays", label: " الاجـــازات الرسمـية" },
       { id: "worker-contracts", label: "عقود العاملين" },
-      { id: "payroll-run", label: "مسير الرواتب" },
+      { id: "payroll-run", label: "الرواتب" },
     ]
   },
   {

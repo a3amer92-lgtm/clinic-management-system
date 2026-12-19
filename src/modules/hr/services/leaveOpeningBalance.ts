@@ -9,9 +9,11 @@ const norm = (s: string) => s.replace(/\s+/g, " ").trim();
  * وحينها يُدخل المستخدم الرصيد يدوياً في أول طلب للموظف.
  */
 export function openingBalanceFor(employeeId: string): number | null {
-  const name = norm(loadCardData(employeeId).leaveSystem);
-  if (!name) return null;
-  const sys = listLeaveSystems().find((s) => norm(s.name) === name);
+  const card = loadCardData(employeeId);
+  const name = norm(card.leaveSystem);
+  if (!name && !card.leaveSystemId) return null;
+  // المربوط بالمعرّف أولاً (يتبع أي تعديل على اسم النظام)، وإلا مطابقة الاسم للكروت القديمة.
+  const sys = listLeaveSystems().find((s) => (card.leaveSystemId ? s.id === card.leaveSystemId : norm(s.name) === name));
   if (!sys) return null;
   const n = parseFloat(sys.annualDays);
   return Number.isFinite(n) ? n : null;

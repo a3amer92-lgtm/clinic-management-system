@@ -19,6 +19,7 @@ import type { HrEmployee } from "../types";
 import { normalizeArabic } from "../../../shared/utils/normalizeArabic";
 import { parseAmount } from "./salaryCalc";
 import { calcLate, type LateSystem } from "./lateSystemsStore";
+import { CARD_LINE_OPTIONS } from "./employeeCardStore";
 import { isPolicyActive, parseFactor, type PayBasis, type PayrollSettings } from "./payrollSettingsStore";
 import { LEAVE_TYPE_CATALOG, type LeaveTypesConfig } from "./leaveTypesStore";
 import { isApproved, type HrLeave } from "./leavesStore";
@@ -113,6 +114,20 @@ export interface EmployeePayroll {
   notes: string[];
   attendance: AttendanceSummary;
   days: PayrollDayRow[];
+  /**
+   * مبلغ صافٍ مُدخَل يدوياً عند الاعتماد الاستثنائي لموظف تعذّر احتسابه (لا يُكتب إلا في لقطة الاعتماد).
+   * محرك الحساب لا يملأ هذا الحقل أبداً.
+   */
+  manual?: ManualSalary;
+}
+
+/** راتب صافٍ صريح أدخله المسؤول بدل قيمة غير قابلة للاحتساب، مع مصدره وسببه. */
+export interface ManualSalary {
+  amount: number;
+  source: string;
+  reason: string;
+  enteredBy: string;
+  enteredAt: string;
 }
 
 export interface PayrollInput {
@@ -211,12 +226,17 @@ function leaveDayMap(leaves: HrLeave[], year: number, month: number, cfg: LeaveT
 
 interface Unit { date: string; shifts: { systemName: string; hours: number }[] }
 
+/** قيمة اليوم للراتب الشهري حسب الطريقة المعتمدة (مصدر واحد للحساب وللمعاينة). null = غير متاحة. */
+export function monthlyDayValue(salary: number, method: string, card: Pick<EmployeeCardData, "monthlyWorkDays">, year: number, month: number): number | null {
+  if (method === "calendarDays") return salary / daysInMonth(year, month);
+  if (method === "workingDays") { const d = positive(card.monthlyWorkDays); return d ? salary / d : null; }
+  return null;
+}
+
 /** مبلغ خصم لوحدات (أيام/شيفتات) وفق أساس الراتب. نص = رسالة خطأ. */
 function amountForUnits(basis: PayBasis, method: string, units: Unit[], salary: number, card: EmployeeCardData, year: number, month: number): number | string {
   if (basis === "monthly") {
-    let dayValue: number | null = null;
-    if (method === "calendarDays") dayValue = salary / daysInMonth(year, month);
-    else if (method === "workingDays") { const d = positive(card.monthlyWorkDays); dayValue = d ? salary / d : null; }
+    const dayValue = monthlyDayValue(salary, method, card, year, month);
     if (dayValue === null) return "أيام العمل الشهرية غير صالحة في كارت الموظف.";
     return units.length * dayValue;
   }
@@ -330,7 +350,9 @@ export function computeEmployeePayroll(input: PayrollInput, ctx: PayrollContext)
         : absentDays.flatMap((d) => d.shifts.filter((s) => s.status === "absent").map((s) => ({ date: d.date, shifts: [{ systemName: s.systemName, hours: shiftHoursOf(s) }] })));
       const r = amountForUnits(basis, policy.method, units, base, card, year, month);
       if (typeof r === "string") review(`خصم الغياب: ${r}`, "absence");
-      else { deductions.absence = { amount: r, count: basis === "monthly" ? absentDays.length : units.length }; }
+      else {
+        deductions.absence = { amount: r, count: basis === "monthly" ? absentDays.length : units.length };
+      }
     }
   }
 
@@ -477,9 +499,17 @@ export function computeEmployeePayroll(input: PayrollInput, ctx: PayrollContext)
   const push = (category: LineCategory, group: LineGroup, label: string, amount: number, detail: string, refs: string[] = []) =>
     lines.push({ category, group, label, amount: round2(amount), detail, refs });
   for (const b of bucket.values()) push(b.cat, b.group, b.label, b.amount, `${b.refs.length} حركة`, b.refs);
+  // بنود كارت الموظف التي اختارتها إعدادات الرواتب فقط (مفعّلة في الكارت ومبلغها موجب)؛ غير المختارة لا تدخل أبداً.
+  for (const o of CARD_LINE_OPTIONS) {
+    if (!settings.allowances.cardLines[o.id]?.include) continue;
+    const l = card.lines.find((x) => x.id === o.id);
+    const amount = l && l.checked ? parseAmount(l.amount) : NaN;
+    if (Number.isFinite(amount) && amount > 0) push("allowance", "earning", o.label, amount, "من بنود إضافية للراتب في كارت الموظف");
+  }
   if (overtimeFromMovements > 0) push("overtime", "earning", "الإضافي", overtimeFromMovements, `${overtimeRefs.length} حركة معتمدة × معامل الإضافي`, overtimeRefs);
   if (overtimeFromAttendance > 0) push("overtime", "earning", "الإضافي", overtimeFromAttendance, `${Math.round(overtimeUnits)} دقيقة من الحضور × سعر الساعة × المعامل`);
-  if (deductions.absence.amount > 0) push("absence", "deduction", "خصم الغياب", deductions.absence.amount, `${deductions.absence.count} ${basis === "monthly" ? "يوم" : basis === "hourly" ? "شيفت" : "شيفت"}`);
+  if (deductions.absence.amount > 0) push("absence", "deduction", "خصم الغياب", deductions.absence.amount,
+    `${deductions.absence.count} ${basis === "monthly" ? "يوم" : "شيفت"}`);
   if (deductions.unpaid.amount > 0) push("unpaidLeave", "deduction", "خصم الإجازة بدون راتب", deductions.unpaid.amount, `${deductions.unpaid.count} يوم`);
   if (deductions.late.amount > 0) push("late", "deduction", "خصم التأخير", deductions.late.amount, `${deductions.late.count} مرة`);
   if (deductions.early.amount > 0) push("earlyLeave", "deduction", "خصم الانصراف المبكر", deductions.early.amount, `${deductions.early.count} مرة`);
@@ -534,7 +564,7 @@ export function summarizePayroll(list: EmployeePayroll[]): PayrollTotals {
 /** هل يمكن اعتماد المسير؟ (كل الموظفين مؤهلون وصافيهم محسوب). يعيد أسباب المنع. */
 export function approvalBlockers(list: EmployeePayroll[]): string[] {
   const out: string[] = [];
-  if (list.length === 0) return ["لا يوجد موظفون في المسير."];
+  if (list.length === 0) return ["لا يوجد موظفون في الرواتب."];
   const bad = list.filter((e) => e.status !== "eligible");
   if (bad.length) out.push(`${bad.length} موظف غير مؤهل أو يحتاج مراجعة من أصل ${list.length}.`);
   return out;

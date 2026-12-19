@@ -50,7 +50,11 @@ export interface EmployeeCardData {
   workEnd: string;
   insuranceStart: string;
   unit: string;
+  /** معرّف الوحدة من شاشة الوحدات؛ unit يحتفظ باسمها (تقرأه شاشات أخرى). */
+  unitId: string;
   section: string;
+  /** معرّف القسم من شاشة الأقسام؛ section يحتفظ باسمه (تقرأه شاشات أخرى). */
+  sectionId: string;
   jobTitle: string;
   /** معرّف المسمى من شاشة المسميات الوظيفية. */
   jobTitleId: string;
@@ -62,6 +66,11 @@ export interface EmployeeCardData {
   sectionSystem: string;
   attendanceSystem: string;
   leaveSystem: string;
+  /** معرّف نظام الإجازات المربوط؛ leaveSystem يحتفظ باسمه. */
+  leaveSystemId: string;
+  /** نظام الاستئذان (اسمه)، ومعرّفه في permissionSystemId. */
+  permissionSystem: string;
+  permissionSystemId: string;
   lateSystem: string;
   /** معرّف نظام التأخير المربوط؛ lateSystem يحتفظ باسمه. */
   lateSystemId: string;

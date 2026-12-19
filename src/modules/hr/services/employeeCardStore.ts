@@ -31,6 +31,9 @@ const CARD_LINE_ID_BY_REASON: Record<string, string> = {
   "اوفرتايم": "line.overtime",
 };
 
+/** بنود «بنود إضافية للراتب» بمعرّفاتها الثابتة وبنفس الترتيب (تستخدمها إعدادات الرواتب لاختيار ما يدخل في الراتب). */
+export const CARD_LINE_OPTIONS: readonly { id: string; label: string }[] = CARD_LINE_REASONS.map((r) => ({ id: CARD_LINE_ID_BY_REASON[r], label: r }));
+
 /** تطبيع بسيط لنص السبب للمقارنة: إزالة المسافات الزائدة فقط (دون أي دمج لصيغ مختلفة). */
 const normReason = (s: unknown): string => (typeof s === "string" ? s.replace(/\s+/g, " ").trim() : "");
 
@@ -94,9 +97,9 @@ export function emptyCardData(): EmployeeCardData {
     qualification: "", qualificationDate: "", misya: "", khariya: "",
     field1: "", field2: "", field3: "", insuranceNumber: "",
     judicialOrder: "",
-    workStart: "", workEnd: "", insuranceStart: "", unit: "", section: "", jobTitle: "", jobTitleId: "",
+    workStart: "", workEnd: "", insuranceStart: "", unit: "", unitId: "", section: "", sectionId: "", jobTitle: "", jobTitleId: "",
     parentDept: "", directManager: "", otherWorkplace: "", salaryDue: "", email: "",
-    sectionSystem: "", attendanceSystem: "", leaveSystem: "", lateSystem: "", lateSystemId: "", dueSystem: "",
+    sectionSystem: "", attendanceSystem: "", leaveSystem: "", leaveSystemId: "", permissionSystem: "", permissionSystemId: "", lateSystem: "", lateSystemId: "", dueSystem: "",
     salarySystemId: "", salaryBasis: "", salaryAmount: "0.00", hourlyRate: "",
     shiftValueA: "", shiftValueB: "", shiftValueC: "", shiftRateA: "", shiftRateB: "", shiftRateC: "", shiftA: "", shiftB: "", shiftC: "", monthlyWorkDays: "30", dailyWorkHours: "8",
     factorOfficialLeave: "1.00", factorHoliday: "1.00", maariya: "", deductFromSalary: false,
