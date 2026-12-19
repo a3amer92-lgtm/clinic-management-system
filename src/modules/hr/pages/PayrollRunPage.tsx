@@ -1,4 +1,5 @@
-import { Fragment, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import EmployeeNameLink from "../components/EmployeeNameLink";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle, Archive, BarChart3, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ClipboardCheck, FileSpreadsheet, History, Info, Lock, Printer,
@@ -84,6 +85,9 @@ export default function PayrollRunPage() {
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth() + 1);
   const [sources, setSources] = useState(loadPayrollSources);
+  // النافذة تبقى مركّبة وهي مخفية (Activity)؛ فتُعاد قراءة المصادر الحالية (الكارت/الحركات/البنود/الإعدادات) كلما ظهرت،
+  // وإلا ظلّت لقطة لحظة الفتح الأولى ولم تظهر أي حركة أو تعديل كارت تم بعدها. (القراءة فقط، والحساب دالة نقية فلا تكرار.)
+  useEffect(() => { setSources(loadPayrollSources()); }, []);
   const [runsVersion, setRunsVersion] = useState(0);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -417,7 +421,7 @@ export default function PayrollRunPage() {
                   <tr {...rowToggleProps(e.employeeId, open)} title="اضغط على الصف لعرض بنود الراتب"
                     className="cursor-pointer border-y border-slate-200/80 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-400 dark:border-slate-700/70 dark:hover:bg-slate-800/40">
                     <td className={`${td} text-center tabular-nums`}><span dir="ltr">{e.zkCode}</span></td>
-                    <td className={`${td} whitespace-nowrap font-(weight:--ui-font-weight-semibold) text-slate-900 dark:text-slate-50`}>{e.name}</td>
+                    <td className={`${td} whitespace-nowrap font-(weight:--ui-font-weight-semibold) text-slate-900 dark:text-slate-50`}><EmployeeNameLink employeeId={e.employeeId} onSingleClick={() => toggleExpand(e.employeeId)}>{e.name}</EmployeeNameLink></td>
                     <td className={td}>{e.department || "—"}</td>
                     <td className={td}>{e.jobTitle || "—"}</td>
                     <td className={`${td} whitespace-nowrap text-center`}><Money value={e.baseSalary} /></td>

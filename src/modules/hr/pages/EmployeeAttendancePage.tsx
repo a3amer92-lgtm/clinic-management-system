@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import EmployeeNameLink from "../components/EmployeeNameLink";
 import {
   Play, RefreshCw, Wifi, Loader2, AlertTriangle, CheckCircle2,
   XCircle, Search, ArrowUp, ArrowDown, Download, Upload,
@@ -422,7 +423,7 @@ export default function EmployeeAttendancePage() {
                 <td className={`${cellClass} tabular-nums text-center`} dir="ltr">{r.zkCode}</td>
                 <td className={`${cellClass} text-center`}>
                   {r.employeeName ? (
-                    <span className="text-slate-800">{r.employeeName}</span>
+                    <EmployeeNameLink employeeId={r.employeeId} className="text-slate-800">{r.employeeName}</EmployeeNameLink>
                   ) : (
                     <Badge tone="rose" size="sm"><AlertTriangle className="w-3 h-3" />الموظف غير مسجل</Badge>
                   )}

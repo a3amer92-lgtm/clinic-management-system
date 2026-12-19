@@ -156,7 +156,9 @@ reset();
   // الراتب الأساسي مرة واحدة فقط، والبنود الأساسية القديمة (مرتب أساسى/ورديات/اوفرتايم/حوافز/مكافأت) لا تدخل بلا اختيار في إعدادات الرواتب
   const withLegacy = one(baseCard({ lines: baseCard().lines.map((l) => ({ ...l, amount: "999.00", checked: true })) }));
   assert.equal(withLegacy.lines.filter((l) => l.category === "basic").length, 1);
-  assert.equal(withLegacy.net, 6100);
+  // المرحلة 5: «بدل اجازة رسمية» استحقاق ثابت يدخل تلقائياً (999)؛ وباقي البنود القديمة لها مصادرها الخاصة فلا تدخل.
+  assert.equal(withLegacy.net, 6100 + 999);
+  assert.deepEqual(withLegacy.lines.filter((l) => l.category === "allowance").map((l) => l.label), ["بدل اجازة رسمية"]);
   // بند أساسي مختار في الإعدادات لكن تعريفه معطّل: لا يُحتسب
   const s2 = sources({ e1: baseCard({ lines: baseCard().lines.map((l) => ({ ...l, amount: "50.00" })) }) });
   s2.settings.allowances.cardLines["line.incentives"] = { include: true } as never;

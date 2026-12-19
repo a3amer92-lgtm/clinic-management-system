@@ -287,6 +287,15 @@ function amountForUnits(basis: PayBasis, method: string, units: Unit[], salary: 
 
 /* ====================== الاحتساب ====================== */
 
+/**
+ * بنود كارت الموظف التي هي استحقاق ثابت بذاته (لا مصدر آخر لها) فتدخل الراتب افتراضياً متى كانت مفعّلة ومبلغها موجب،
+ * ما لم تُستبعد صراحةً في الإعدادات. باقي البنود لها مصدر مخصص (الورديات = قيم الساعة، الحوافز/المكافآت = الحركات، الاوفرتايم = الحضور/الحركات)
+ * فلا تدخل تلقائياً كي لا يحدث احتساب مزدوج.
+ */
+const STANDING_CARD_LINES = new Set<string>(["line.officialLeaveAllowance"]);
+/** بنود كارت لها مصدر احتساب آخر: عدم دخولها من الكارت متوقع ولا يستدعي تنبيهاً. */
+const DEDICATED_SOURCE_LINES = new Set<string>(["line.basicSalary", "line.shift1", "line.shift2", "line.shift3", "line.incentives", "line.bonuses", "line.overtime"]);
+
 export function computeEmployeePayroll(input: PayrollInput, ctx: PayrollContext): EmployeePayroll {
   const { employee, card, month: md } = input;
   const { year, month, settings } = ctx;
@@ -549,7 +558,14 @@ export function computeEmployeePayroll(input: PayrollInput, ctx: PayrollContext)
   };
   const who = { employeeId: employee.id, sectionId: card.sectionId, jobTitleId: card.jobTitleId, salarySystemId: card.salarySystemId };
   for (const o of CARD_LINE_OPTIONS) {
-    if (!settings.allowances.cardLines[o.id]?.include) continue;
+    // الاختيار الصريح في الإعدادات (true/false) هو الأعلى؛ وبغيابه يُطبَّق الافتراض الموثّق لكل بند (STANDING_CARD_LINES).
+    const include = settings.allowances.cardLines[o.id]?.include ?? STANDING_CARD_LINES.has(o.id);
+    if (!include) {
+      const lx = card.lines.find((x) => x.id === o.id);
+      const ax = lx && lx.checked ? parseAmount(lx.amount) : NaN;
+      if (Number.isFinite(ax) && ax > 0 && !DEDICATED_SOURCE_LINES.has(o.id)) notes.push(`بند الكارت «${o.label}» (${round2(ax)}) لم يدخل الحساب لأنه غير مُدرج في إعدادات الرواتب.`);
+      continue;
+    }
     const def = defs.find((d) => d.id === o.id);
     if (def && !(def.active && itemAppliesTo(def, who))) continue;
     const l = card.lines.find((x) => x.id === o.id);

@@ -29,6 +29,15 @@ export function listEmployees(): HrEmployee[] {
   return list;
 }
 
+let idCache: { raw: string | null; ids: Set<string> } | null = null;
+/** هل يوجد موظف بهذا المعرّف؟ (للعرض في الجداول: يُخزَّن الناتج ما دام نص التخزين لم يتغير، فلا يُقرأ الدليل لكل صف). */
+export function hasEmployeeId(id: string): boolean {
+  let raw: string | null = null;
+  try { raw = localStorage.getItem(STORAGE_KEY); } catch { /* التخزين غير متاح */ }
+  if (!idCache || idCache.raw !== raw) idCache = { raw, ids: new Set(listEmployees().map((e) => e.id)) };
+  return !!id && idCache.ids.has(id);
+}
+
 /** ترتيب أيام كل إسناد وإزالة التكرار. */
 function normalizeAssignments(a: HrShiftAssignment[] | undefined): HrShiftAssignment[] {
   return (a ?? []).map((x) => ({ shiftId: x.shiftId, days: [...new Set(x.days)].sort((p, q) => p - q) }));

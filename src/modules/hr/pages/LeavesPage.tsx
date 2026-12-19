@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import EmployeeNameLink from "../components/EmployeeNameLink";
 import { CalendarDays, CheckCheck, ChevronLeft, ChevronRight, Palmtree, Plus, Printer, RefreshCw, X } from "lucide-react";
 import { Button, Modal, SearchableSelect } from "../../../shared/ui";
 import { useToolbarActions } from "../../../shared/context/ToolbarContext";
@@ -341,7 +342,7 @@ tr{page-break-inside:avoid}.s0{background:#fef3c7}.s1{background:#e2e8f0}.s2{bac
                 className={`border-y border-slate-200/80 dark:border-slate-700/70 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-400 ${STATUS_STYLE[l.status].row} ${l.id === savedId ? "ring-2 ring-inset ring-primary-500" : ""}`}>
                 <td className={`${tdClass} text-center tabular-nums whitespace-nowrap`}><span dir="ltr">{slashDate(l.requestDate)}</span></td>
                 <td className={`${tdClass} text-center tabular-nums`}>{l.enteredBy}</td>
-                <td className={`${tdClass} font-bold text-slate-900 dark:text-slate-50`}>{nameOf(l)}</td>
+                <td className={`${tdClass} font-bold text-slate-900 dark:text-slate-50`}><EmployeeNameLink employeeId={l.employeeId}>{nameOf(l)}</EmployeeNameLink></td>
                 <td className={`${tdClass} font-semibold text-primary-800 whitespace-nowrap dark:text-primary-300`}>{l.leaveType}</td>
                 <td className={`${tdClass} text-center tabular-nums whitespace-nowrap`}><span dir="ltr">{slashDate(l.from)}</span></td>
                 <td className={`${tdClass} text-center tabular-nums whitespace-nowrap`}><span dir="ltr">{slashDate(l.to)}</span></td>

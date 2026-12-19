@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import EmployeeNameLink from "../components/EmployeeNameLink";
 import { ChevronLeft, ChevronRight, CalendarDays, Plus, Printer, RefreshCw, CheckCheck, X, Scale, Save } from "lucide-react";
 import { Button, Modal, SearchableSelect } from "../../../shared/ui";
 import { useToolbarActions } from "../../../shared/context/ToolbarContext";
@@ -129,22 +129,6 @@ export default function DeductionsAdditionsPage() {
       ...m, isNew: false, dirty: false, priced: false, shiftTouched: true, unitTouched: !!m.unitType,
       itemTouched: false, kind: m.kind ?? legacyKindOfName(m.type) ?? "deduction", quantity: String(m.quantity),
     });
-  }
-
-  // فتح كارت الموظف بالضغط المزدوج على اسمه فقط (الربط بـ Employee ID، والكارت يتحقق من حالته عند فتحه).
-  const navigate = useNavigate();
-  const editTimer = useRef(0);
-  useEffect(() => () => window.clearTimeout(editTimer.current), []);
-  const employeeIds = useMemo(() => new Set(employees.map((e) => e.id)), [employees]);
-  /**
-   * نقرة واحدة على الاسم تبقى «تعديل السطر» كما كانت (بعد مهلة قصيرة ننتظر فيها نقرة ثانية)،
-   * ونقرتان متتاليتان تفتحان كارت الموظف وتلغيان التعديل. النقر على أي خلية أخرى لا يتأثر.
-   */
-  function onNameClick(e: MouseEvent, m: HrMovement) {
-    e.stopPropagation();
-    window.clearTimeout(editTimer.current);
-    if (e.detail >= 2) { navigate(`/settings/hr/employee-card?employee=${encodeURIComponent(m.employeeId)}`); return; }
-    editTimer.current = window.setTimeout(() => startEdit(m), 250);
   }
 
   const nameOf = useMemo(() => {
@@ -484,10 +468,7 @@ tr{page-break-inside:avoid}.s0{background:#fef3c7}.s1{background:#e2e8f0}.s2{bac
                 <td className={`${tdClass} font-medium`}>{m.type}</td>
                 <td className={`${tdClass} text-center tabular-nums whitespace-nowrap`}><span dir="ltr">{shortDate(m.eventDate)}</span></td>
                 <td className={`${tdClass} font-medium`}>
-                  {employeeIds.has(m.employeeId)
-                    ? <span onClick={(e) => onNameClick(e, m)} title="اضغط مرتين لفتح كارت الموظف"
-                        className="cursor-pointer select-none underline decoration-transparent decoration-dotted underline-offset-4 transition-colors hover:text-primary-700 hover:decoration-current dark:hover:text-primary-400">{nameOf(m)}</span>
-                    : nameOf(m)}
+                  <EmployeeNameLink employeeId={m.employeeId} onSingleClick={() => startEdit(m)}>{nameOf(m)}</EmployeeNameLink>
                 </td>
                 <td className={`${tdClass} text-center`}>{m.shift}</td>
                 <td className={`${tdClass} text-center tabular-nums whitespace-nowrap`}>

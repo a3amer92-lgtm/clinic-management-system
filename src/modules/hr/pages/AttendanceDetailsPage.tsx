@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import EmployeeNameLink from "../components/EmployeeNameLink";
 import {
   ChevronRight, ChevronLeft, ChevronDown, CalendarDays, CheckCircle2, XCircle, Umbrella,
   Clock, Coffee, Printer, Download,
@@ -384,7 +385,7 @@ ${tables}</body></html>`;
                   {isAll && (
                     <tr>
                       <th scope="rowgroup" colSpan={11} className="sticky top-8 z-[5] h-7 bg-primary-50 border-b border-primary-200 px-3 text-start !text-xs font-bold text-primary-900 dark:bg-slate-800 dark:border-slate-700 dark:text-primary-200">
-                        {g.emp.name}
+                        <EmployeeNameLink employeeId={g.emp.id}>{g.emp.name}</EmployeeNameLink>
                         <span className="ms-3 font-normal text-slate-600 dark:text-slate-300">
                           كود ZK: {g.emp.zkCode} · النظام: {g.systemsLabel}
                           {g.hasSchedule && ` · حضور ${g.stats.presentDays} · تأخير ${g.stats.lateDays} · غياب ${g.stats.absentDays}`}

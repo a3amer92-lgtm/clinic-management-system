@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import EmployeeNameLink from "../components/EmployeeNameLink";
 import {
   Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, CircleX, Eye, FileSignature, Filter, Info,
   Pencil, Plus, Printer, RefreshCw, Search, UserRound,
@@ -246,7 +247,7 @@ export default function WorkerContractsPage() {
                     on ? "bg-primary-50 dark:bg-primary-950/40" : "hover:bg-slate-50 dark:hover:bg-slate-800/60"}`}>
                   <td className={`${tdClass} tabular-nums`}>{win.start + i + 1}</td>
                   <td className={`${tdClass} tabular-nums whitespace-nowrap`}><span dir="ltr">{r.contractNumber}</span></td>
-                  <td className={`${tdClass} font-(weight:--ui-font-weight-semibold) text-slate-900 dark:text-slate-50`}>{r.employeeName}</td>
+                  <td className={`${tdClass} font-(weight:--ui-font-weight-semibold) text-slate-900 dark:text-slate-50`}><EmployeeNameLink employeeId={r.employeeId}>{r.employeeName}</EmployeeNameLink></td>
                   <td className={tdClass}>{r.department}</td>
                   <td className={tdClass}>{r.jobTitle}</td>
                   <td className={`${tdClass} leading-tight`}>{r.typeName}</td>

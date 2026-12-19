@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import EmployeeNameLink from "../components/EmployeeNameLink";
 import { useNavigate } from "react-router-dom";
 import { Pencil, Search, UserPlus, AlertTriangle, Copy, RotateCcw, CalendarPlus, CheckCircle2, CalendarX, UserX } from "lucide-react";
 import { Badge, Button, Modal } from "../../../shared/ui";
@@ -369,7 +370,7 @@ export default function EmployeesListPage() {
                       checked={isSel} onChange={() => toggleOne(e.id)} />
                   </td>
                   <td className={`${cell} sticky z-10 ${bg}`} style={stickyName}>
-                    <div className="font-medium text-slate-800 truncate" title={e.name}>{e.name}</div>
+                    <div className="font-medium text-slate-800 truncate" title={e.name}><EmployeeNameLink employeeId={e.id}>{e.name}</EmployeeNameLink></div>
                     {sub && <div className="text-[11px] text-slate-500 leading-tight truncate" title={sub}>{sub}</div>}
                   </td>
                   <td className={`${cell} sticky z-10 ${bg} !px-1 tabular-nums text-center`} dir="ltr" style={stickyCode}>{e.zkCode}</td>
