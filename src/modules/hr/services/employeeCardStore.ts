@@ -172,12 +172,7 @@ export const listCardOwnerIds = (): string[] => Object.keys(readAll());
 /** نسخة قراءة فقط من الكروت الخام (للفحص والتدقيق). */
 export const readRawCards = (): Record<string, Partial<EmployeeCardData>> => readAll();
 
-export function deleteCardData(employeeId: string): void {
-  const all = readAll();
-  if (!(employeeId in all)) return;
-  delete all[employeeId];
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(all)); } catch { /* التخزين غير متاح */ }
-}
+/* لا توجد دالة لحذف كارت: الكارت المنشأ لا يُمسح، ويُوقَف بإلغاء «فعال» فقط. */
 
 /** القيم المستخدمة سابقاً في حقل معيّن عبر كل الكروت — مصدر قوائم الاختيار (بدون اختراع قيم). */
 export function usedValues(field: keyof EmployeeCardData): string[] {

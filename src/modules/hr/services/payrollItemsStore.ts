@@ -502,3 +502,33 @@ export function scopeToggleSystem(scope: PayrollItemScope, systemId: string, on:
   const ids = on ? [...new Set([...base, systemId])] : base.filter((x) => x !== systemId);
   return { mode: "salarySystems", ids };
 }
+
+/**
+ * حفظ تغييرات «موظفي البند» المعلّقة (من التعديل داخل الخلية) دفعة واحدة وبشكل ذرّي: إمّا تُحفظ كلها أو لا يُحفظ شيء.
+ * تمرّ على نفس التحقق ونفس `persist` المستخدمين في بقية التعديلات؛ لا مخزن ولا آلية مستقلة.
+ */
+export type ScopeChangesResult =
+  | { ok: true; count: number }
+  | { ok: false; errors: Record<string, PayrollItemErrors>; storage?: boolean; missing?: string[] };
+
+export function applyPayrollItemScopes(changes: Record<string, PayrollItemScope>, now: Date = new Date()): ScopeChangesResult {
+  const ids = Object.keys(changes);
+  if (ids.length === 0) return { ok: true, count: 0 };
+  const data = loadPayrollItems();
+  const iso = now.toISOString();
+  const errors: Record<string, PayrollItemErrors> = {};
+  const missing: string[] = [];
+  const updated = new Map<string, PayrollItemDef>();
+  for (const id of ids) {
+    const prev = data.items.find((i) => i.id === id);
+    if (!prev) { missing.push(id); continue; }
+    const input: PayrollItemInput = { ...inputFromItem(prev), scope: changes[id] };
+    const e = validatePayrollItemInput(data.items, input, id);
+    if (Object.keys(e).length) { errors[id] = e; continue; }
+    updated.set(id, itemFromInput(input, prev, iso, prev));
+  }
+  if (missing.length || Object.keys(errors).length) return { ok: false, errors, missing };
+  const next: PayrollItemsData = { ...data, items: data.items.map((i) => updated.get(i.id) ?? i) };
+  if (!persist(next)) return { ok: false, errors: {}, storage: true };
+  return { ok: true, count: updated.size };
+}

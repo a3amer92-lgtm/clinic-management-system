@@ -1,7 +1,7 @@
 import { useMemo, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   AlertTriangle, Briefcase, Calculator, CheckCircle2, ChevronDown, FolderOpen, IdCard, Info, ListPlus, NotebookText,
-  Plus, Save, Settings, UserPlus, X,
+  Plus, Save, Search, Settings, Trash2, UserPlus, X,
 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { listEmployees, updateEmployee } from "../services/employeeDirectory";
@@ -12,13 +12,15 @@ import { listPermissionSystems } from "../services/permissionSystemsStore";
 import { listDepartments } from "../../settings/services/organizationStore";
 import { listShifts } from "../services/shiftsStore";
 import { listMaster } from "../../settings/services/masterDataStore";
-import { basisFromName, emptyCardData, loadCardData, usedValues } from "../services/employeeCardStore";
-import { createEmployeeCard, createEmployeeWithCard, employeeHasCard, saveEmployeeCard } from "../services/employeeLinks";
+import { basisFromName, emptyCardData, hasCardData, loadCardData, usedValues } from "../services/employeeCardStore";
+import { createEmployeeCard, createEmployeeWithCard, employeeHasCard, nextCardCode, saveEmployeeCard } from "../services/employeeLinks";
+import { missingRequiredFields, type RequiredCardKey } from "../services/employeeCardRequired";
 import EmployeeCardPickerDialog from "../components/EmployeeCardPickerDialog";
+import EmployeeCardSearchDialog from "../components/EmployeeCardSearchDialog";
 import { useHeaderShortcuts } from "../components/useHeaderShortcuts";
 import { useToolbarActions } from "../../../shared/context/ToolbarContext";
 import { Button } from "../../../shared/ui";
-import { BASIC_SALARY_LINE_ID, SALARY_CALC_TRIGGERS, computeSalaryFields, fmtMoney, fmtPlain, hourlyFromSalary, parseAmount, syncBasicLineOnLoad, withBasicSalaryLine } from "../services/salaryCalc";
+import { BASIC_SALARY_LINE_ID, SALARY_CALC_TRIGGERS, computeSalaryFields, fmtMoney, fmtPlain, hourlyFromSalary, minuteFromHourly, parseAmount, syncBasicLineOnLoad, withBasicSalaryLine } from "../services/salaryCalc";
 import { activeItemsFor, CALC_METHOD_LABEL, itemAppliesTo, KIND_LABEL, listPayrollItems, type PayrollItemDef } from "../services/payrollItemsStore";
 import type { EmployeeCardData } from "../types/employeeCard";
 import type { HrEmployee } from "../types";
@@ -44,12 +46,14 @@ const H = 1083;
 const U = (n: number) => `calc(${n} * var(--u))`;
 
 function blankDraft(): Draft {
-  return { ...emptyCardData(), name: "", zkCode: "" };
+  return { ...emptyCardData(), name: "", zkCode: "", code: nextCardCode() }; // كود تسلسلي تلقائي لكل كارت جديد
 }
 
 function buildDraft(emp: HrEmployee | null): Draft {
   if (!emp) return blankDraft();
   const card = loadCardData(emp.id);
+  // موظف بلا كارت (إنشاء كارت له): يُقترح له الكود التسلسلي التالي. الكروت المحفوظة لا يتغير كودها.
+  if (!hasCardData(emp.id)) card.code = nextCardCode();
   const kind = emp.isDoctor ? "doctor" : card.kind === "doctor" ? "regular" : card.kind;
   return { ...card, kind, name: emp.name, zkCode: emp.zkCode, lines: syncBasicLineOnLoad(card.lines, card.salaryAmount) };
 }
@@ -115,7 +119,7 @@ interface Ctx {
   d: Draft;
   set: (k: StrKey, v: string) => void;
   setBool: (k: BoolKey, v: boolean) => void;
-  errors: Partial<Record<"name" | "zkCode" | SalaryField, string>>;
+  errors: Partial<Record<"name" | "zkCode" | RequiredCardKey | SalaryField, string>>;
 }
 
 function F({ c, k, x, y, w, h = 26, cls = "ec-line", size = 16.5, align, list, readOnly, fmtKind, type = "text", value, ltr, bold, placeholder, pad, label }: {
@@ -135,13 +139,21 @@ function F({ c, k, x, y, w, h = 26, cls = "ec-line", size = 16.5, align, list, r
   );
 }
 /**
- * قيمة الدقيقة: عرض وإدخال فقط. المخزَّن يبقى «قيمة الساعة» (hourlyRate) كما هو،
- * فكل الحسابات الأخرى (التأخير، الحركات، المسير) لا تتغير: الدقيقة = الساعة ÷ 60، والعكس عند الإدخال.
+ * قيمة الدقيقة. المخزَّن يبقى «قيمة الساعة» (hourlyRate) كما هو،
+ * فكل الحسابات الأخرى (التأخير، الحركات، المسير) لا تتغير: الدقيقة = الساعة ÷ 60.
+ * - الوضع العادي (أنظمة الشيفتات): عرض وإدخال، والإدخال يُحوَّل إلى الساعة (× 60).
+ * - readOnly (نظام «عدد ساعات»): عرض فقط من قيمة الساعة المُدخلة، ولا يمكن تعديله.
  */
-function MinuteRateField({ c, x, y, w, h, size, placeholder }: { c: Ctx; x: number; y: number; w: number; h: number; size: number; placeholder?: string }) {
+function MinuteRateField({ c, x, y, w, h, size, placeholder, readOnly }: { c: Ctx; x: number; y: number; w: number; h: number; size: number; placeholder?: string; readOnly?: boolean }) {
   const [text, setText] = useState<string | null>(null);
-  const hourly = c.d.hourlyRate.trim() ? parseAmount(c.d.hourlyRate) : NaN;
-  const shown = Number.isFinite(hourly) ? (hourly / 60).toFixed(2) : c.d.hourlyRate; // عرض فقط: منزلتان عشريتان
+  const derived = minuteFromHourly(c.d.hourlyRate);
+  if (readOnly) {
+    return (
+      <input type="text" readOnly tabIndex={-1} className="ec-grey ec-center" style={{ ...box(x, y, w, h), fontSize: U(size), cursor: "default", pointerEvents: "none" }}
+        value={derived ?? ""} placeholder={placeholder} aria-label="قيمة الدقيقة" autoComplete="off" spellCheck={false} />
+    );
+  }
+  const shown = derived ?? c.d.hourlyRate; // عرض فقط: منزلتان عشريتان
   const err = c.errors.hourlyRate;
   return (
     <input type="text" className={`ec-box ec-center ${err ? "ec-err" : ""}`} style={{ ...box(x, y, w, h), fontSize: U(size) }}
@@ -165,7 +177,7 @@ function LateSystemSelect({ c }: { c: Ctx }) {
   const linked = systems.find((s) => (c.d.lateSystemId ? s.id === c.d.lateSystemId : s.name === c.d.lateSystem));
   const value = linked?.id ?? (c.d.lateSystem ? "__text" : "");
   return (
-    <select aria-label="نظام التأخير" className="ec-line ec-box" style={{ ...box(1090, 590, 187, 30), fontSize: U(15) }} value={value}
+    <select aria-label="نظام التأخير" className={`ec-line ec-box ${c.errors.lateSystem ? "ec-err" : ""}`} title={c.errors.lateSystem} style={{ ...box(1090, 590, 187, 30), fontSize: U(15) }} value={value}
       onChange={(e) => {
         const s = systems.find((x) => x.id === e.target.value);
         c.set("lateSystemId", s?.id ?? "");
@@ -185,7 +197,7 @@ function JobTitleSelect({ c, x, y, w }: { c: Ctx; x: number; y: number; w: numbe
   const linked = titles.find((t) => (c.d.jobTitleId ? t.id === c.d.jobTitleId : t.name === c.d.jobTitle));
   const value = linked?.id ?? (c.d.jobTitle ? "__text" : "");
   return (
-    <select aria-label="المسمى الوظيفي" className="ec-line ec-bold" style={{ ...box(x, y, w, 26), fontSize: U(16) }} value={value}
+    <select aria-label="المسمى الوظيفي" className={`ec-line ec-bold ${c.errors.jobTitle ? "ec-err" : ""}`} title={c.errors.jobTitle} style={{ ...box(x, y, w, 26), fontSize: U(16) }} value={value}
       onChange={(e) => {
         const t = titles.find((x) => x.id === e.target.value);
         c.set("jobTitleId", t?.id ?? "");
@@ -218,7 +230,7 @@ function LinkedSelect({ c, x, y, w, h = 26, size = 16, label, idKey, nameKey, lo
   const linked = items.find((t) => (id ? t.id === id : t.name === name));
   const value = linked?.id ?? (name ? "__text" : "");
   return (
-    <select aria-label={label} className={cls} style={{ ...box(x, y, w, h), fontSize: U(size) }} value={value}
+    <select aria-label={label} className={`${cls} ${c.errors[nameKey as keyof Ctx["errors"]] ? "ec-err" : ""}`} title={c.errors[nameKey as keyof Ctx["errors"]]} style={{ ...box(x, y, w, h), fontSize: U(size) }} value={value}
       onChange={(e) => {
         const t = items.find((i) => i.id === e.target.value);
         c.set(idKey, t?.id ?? "");
@@ -258,6 +270,7 @@ export default function EmployeeCardPage() {
   const [saved, setSaved] = useState(() => JSON.stringify(draft));
   const notesRef = useRef<HTMLTextAreaElement>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [notice, setNotice] = useState<{ tone: "ok" | "warn" | "err"; text: string; openId?: string } | null>(
     () => (targetId && !emps.some((e) => e.id === targetId) ? { tone: "err", text: "الموظف المطلوب غير موجود في سجل الموظفين." } : null));
   /** آخر موظف بكارت كان معروضاً قبل الدخول في وضع الإنشاء (للرجوع إليه عند الإلغاء). */
@@ -279,6 +292,7 @@ export default function EmployeeCardPage() {
   useWindowDirty(dirty);
 
   function set(k: StrKey, v: string) {
+    setErrors((e) => (k in e ? Object.fromEntries(Object.entries(e).filter(([key]) => key !== k)) : e));
     setDraft((p) => {
       const next = { ...p, [k]: v };
       // «المبلغ» في تفاصيل الحساب ↔ بند «مرتب أساسى» في بنود إضافية للراتب: نفس القيمة في الاتجاهين.
@@ -344,14 +358,21 @@ export default function EmployeeCardPage() {
     if (invalid) { setErrors(invalid); setNotice({ tone: "err", text: "راجع الحقول المُعلَّمة بالأحمر قبل الحفظ." }); return false; }
     const card = buildCard();
     const isDoctor = draft.kind === "doctor";
+    // البيانات الأساسية المطلوبة قبل حفظ أي كارت جديد (لا يُكتب شيء قبل اكتمالها).
+    const needed = missingRequiredFields({ ...draft, salarySystemId: card.salarySystemId });
+    const missing: Ctx["errors"] = {};
+    for (const m of needed) missing[m.key] = `${m.label} مطلوب.`;
+    if (!current && !draft.zkCode.trim()) missing.zkCode = "أدخل كود الموظف في جهاز البصمة.";
+    if (Object.keys(missing).length) {
+      const labels = [...needed.map((m) => m.label), ...(missing.zkCode ? ["كود ZK"] : [])];
+      setErrors(missing);
+      setNotice({ tone: "err", text: `أكمل البيانات الأساسية قبل الحفظ: ${labels.join("، ")}.` });
+      return false;
+    }
     if (!current) {
-      const missing: Ctx["errors"] = {};
-      if (!draft.name.trim()) missing.name = "أدخل اسم الموظف.";
-      if (!draft.zkCode.trim()) missing.zkCode = "أدخل كود الموظف في جهاز البصمة.";
-      if (Object.keys(missing).length) { setErrors(missing); setNotice({ tone: "err", text: "الاسم وكود الموظف (ZK) مطلوبان لحفظ موظف جديد." }); return false; }
       const r = createEmployeeWithCard({ name: draft.name, zkCode: draft.zkCode, isDoctor }, card);
       if (!r.ok) {
-        setErrors(r.field === "zkCode" ? { zkCode: r.error } : r.field === "name" ? { name: r.error } : {});
+        setErrors(r.field === "zkCode" ? { zkCode: r.error } : r.field === "name" ? { name: r.error } : r.field === "code" ? { code: r.error } : {});
         setNotice({ tone: "err", text: r.error });
         return false;
       }
@@ -462,8 +483,8 @@ export default function EmployeeCardPage() {
   function print() { if (creating || commit()) setTimeout(() => window.print(), 0); }
 
   // أزرار الهيدر: «إضافة» (قائمة: موظف جديد / كارت لموظف موجود) و«حفظ». المعالجات عبر ref فالأزرار لا تُسجَّل من جديد كل رسم.
-  const act = useRef({ addNew: () => {}, pick: () => {}, save: () => {} });
-  act.current = { addNew: newCard, pick: () => setPickerOpen(true), save: () => { commit(true); } };
+  const act = useRef({ addNew: () => {}, pick: () => {}, save: () => {}, search: () => {} });
+  act.current = { addNew: newCard, pick: () => setPickerOpen(true), save: () => { commit(true); }, search: () => setSearchOpen(true) };
   useToolbarActions([
     {
       id: "add", label: "إضافة", icon: Plus, variant: "primary", shortcut: "Alt+N", onClick: () => act.current.addNew(),
@@ -473,8 +494,11 @@ export default function EmployeeCardPage() {
       ],
     },
     { id: "save", label: "حفظ", icon: Save, variant: "success", shortcut: "Ctrl+S", onClick: () => act.current.save(), disabled: !dirty && !cardless },
+    { id: "search", label: "بحث", icon: Search, shortcut: "Alt+F", onClick: () => act.current.search() },
+    // الكارت لا يُحذف: الإيقاف يتم بإلغاء «فعال» فقط.
+    { id: "delete", label: "حذف", icon: Trash2, variant: "danger", onClick: () => {}, disabled: true },
   ], [dirty, cardless]);
-  useHeaderShortcuts({ add: () => act.current.addNew(), save: () => act.current.save() }, !pickerOpen);
+  useHeaderShortcuts({ add: () => act.current.addNew(), save: () => act.current.save(), search: () => act.current.search() }, !pickerOpen && !searchOpen);
 
   // رسالة النجاح تختفي وحدها.
   useEffect(() => {
@@ -521,6 +545,7 @@ export default function EmployeeCardPage() {
 
   function pickSystem(id: string) {
     const s = salarySystems.find((x) => x.id === id);
+    setErrors((e) => (e.salarySystemId ? { ...e, salarySystemId: undefined } : e));
     setDraft((p) => {
       // أسماء الشيفتات الافتراضية تُملأ فقط إذا لم يُكتب أي اسم (لا قيم مالية).
       const blank = !p.shiftA && !p.shiftB && !p.shiftC;
@@ -733,7 +758,7 @@ export default function EmployeeCardPage() {
       <T xr={963} y={670} size={16} bold cls="white">تفاصيل الحساب والمرتبات</T>
 
       <T xr={1397} y={714} size={17}>نظام المرتب</T>
-      <select aria-label="نظام المرتب" className="ec-line ec-bold" style={{ ...box(1169, 702, 118, 26), fontSize: U(14) }}
+      <select aria-label="نظام المرتب" className={`ec-line ec-bold ${errors.salarySystemId ? "ec-err" : ""}`} title={errors.salarySystemId} style={{ ...box(1169, 702, 118, 26), fontSize: U(14) }}
         value={sys?.id ?? ""} onChange={(e) => pickSystem(e.target.value)}>
         <option value="">اختر النظام</option>
         {salarySystems.filter((s) => s.active || s.id === sys?.id).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -741,8 +766,10 @@ export default function EmployeeCardPage() {
 
       {hourly ? (
         <>
-          <T xr={1160} y={716} size={15} bold>قيمة الدقيقة</T>
-          <MinuteRateField c={c} x={988} y={700} w={82} h={30} size={17} placeholder="0.00" />
+          <T xr={1160} y={716} size={15} bold>قيمة الساعة</T>
+          <F c={c} k="hourlyRate" label="قيمة الساعة" x={988} y={700} w={80} h={30} cls="ec-box" size={17} align="center" fmtKind="money" placeholder="0.00" />
+          <T xr={1160} y={747} size={15} bold>قيمة الدقيقة</T>
+          <MinuteRateField c={c} x={988} y={732} w={80} h={30} size={17} placeholder="0.00" readOnly />
         </>
       ) : (
         <>
@@ -939,6 +966,9 @@ export default function EmployeeCardPage() {
     {pickerOpen && (
       <EmployeeCardPickerDialog onClose={() => setPickerOpen(false)} onCreate={pickExisting}
         onOpenExisting={(e) => { setPickerOpen(false); openEmployee(e.id); }} />
+    )}
+    {searchOpen && (
+      <EmployeeCardSearchDialog onClose={() => setSearchOpen(false)} onOpen={(e) => { setSearchOpen(false); openEmployee(e.id); }} />
     )}
     </>
   );

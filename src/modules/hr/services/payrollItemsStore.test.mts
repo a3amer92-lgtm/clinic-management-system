@@ -329,4 +329,38 @@ reset();
   assert.equal(S.listPayrollItems().length, CARD_LINE_OPTIONS.length);
 }
 
+/* ---------- حفظ «موظفي البند» المعلّق دفعة واحدة (التعديل داخل الخلية + زر حفظ الهيدر) ---------- */
+reset();
+{
+  const a = S.createPayrollItem(input({ name: "بند أ" }));
+  const b = S.createPayrollItem(input({ name: "بند ب" }));
+  assert.ok(a.ok && b.ok);
+  const before = mem.get(KEY);
+  // لا تغييرات: لا كتابة
+  assert.deepEqual(S.applyPayrollItemScopes({}), { ok: true, count: 0 });
+  assert.equal(mem.get(KEY), before);
+  // حفظ ناجح لبندين معاً دون المساس ببقية الخصائص
+  const sys = { mode: "salarySystems" as const, ids: ["sys1"] };
+  const r = S.applyPayrollItemScopes({ [a.item.id]: sys, [b.item.id]: S.scopeAll() });
+  assert.deepEqual(r, { ok: true, count: 2 });
+  const A = S.listPayrollItems().find((i) => i.id === a.item.id)!;
+  assert.deepEqual(A.scope, sys);
+  assert.equal(A.name, "بند أ"); assert.equal(A.value, "500"); assert.equal(A.code, a.item.code);
+  // تغيير غير صالح (نظام بلا معرّفات) أو بند مفقود: لا يُحفظ شيء (ذرّي)
+  const snapshot = mem.get(KEY);
+  const bad = S.applyPayrollItemScopes({ [a.item.id]: S.scopeAll(), [b.item.id]: { mode: "salarySystems", ids: [] } });
+  assert.equal(bad.ok, false);
+  assert.equal(mem.get(KEY), snapshot);
+  const gone = S.applyPayrollItemScopes({ [a.item.id]: S.scopeAll(), nope: S.scopeAll() });
+  assert.equal(gone.ok === false && gone.missing?.[0], "nope");
+  assert.equal(mem.get(KEY), snapshot);
+  // فشل التخزين: يُبلَّغ ولا يضيع شيء
+  const realSet = storage.setItem;
+  storage.setItem = () => { throw new Error("quota"); };
+  const fail = S.applyPayrollItemScopes({ [a.item.id]: S.scopeAll() });
+  storage.setItem = realSet;
+  assert.equal(fail.ok === false && fail.storage, true);
+  assert.equal(mem.get(KEY), snapshot);
+}
+
 console.log("payrollItemsStore: all tests passed");

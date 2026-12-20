@@ -37,6 +37,20 @@ export function findCardByCode(code: string, exceptEmployeeId?: string): string 
   return listCardOwnerIds().find((id) => id !== exceptEmployeeId && String((raw[id] as Record<string, unknown> | undefined)?.code ?? "").trim().toLowerCase() === c) ?? null;
 }
 
+/**
+ * الكود التالي في التسلسل لكارت جديد: أكبر كود رقمي بين الكروت المحفوظة + 1 («1» إن لم يوجد).
+ * الأكواد النصية (مثل A-1) لا تدخل في الحساب. قراءة فقط؛ التفرد يضمنه فحص findCardByCode عند الحفظ.
+ */
+export function nextCardCode(): string {
+  const raw = readRawCards();
+  let max = 0;
+  for (const id of listCardOwnerIds()) {
+    const code = String((raw[id] as Record<string, unknown> | undefined)?.code ?? "").trim();
+    if (/^\d+$/.test(code)) max = Math.max(max, Number(code));
+  }
+  return String(max + 1);
+}
+
 const codeTakenError = (code: string): string => `الكود «${code.trim()}» مسجل بالفعل في كارت موظف آخر.`;
 
 /**
@@ -90,6 +104,28 @@ export function searchEmployeesForCard(query: string): CardPickerSearch {
     withoutCard: all.filter((e) => !hasCardData(e.id)),
     withCard: q ? all.filter((e) => hasCardData(e.id)) : [],
   };
+}
+
+export interface CardSearchHit { employee: HrEmployee; cardCode: string; hasCard: boolean }
+
+/**
+ * بحث شاشة كارت الموظف (زر «بحث» في الهيدر): بالاسم (بعد تطبيع الحروف العربية) أو كود الموظف في جهاز البصمة (ZK)
+ * أو كود الكارت (حقل «الكود»). التطابق التام للكود يأتي أولاً. بلا نص بحث يعيد كل الموظفين. قراءة فقط.
+ */
+export function searchEmployeeCards(query: string): CardSearchHit[] {
+  const raw = readRawCards();
+  const hits: CardSearchHit[] = listEmployees().map((employee) => {
+    const hasCard = hasCardData(employee.id);
+    const cardCode = hasCard ? String((raw[employee.id] as Record<string, unknown> | undefined)?.code ?? "").trim() : "";
+    return { employee, cardCode, hasCard };
+  });
+  const q = normalizeArabic(query);
+  if (!q) return hits;
+  const zk = (h: CardSearchHit) => h.employee.zkCode.trim().toLowerCase();
+  const code = (h: CardSearchHit) => h.cardCode.toLowerCase();
+  const found = hits.filter((h) => normalizeArabic(h.employee.name).includes(q) || zk(h).includes(q) || code(h).includes(q));
+  const exact = (h: CardSearchHit) => zk(h) === q || code(h) === q;
+  return [...found.filter(exact), ...found.filter((h) => !exact(h))];
 }
 
 /**

@@ -11,6 +11,7 @@ import RowContextMenu, { type CloseReason, type ContextMenuItem } from "../compo
 import { shiftOrderRank, shiftTone } from "../components/shiftColors";
 import { DAY_NAMES } from "../services/shiftsStore";
 import { assignmentsLabel } from "../services/employeeSchedule";
+import { hasCardData } from "../services/employeeCardStore";
 import { deleteEmployee, listClassifications, listEmployees, setEmployeesShiftAssignments, updateEmployee } from "../services/employeeDirectory";
 import { listShifts } from "../services/shiftsStore";
 import { loadAllProfiles } from "../services/employeeProfileStore";
@@ -164,7 +165,9 @@ export default function EmployeesListPage() {
   }
   function confirmDelete() {
     if (!deleting) return;
-    deleteEmployee(deleting.id);
+    const r = deleteEmployee(deleting.id);
+    if (!r.ok) { setRowMsg(r.error); setDeleting(null); return; }
+    setRowMsg("");
     setSelected((cur) => { const n = new Set(cur); n.delete(deleting.id); return n; });
     reload();
     setDeleting(null);
@@ -250,7 +253,8 @@ export default function EmployeesListPage() {
         key: "clear", label: "حذف توزيع الشيفتات", icon: <CalendarX />, danger: true, onSelect: () => setClearing(emp),
         disabled: st === "none", hint: "لا يوجد توزيع لحذفه",
       },
-      { key: "delete", label: "حذف الموظف", icon: <UserX />, danger: true, separatorBefore: true, onSelect: () => setDeleting(emp) },
+      { key: "delete", label: "حذف الموظف", icon: <UserX />, danger: true, separatorBefore: true, onSelect: () => setDeleting(emp),
+        disabled: hasCardData(emp.id), hint: "لا يمكن حذف موظف له كارت — ألغِ «فعال» من كارته" },
     ];
   }
 

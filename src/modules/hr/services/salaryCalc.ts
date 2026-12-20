@@ -38,6 +38,16 @@ export function hourlyFromSalary(salary: number, days: number, dailyHours: numbe
   return Number.isFinite(salary) && salary >= 0 && total !== null ? salary / total : null;
 }
 
+/**
+ * قيمة الدقيقة للعرض فقط = قيمة الساعة ÷ 60 (منزلتان عشريتان). لا تُخزَّن: المخزَّن هو hourlyRate وحده.
+ * null إن كانت قيمة الساعة فارغة أو غير رقمية.
+ */
+export function minuteFromHourly(hourlyRate: string): string | null {
+  if (!hourlyRate.trim()) return null;
+  const hourly = parseAmount(hourlyRate);
+  return Number.isFinite(hourly) ? (hourly / 60).toFixed(2) : null;
+}
+
 /** عدد ساعات الشيفت من نظام الحضور (الأكثر تكراراً بين أيامه؛ عند التساوي أقدم يوم). null إن لم تتوفر مواعيد. */
 export function shiftHours(sys: HrShiftSystem | undefined): number | null {
   if (!sys) return null;

@@ -215,10 +215,10 @@ export function WindowManagerProvider({ children }: { children: ReactNode }) {
         const target = lastLocRef.current.get(nextKey) ?? { to: nextKey, state: undefined };
         goTo(target.to, target.state);
       } else {
-        navigate("/workspace");
+        navigate("/workspace", { state: { closedAll: true } });
       }
     } else if (!remaining.length) {
-      navigate("/workspace");
+      navigate("/workspace", { state: { closedAll: true } });
     }
     keys.forEach((k) => {
       lastLocRef.current.delete(k);

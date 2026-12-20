@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { Bell, CalendarDays, ChevronLeft, History, Users, Zap, type LucideIcon } from "lucide-react";
 import { useAuth } from "../../auth/AuthContext";
 import { useWindowManager } from "../../shared/windows/WindowManagerContext";
@@ -49,12 +49,16 @@ function Panel({ title, icon: Icon, children }: { title: string; icon: LucideIco
 
 export default function WelcomePage() {
   const { user } = useAuth();
+  const location = useLocation();
   const { windows, openScreen } = useWindowManager();
   const [now] = useState(() => Date.now());
   const [recent] = useState(() => readRecent(user?.username ?? "").slice(0, 12));
 
   // شاشة الترحيب لا تظهر طالما توجد نوافذ مفتوحة (مثلًا عند الرجوع بزر المتصفح).
   if (windows.length) return <Navigate to={windows[windows.length - 1].key} replace />;
+
+  // بعد «إغلاق جميع النوافذ» لا يظهر شيء في مساحة العمل (الهيدر الرئيسي فقط)؛ الترحيب لفتح النظام بعد تسجيل الدخول.
+  if ((location.state as { closedAll?: boolean } | null)?.closedAll) return null;
 
   return (
     <div className="-mx-4 lg:-mx-6 -mt-2 lg:-mt-3 -mb-4 lg:-mb-6 min-h-[calc(100dvh-100px)] px-4 lg:px-10 pb-4 bg-[#edf4fe] text-slate-800 dark:bg-slate-950 dark:text-slate-100">

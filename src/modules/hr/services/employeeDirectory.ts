@@ -1,5 +1,6 @@
 import type { HrEmployee, HrShiftAssignment } from "../types";
 import { listShifts } from "./shiftsStore";
+import { hasCardData } from "./employeeCardStore";
 import { migrateEmployee, validateAssignments } from "./employeeSchedule";
 
 /**
@@ -140,7 +141,12 @@ export function setEmployeesShiftAssignments(patches: { id: string; shiftAssignm
   return save(merged) ? { ok: true } : { ok: false, error: "تعذّر الحفظ." };
 }
 
+/**
+ * حذف سجل موظف. ممنوع لأي موظف له كارت: الكارت لا يُمسح أبداً، وإيقاف الموظف يتم بإلغاء «فعال» في كارته فقط.
+ * (يُسمح بحذف موظف بلا كارت، ومنه التراجع الداخلي إن فشل حفظ كارت موظف جديد.)
+ */
 export function deleteEmployee(id: string): MutateResult {
+  if (hasCardData(id)) return { ok: false, error: "لا يمكن حذف موظف له كارت. لإيقافه ألغِ «فعال» من كارت الموظف." };
   return save(listEmployees().filter((e) => e.id !== id)) ? { ok: true } : { ok: false, error: "تعذّر الحذف." };
 }
 

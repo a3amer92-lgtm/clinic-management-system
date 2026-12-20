@@ -1,13 +1,14 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, ClipboardList, FileSpreadsheet, Plus, Printer, Search, Trash2, X } from "lucide-react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Check, ChevronLeft, ChevronRight, ClipboardList, Search, Trash2, X } from "lucide-react";
 import { Badge, Button, Card, Input, Modal, Select } from "../../../../shared/ui";
 import PayrollScopeDropdown, { type ScopeLookups } from "./PayrollScopeDropdown";
+import InlineScopeSelect from "./InlineScopeSelect";
 import { listEmployees } from "../../services/employeeDirectory";
 import { listDepartments } from "../../../settings/services/organizationStore";
 import { listMaster } from "../../../settings/services/masterDataStore";
 import { listSalarySystems } from "../../services/salarySystemsStore";
 import {
-  ITEM_KINDS, KIND_LABEL, createPayrollItem, deletePayrollItem, setPayrollItemFlag, formatPct, getPayrollItemUsage, inputFromItem, listPayrollItems,
+  ITEM_KINDS, KIND_LABEL, applyPayrollItemScopes, createPayrollItem, deletePayrollItem, setPayrollItemFlag, formatPct, getPayrollItemUsage, inputFromItem, listPayrollItems,
   loadPayrollItems, matchesItemSearch, emptyPayrollItemInput, setPayrollItemActive, updatePayrollItem,
   type PayrollItemDef, type PayrollItemErrors, type PayrollItemInput, type PayrollItemScope,
 } from "../../services/payrollItemsStore";
@@ -28,8 +29,6 @@ const TYPE_OPTIONS = [{ value: "", label: "الكل" }, { value: "earning", labe
 const STATUS_OPTIONS = [{ value: "", label: "الكل" }, { value: "active", label: "فعال" }, { value: "inactive", label: "غير فعال" }];
 const PAGE_SIZES = ["10", "25", "50", "100"];
 
-const NOT_NOW_HINT = "غير متاح حالياً";
-
 const checkClass = "h-[18px] w-[18px] rounded accent-primary-700";
 /** عناصر إدخال صغيرة داخل الخلية (لا تتجاوز ارتفاع الصف ولا عرض العمود). */
 const cellField = (invalid?: boolean) =>
@@ -41,9 +40,15 @@ const tdClass = "px-(--ui-space-3) py-(--ui-space-2) text-center align-middle";
 
 type Notice = { ok: boolean; text: string } | null;
 
-export default function AdditionalPayrollItemsPanel({ onDeleteAction }: {
+export default function AdditionalPayrollItemsPanel({ onDeleteAction, onAddAction, onSaveAction, onDirtyChange }: {
   /** يُمرّر دالة المسح للصف المحدد (أو null) لزر «حذف» في الهيدر الرئيسي؛ الصفحة الأم هي التي تسجّل أزرار الهيدر. */
   onDeleteAction?: (fn: (() => void) | null) => void;
+  /** يُمرّر دالة «إضافة بند جديد» لزر «إضافة» في الهيدر الرئيسي (لا زر إضافة داخل الشاشة). */
+  onAddAction?: (fn: (() => void) | null) => void;
+  /** يُمرّر دالة حفظ التعديلات المعلّقة (تغيير «موظفي البند» داخل الخلية) لزر «حفظ» في الهيدر الرئيسي. */
+  onSaveAction?: (fn: (() => void) | null) => void;
+  /** يُبلغ الصفحة الأم بوجود تعديلات غير محفوظة (لتفعيل زر الحفظ وتنبيه الخروج). */
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const [items, setItems] = useState<PayrollItemDef[]>(listPayrollItems);
   const [search, setSearch] = useState("");
@@ -56,6 +61,12 @@ export default function AdditionalPayrollItemsPanel({ onDeleteAction }: {
   const [errors, setErrors] = useState<PayrollItemErrors>({});
   const [removing, setRemoving] = useState<PayrollItemDef | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
+  /** تغييرات «موظفي البند» المعلّقة داخل الشاشة (لم تُحفظ بعد): لا تُكتب في المخزن إلا بزر «حفظ» في الهيدر. */
+  const [pending, setPending] = useState<Record<string, PayrollItemScope>>({});
+  /** الخلية الجاري تعديلها بالنقر المزدوج (قائمة منسدلة داخل الخلية). */
+  const [cellEditId, setCellEditId] = useState<string | null>(null);
+  const dirty = Object.keys(pending).length > 0;
+  useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
   /** الصف المحدد بنقرة واحدة (للمسح من الهيدر)؛ النقر المزدوج يفتح التعديل. */
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = items.find((i) => i.id === selectedId) ?? null;
@@ -65,6 +76,14 @@ export default function AdditionalPayrollItemsPanel({ onDeleteAction }: {
     onDeleteAction(selected ? () => { setNotice(null); setRemoving(selected); } : null);
     return () => onDeleteAction(null);
   }, [selected, onDeleteAction]);
+
+  // زر «إضافة» في الهيدر الرئيسي يبدأ صفاً جديداً (بدل الزر الذي كان داخل الشاشة). المعالج عبر ref فلا يُعاد تسجيله كل رسم.
+  const startNewRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (!onAddAction) return;
+    onAddAction(() => startNewRef.current());
+    return () => onAddAction(null);
+  }, [onAddAction]);
 
   // مصادر النطاق من بيانات النظام الموجودة (قراءة فقط) — تُحمَّل عند فتح الشاشة.
   const lookups = useMemo<ScopeLookups>(() => ({
@@ -82,7 +101,9 @@ export default function AdditionalPayrollItemsPanel({ onDeleteAction }: {
   }, [lookups]);
 
   const [openScope, setOpenScope] = useState<string | null>(null);
-  const scopeNames = (it: PayrollItemDef) => it.scope.ids.map((id) => nameOf.get(id) ?? "غير موجود").join("، ");
+  const scopeNames = (scope: PayrollItemScope) => scope.ids.map((id) => nameOf.get(id) ?? "غير موجود").join("، ");
+  const reload = () => setItems(listPayrollItems());
+  const say = (ok: boolean, text: string) => setNotice({ ok, text });
   function toggleFlag(it: PayrollItemDef, flag: "taxable" | "variableSalary" | "addAndDeduct", value: boolean, label: string) {
     const res = setPayrollItemFlag(it.id, flag, value);
     if (!res.ok) { say(false, "تعذّر الحفظ: التخزين في المتصفح غير متاح. لم يتم التغيير."); return; }
@@ -101,6 +122,41 @@ export default function AdditionalPayrollItemsPanel({ onDeleteAction }: {
     return names.length <= 2 ? names.join("، ") : `${names.length} ${mode === "departments" ? "أقسام" : "مسميات"}`;
   }
 
+  const sameScope = (a: PayrollItemScope, b: PayrollItemScope) => a.mode === b.mode && a.ids.length === b.ids.length && a.ids.every((x, i) => x === b.ids[i]);
+  const dropPending = (id: string) => setPending((p) => { if (!(id in p)) return p; const { [id]: _removed, ...rest } = p; return rest; });
+  /** اختيار نطاق جديد من القائمة: يحدّث الحالة المحلية فقط (أو يزيل التعديل المعلّق لو رجع للقيمة المحفوظة). */
+  function pickScope(it: PayrollItemDef, scope: PayrollItemScope) {
+    setCellEditId(null); setNotice(null);
+    if (sameScope(scope, it.scope)) dropPending(it.id);
+    else setPending((p) => ({ ...p, [it.id]: scope }));
+  }
+  function startCellEdit(it: PayrollItemDef) {
+    if (edit) { if (edit.id !== it.id) busyHint(); return; }
+    setNotice(null); setSelectedId(it.id); setOpenScope(null); setCellEditId(it.id);
+  }
+  /** حفظ كل التعديلات المعلّقة مع آلية الحفظ الرئيسية (زر «حفظ» في الهيدر / Ctrl+S)؛ عند الفشل تبقى التعديلات ظاهرة. */
+  function savePending() {
+    if (!dirty) return;
+    setCellEditId(null);
+    const res = applyPayrollItemScopes(pending);
+    if (res.ok) { setPending({}); reload(); say(true, `تم حفظ تعديلات «موظفي البند» (${res.count}).`); return; }
+    if (res.storage) { say(false, "تعذّر الحفظ: التخزين في المتصفح غير متاح. التعديلات ما زالت غير محفوظة."); return; }
+    if (res.missing?.length) {
+      setPending((p) => Object.fromEntries(Object.entries(p).filter(([id]) => !res.missing!.includes(id))));
+      reload(); say(false, "بعض البنود لم تعد موجودة وأُلغيت تعديلاتها. راجع الجدول ثم احفظ من جديد.");
+      return;
+    }
+    const names = Object.keys(res.errors).map((id) => items.find((i) => i.id === id)?.name ?? "").filter(Boolean).join("، ");
+    say(false, `تعذّر الحفظ: بيانات «موظفي البند» غير صالحة${names ? ` (${names})` : ""}. التعديلات ما زالت غير محفوظة.`);
+  }
+  const savePendingRef = useRef(savePending);
+  useEffect(() => { savePendingRef.current = savePending; });
+  useEffect(() => {
+    if (!onSaveAction) return;
+    onSaveAction(() => savePendingRef.current());
+    return () => onSaveAction(null);
+  }, [onSaveAction]);
+
   const filtered = useMemo(() => items.filter((it) =>
     (!type || it.kind === type) && (!status || (status === "active") === it.active) && matchesItemSearch(it, search)), [items, type, status, search]);
 
@@ -114,22 +170,23 @@ export default function AdditionalPayrollItemsPanel({ onDeleteAction }: {
   // لو خرج الصف الجاري تعديله من الصفوف الظاهرة (تغيير بحث/فلتر/صفحة) يُلغى تعديله كي لا يبقى وضع تعديل غير مرئي.
   useEffect(() => { if (edit?.id && !rows.some((r) => r.id === edit.id)) { setEdit(null); setErrors({}); } }, [rows, edit?.id]);
 
-  const reload = () => setItems(listPayrollItems());
-  const say = (ok: boolean, text: string) => setNotice({ ok, text });
 
   /* ---------- التعديل داخل الصف ---------- */
   const busyHint = () => say(false, "احفظ تعديل الصف الجاري أو ألغِه أولاً.");
   function startEdit(it: PayrollItemDef) {
     if (edit) { if (edit.id !== it.id) busyHint(); return; }
     setNotice(null); setErrors({}); setSelectedId(it.id); setOpenScope(null);
-    setEdit({ id: it.id, draft: inputFromItem(it) });
+    setCellEditId(null);
+    const base = inputFromItem(it);
+    setEdit({ id: it.id, draft: pending[it.id] ? { ...base, scope: { mode: pending[it.id].mode, ids: [...pending[it.id].ids] } } : base });
   }
   function startNew() {
     if (edit) { busyHint(); return; }
-    setNotice(null); setErrors({}); setSelectedId(null); setOpenScope(null);
+    setNotice(null); setErrors({}); setSelectedId(null); setOpenScope(null); setCellEditId(null);
     // المبلغ يؤخذ من كارت الموظف افتراضياً (لا عمود للمبلغ في الجدول)؛ الكود يُولَّد عند الحفظ بالتسلسل.
     setEdit({ id: null, draft: { ...emptyPayrollItemInput(), calcMethod: "fromEmployeeCard" } });
   }
+  useEffect(() => { startNewRef.current = startNew; });
   const setDraft = (patch: Partial<PayrollItemInput>) => setEdit((e) => (e ? { ...e, draft: { ...e.draft, ...patch } } : e));
   function cancelEdit() { setEdit(null); setErrors({}); }
   function saveEdit() {
@@ -142,6 +199,7 @@ export default function AdditionalPayrollItemsPanel({ onDeleteAction }: {
       return;
     }
     const created = edit.id === null;
+    if (edit.id) dropPending(edit.id);
     setEdit(null); setErrors({}); reload(); if (created) setSelectedId(res.item.id);
     say(true, created ? `تمت إضافة «${res.item.name}» بكود ${res.item.code}.` : `تم حفظ تعديلات «${res.item.name}».`);
   }
@@ -219,27 +277,45 @@ export default function AdditionalPayrollItemsPanel({ onDeleteAction }: {
   function confirmDelete(it: PayrollItemDef) {
     const res = deletePayrollItem(it.id);
     setRemoving(null);
-    if (res.ok) { reload(); say(true, `تم مسح «${it.name}».`); return; }
+    if (res.ok) { dropPending(it.id); reload(); say(true, `تم مسح «${it.name}».`); return; }
     if (res.reason === "used") { say(false, `لا يمكن مسح «${it.name}» لأنه مستخدم (${res.usage.reasons.join("، ")}).`); return; }
     if (res.reason === "notFound") { reload(); say(false, "هذا البند لم يعد موجوداً."); return; }
     say(false, "تعذّر الحفظ: التخزين في المتصفح غير متاح. لم يتم المسح.");
   }
 
+  /**
+   * خلية «موظفي البند» في وضع العرض: نقر مزدوج = قائمة منسدلة داخل الخلية نفسها (تعديل Inline).
+   * النص الأصلي يبقى في مكانه (مخفياً أثناء التعديل) فلا يتغير عرض العمود ولا ارتفاع الصف.
+   */
+  function scopeCell(it: PayrollItemDef) {
+    const eff = pending[it.id] ?? it.scope;
+    const editingCell = cellEditId === it.id;
+    const changed = it.id in pending;
+    return (
+      <td
+        className={`${tdClass} relative ${changed ? "bg-amber-50 dark:bg-amber-950/20" : ""}`}
+        title={changed ? "تعديل غير محفوظ — اضغط «حفظ» في الهيدر" : undefined}
+        onDoubleClick={(e) => { e.stopPropagation(); startCellEdit(it); }}
+      >
+        <div className={editingCell ? "invisible" : undefined}>
+          {eff.mode === "all" ? scopeLabel(eff) : (
+            <button type="button" className="text-primary-700 underline-offset-2 hover:underline dark:text-primary-300" aria-expanded={openScope === it.id}
+              title={scopeNames(eff)} onClick={() => setOpenScope(openScope === it.id ? null : it.id)}>{scopeLabel(eff)}</button>
+          )}
+          {openScope === it.id && eff.mode !== "all" && <div className="mt-(--ui-space-1) text-(length:--ui-font-size-helper) text-slate-500 dark:text-slate-400">{scopeNames(eff)}</div>}
+        </div>
+        {editingCell && (
+          <InlineScopeSelect systems={lookups.salarySystems} value={eff} currentLabel={scopeLabel(eff)}
+            onPick={(scope) => pickScope(it, scope)} onClose={() => setCellEditId(null)} />
+        )}
+      </td>
+    );
+  }
+
   const removingUsage = removing ? getPayrollItemUsage(removing) : null;
 
   return (
-    <Card
-      title="بنود إضافية للرواتب"
-      subtitle="إدارة بنود الاستحقاقات والاستقطاعات المستخدمة في احتساب رواتب الموظفين"
-      icon={<ClipboardList className="size-4" aria-hidden />}
-      actions={
-        <div className="flex flex-wrap items-center gap-(--ui-space-2)">
-          <Button variant="outline" icon={<Printer className="size-4" aria-hidden />} disabled title={NOT_NOW_HINT}>طباعة</Button>
-          <Button variant="outline" icon={<FileSpreadsheet className="size-4" aria-hidden />} disabled title={NOT_NOW_HINT}>تصدير Excel</Button>
-          <Button icon={<Plus className="size-4" aria-hidden />} onClick={startNew}>إضافة بند جديد</Button>
-        </div>
-      }
-    >
+    <Card>
       <div className="flex flex-col gap-(--ui-section-gap)">
         {notice && (
           <div role={notice.ok ? "status" : "alert"} className={`rounded-(--ui-radius-lg) border px-(--ui-space-3) py-(--ui-space-2) text-(length:--ui-font-size-control) ${
@@ -305,13 +381,7 @@ export default function AdditionalPayrollItemsPanel({ onDeleteAction }: {
                   <td className={tdClass}><input type="checkbox" className={`${checkClass} cursor-pointer`} checked={it.addAndDeduct} aria-label={`خصم وإضافة: ${it.name}`} onChange={(e) => toggleFlag(it, "addAndDeduct", e.target.checked, "خصم وإضافة")} /></td>
                   <td className={`${tdClass} tabular-nums`}>{formatPct(it.employeeInsurancePct)}</td>
                   <td className={`${tdClass} tabular-nums`}>{formatPct(it.hospitalInsurancePct)}</td>
-                  <td className={tdClass}>
-                    {it.scope.mode === "all" ? scopeLabel(it.scope) : (
-                      <button type="button" className="text-primary-700 underline-offset-2 hover:underline dark:text-primary-300" aria-expanded={openScope === it.id}
-                        title={scopeNames(it)} onClick={() => setOpenScope(openScope === it.id ? null : it.id)}>{scopeLabel(it.scope)}</button>
-                    )}
-                    {openScope === it.id && it.scope.mode !== "all" && <div className="mt-(--ui-space-1) text-(length:--ui-font-size-helper) text-slate-500 dark:text-slate-400">{scopeNames(it)}</div>}
-                  </td>
+                  {scopeCell(it)}
                 </tr>
               ))}
             </tbody>
