@@ -14,6 +14,11 @@ export interface PermissionSystem {
   name: string;
   /** عدد الأذونات شهرياً */
   monthlyCount: number;
+  /**
+   * عدد ساعات الإذن الواحد (قيمة رقمية مخزَّنة، تُستخدم في حساب رصيد الساعات الشهري = عدد الأذونات × هذه القيمة).
+   * غائبة (undefined) في الأنظمة القديمة التي لم تُحدَّد لها بعد: يبقى رصيدها مقروءاً من اسم النظام كما كان حتى تُحدَّد.
+   */
+  permissionHours?: number;
 }
 
 /** الأنظمة المبدئية بنفس الترتيب المطلوب (تُستخدم فقط قبل أول حفظ للقائمة). */
@@ -26,6 +31,12 @@ export const DEFAULT_PERMISSION_SYSTEMS: readonly PermissionSystem[] = [
   { id: "none", name: "لا يوجد", monthlyCount: 0 },
   { id: "twice-2h", name: "إذنان شهرياً مدة الإذن ساعتين", monthlyCount: 0 },
 ];
+
+/** عدد ساعات صحيح: رقم ≥ 0 و≤ 24 (يقبل كسوراً مثل 0.5)، أو undefined إن لم يكن مفهوماً/غائباً. */
+export function cleanPermissionHours(v: unknown): number | undefined {
+  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? parseFloat(v) : NaN;
+  return Number.isFinite(n) && n >= 0 && n <= 24 ? Math.round(n * 100) / 100 : undefined;
+}
 
 const defaults = (): PermissionSystem[] => DEFAULT_PERMISSION_SYSTEMS.map((d) => ({ ...d }));
 const normName = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -41,7 +52,10 @@ export function listPermissionSystems(): PermissionSystem[] {
     for (const r of p as Record<string, unknown>[]) {
       if (!r || typeof r !== "object" || typeof r.id !== "string" || !r.id || typeof r.name !== "string") continue;
       const n = typeof r.monthlyCount === "number" ? r.monthlyCount : parseInt(String(r.monthlyCount ?? ""), 10);
-      out.push({ id: r.id, name: r.name, monthlyCount: Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0 });
+      const item: PermissionSystem = { id: r.id, name: r.name, monthlyCount: Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0 };
+      const h = cleanPermissionHours(r.permissionHours);
+      if (h !== undefined) item.permissionHours = h;
+      out.push(item);
     }
     return out;
   } catch {

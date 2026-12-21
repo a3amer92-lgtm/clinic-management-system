@@ -14,6 +14,8 @@ export interface NavScreen {
   path?: string;
   /** اسم الشاشة في الشريط العلوي، عند اختلافه عن اسم القائمة. الافتراضي `label`. */
   pageTitle?: string;
+  /** شاشة معرَّفة (مسار وعنوان ونافذة) لكنها لا تظهر في قوائم التنقل. */
+  hidden?: boolean;
   /** Present when this screen is a submenu grouping child screens. */
   children?: NavScreen[];
 }

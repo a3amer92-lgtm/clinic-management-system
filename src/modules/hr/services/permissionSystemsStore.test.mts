@@ -63,6 +63,15 @@ assert.equal(S.validatePermissionSystemName(L, "إذن شهري", "1"), null); /
 assert.equal(S.validatePermissionSystemName(L, "نظام آخر"), null);
 assert.equal(S.cleanPermissionSystemName("  أ    ب  "), "أ ب");
 
+// عدد ساعات الإذن الواحد: يُحفظ ويُقرأ، والأنظمة القديمة بلا ساعات تبقى بلا ساعات (لا تُشتق من الاسم)، والقيم الفاسدة تُتجاهل
+S.savePermissionSystems([{ id: "h1", name: "أ", monthlyCount: 4, permissionHours: 2 }, { id: "h2", name: "ب", monthlyCount: 1 }]);
+assert.deepEqual(S.listPermissionSystems(), [{ id: "h1", name: "أ", monthlyCount: 4, permissionHours: 2 }, { id: "h2", name: "ب", monthlyCount: 1 }]);
+mem.set(LIST, JSON.stringify([{ id: "a", name: "ج", monthlyCount: 2, permissionHours: "1.5" }, { id: "b", name: "د", monthlyCount: 2, permissionHours: -1 }, { id: "c", name: "هـ", monthlyCount: 2, permissionHours: 99 }, { id: "d", name: "و", monthlyCount: 2, permissionHours: "x" }]));
+assert.deepEqual(S.listPermissionSystems().map((s) => s.permissionHours), [1.5, undefined, undefined, undefined]);
+assert.equal(S.cleanPermissionHours("0"), 0); assert.equal(S.cleanPermissionHours(""), undefined); assert.equal(S.cleanPermissionHours(2.345), 2.35);
+// حفظ اسم/عدد لا يمسّ الساعات
+{ const l = [{ id: "z", name: "ن", monthlyCount: 4, permissionHours: 1 }]; S.savePermissionSystems(l.map((x) => ({ ...x, monthlyCount: 5 }))); assert.equal(S.listPermissionSystems()[0].permissionHours, 1); }
+
 // فشل التخزين
 (globalThis as any).localStorage.setItem = () => { throw new Error("quota"); };
 assert.equal(S.savePermissionSystems(L), false); assert.equal(S.saveSelectedPermissionSystem("1"), false);

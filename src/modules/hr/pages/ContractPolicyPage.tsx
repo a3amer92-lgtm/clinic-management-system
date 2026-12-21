@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Plus, RotateCcw, Save, Trash2, X } from "lucide-react";
 import { Badge, Button, Input, Select, Textarea } from "../../../shared/ui";
-import PageHeader from "../../../shared/ui/PageHeader";
 import { useAuth } from "../../../auth/AuthContext";
 import { useToolbarActions } from "../../../shared/context/ToolbarContext";
 import { useWindowDirty } from "../../../shared/windows/WindowManagerContext";
@@ -411,7 +410,6 @@ export default function ContractPolicyPage() {
 
   return (
     <div className="mx-auto w-full max-w-[1056px] space-y-(--ui-section-gap)">
-      <PageHeader title="سياسة عقود العاملين" subtitle="تحديد القواعد التي تحكم إنشاء وإدارة عقود العاملين" />
 
       <div role="tablist" aria-label="أقسام سياسة العقود" onKeyDown={onTabKey} className="flex gap-(--ui-space-2) overflow-x-auto pb-(--ui-space-1)">
         {POLICY_TABS.map((t) => {

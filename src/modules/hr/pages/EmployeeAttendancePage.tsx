@@ -3,9 +3,14 @@ import EmployeeNameLink from "../components/EmployeeNameLink";
 import {
   Play, RefreshCw, Wifi, Loader2, AlertTriangle, CheckCircle2,
   XCircle, Search, ArrowUp, ArrowDown, Download, Upload,
+  ChevronLeft, ChevronRight, Fingerprint,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { Button, Badge } from "../../../shared/ui";
+import { Button } from "../../../shared/ui";
+import {
+  TONE_CANCEL, TONE_REJECT, TONE_REQUEST, addDays, cellInput, checkClass,
+  fieldClass, stepBtn, tdClass as baseTd, thClass as baseTh,
+} from "../components/ledgerStyles";
 import type { AttendanceRecord, ZkConnectionStatus } from "../types";
 import { pullAttendance, testConnection, validateConnection } from "../services/zkClient";
 import {
@@ -51,12 +56,28 @@ function loadSaved(): { records: AttendanceRecord[]; lastUpdate: string | null }
   }
 }
 
-const fieldClass =
-  "h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-800 " +
-  "focus:outline-none focus:ring-2 focus:ring-primary-100 focus:border-primary-400 disabled:opacity-60 " +
-  "dark:border-slate-600";
-const labelClass = "block text-[11px] font-medium text-slate-500 mb-1";
-const cellClass = "border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm";
+/** خلايا مضغوطة بنفس مقاس شاشة الخصومات والإضافات المرجعية. */
+const thClass = `${baseTh} px-1.5! py-1.5! text-[11.5px]!`;
+const tdClass = `${baseTd} px-1.5! py-1! text-xs!`;
+const inlineLabelClass = "text-[11px] font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap me-1";
+const filterBarClass =
+  "flex flex-wrap 2xl:flex-nowrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2 py-1.5 " +
+  "dark:border-slate-800 dark:bg-slate-900 [--ui-control-height:1.75rem] [--ui-font-size-control:11.5px] [--ui-button-height-sm:1.75rem] [&_label]:mb-0";
+const compactBase = `${fieldClass} h-7! text-[11.5px]!`;
+const compactField = `${compactBase} px-1.5!`;
+const compactDate = `${compactBase} w-28 px-1!`;
+const compactSearch = `${compactBase} w-full ps-7! pe-2!`;
+const badgeBase = "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold whitespace-nowrap";
+const TONE_OK_BADGE =
+  "bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800";
+const PUNCH_BADGE = {
+  in: TONE_OK_BADGE,
+  out: TONE_REQUEST.badge,
+  unknown: TONE_CANCEL.badge,
+} as const;
+const NORMAL_ROW = "bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800/60";
+const SELECTED_ROW = "bg-primary-50/60 hover:bg-primary-100/50 dark:bg-primary-950/30 dark:hover:bg-primary-950/50";
+const UNLINKED_ROW = `${TONE_REJECT.row} cursor-pointer`;
 
 function pad(n: number) { return String(n).padStart(2, "0"); }
 function toDateInput(d: Date) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
@@ -65,11 +86,11 @@ function nowIsoLocal() {
   return `${toDateInput(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
-const STATUS_VIEW: Record<ZkConnectionStatus, { label: string; tone: "slate" | "amber" | "emerald" | "rose" }> = {
-  idle: { label: "لم يُختبر", tone: "slate" },
-  connecting: { label: "جاري الاتصال", tone: "amber" },
-  connected: { label: "متصل", tone: "emerald" },
-  disconnected: { label: "غير متصل", tone: "rose" },
+const STATUS_VIEW: Record<ZkConnectionStatus, { label: string; badge: string; dot: string }> = {
+  idle: { label: "لم يُختبر", badge: TONE_CANCEL.badge, dot: "bg-slate-500 dark:bg-slate-300" },
+  connecting: { label: "جاري الاتصال", badge: TONE_REQUEST.badge, dot: "bg-amber-600 dark:bg-amber-300" },
+  connected: { label: "متصل", badge: TONE_OK_BADGE, dot: "bg-emerald-600 dark:bg-emerald-300" },
+  disconnected: { label: "غير متصل", badge: TONE_REJECT.badge, dot: "bg-rose-600 dark:bg-rose-300" },
 };
 
 type Notice = { kind: "success" | "error" | "info"; text: string } | null;
@@ -279,122 +300,141 @@ export default function EmployeeAttendancePage() {
   const st = STATUS_VIEW[status];
   const busy = pulling || testing;
 
+  /** حقل تاريخ مضغوط مع زرّي اليوم السابق/التالي مطابق لشاشة الخصومات والإضافات. */
+  const dateField = (label: string, short: string, value: string, set: (v: string) => void) => (
+    <div className="flex shrink-0 items-center">
+      <span className={inlineLabelClass}>{short}</span>
+      <button type="button" className={`${stepBtn} h-7! w-4!`} onClick={() => value && set(addDays(value, -1))} disabled={!value || busy}
+        aria-label={`${label}: اليوم السابق`} title="اليوم السابق"><ChevronRight aria-hidden="true" className="w-3 h-3" /></button>
+      <input type="date" dir="ltr" className={`${compactDate} disabled:opacity-60`} value={value} aria-label={label} title={label}
+        onChange={(e) => set(e.target.value)} disabled={busy} />
+      <button type="button" className={`${stepBtn} h-7! w-4!`} onClick={() => value && set(addDays(value, 1))} disabled={!value || busy}
+        aria-label={`${label}: اليوم التالي`} title="اليوم التالي"><ChevronLeft aria-hidden="true" className="w-3 h-3" /></button>
+    </div>
+  );
+
   return (
-    <div className="flex flex-col gap-3" dir="rtl">
-      {/* شريط الأدوات */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-3 flex flex-wrap items-end gap-x-3 gap-y-3">
-        <div className="w-40">
-          <label className={labelClass}>IP</label>
-          <input className={fieldClass} dir="ltr" inputMode="decimal" value={ip}
+    <div className="flex flex-col gap-2 min-h-[calc(100vh-9.5rem)]" dir="rtl">
+      {/* شريط الاتصال والفترة */}
+      <section aria-label="إعدادات جهاز البصمة والفترة" className={filterBarClass}>
+        <div className="flex shrink-0 items-center">
+          <label htmlFor="zk-ip" className={inlineLabelClass}>IP</label>
+          <input id="zk-ip" className={`${compactField} w-32 disabled:opacity-60`} dir="ltr" inputMode="decimal" value={ip}
             onChange={(e) => setIp(e.target.value)} disabled={busy} aria-label="IP Address" />
         </div>
-        <div className="w-24">
-          <label className={labelClass}>Port</label>
-          <input className={fieldClass} dir="ltr" inputMode="numeric" value={port}
+        <div className="flex shrink-0 items-center">
+          <label htmlFor="zk-port" className={inlineLabelClass}>Port</label>
+          <input id="zk-port" className={`${compactField} w-16 disabled:opacity-60`} dir="ltr" inputMode="numeric" value={port}
             onChange={(e) => setPort(e.target.value)} disabled={busy} aria-label="Port" />
         </div>
 
-        <Button variant="outline" icon={testing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wifi className="w-4 h-4" />}
+        <Button size="sm" variant="outline" className="px-2! gap-1! shrink-0 whitespace-nowrap"
+          icon={testing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wifi className="w-3.5 h-3.5" />}
           onClick={handleTest} disabled={busy}>
           اختبار الاتصال
         </Button>
-        <div className="pb-2"><Badge tone={st.tone} dot>{st.label}</Badge></div>
+        <span className={`${badgeBase} shrink-0 ${st.badge}`}>
+          <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />
+          {st.label}
+        </span>
 
-        <Button icon={pulling ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
+        <Button size="sm" className="px-2.5! gap-1! shrink-0 whitespace-nowrap"
+          icon={pulling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
           onClick={() => void runPull()} disabled={busy}>
           {pulling ? "جاري السحب" : "Start"}
         </Button>
 
-        <div className="w-36">
-          <label className={labelClass}>جهاز البصمة (الموديل)</label>
-          <input className={fieldClass} dir="ltr" placeholder="MB2000" value={deviceModel}
+        <div className="flex shrink-0 items-center">
+          <label htmlFor="zk-model" className={inlineLabelClass}>جهاز البصمة (الموديل)</label>
+          <input id="zk-model" className={`${compactField} w-24 disabled:opacity-60`} dir="ltr" placeholder="MB2000" value={deviceModel}
             onChange={(e) => setDeviceModel(e.target.value)} disabled={busy} />
         </div>
-        <div className="w-40">
-          <label className={labelClass}>من</label>
-          <input type="date" className={fieldClass} dir="ltr" value={from} onChange={(e) => setFrom(e.target.value)} disabled={busy} />
-        </div>
-        <div className="w-40">
-          <label className={labelClass}>إلى</label>
-          <input type="date" className={fieldClass} dir="ltr" value={to} onChange={(e) => setTo(e.target.value)} disabled={busy} />
-        </div>
 
-        <label className="flex items-center gap-2 text-sm text-slate-600 pb-2 cursor-pointer select-none">
-          <input type="checkbox" className="w-4 h-4 accent-primary-700" checked={autoRefresh}
+        {dateField("تاريخ من", "من", from, setFrom)}
+        {dateField("تاريخ إلى", "إلى", to, setTo)}
+
+        <label className="inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap text-[11.5px] text-slate-700 dark:text-slate-200 cursor-pointer select-none">
+          <input type="checkbox" className="h-3.5 w-3.5 accent-primary-700" checked={autoRefresh}
             onChange={(e) => setAutoRefresh(e.target.checked)} />
           تحديث تلقائي
         </label>
 
-        <Button variant="outline" className="!w-10 !px-0 !gap-0"
-          icon={<RefreshCw className={`w-4 h-4 ${pulling ? "animate-spin" : ""}`} />}
-          onClick={() => void runPull()} disabled={busy}
-          title="تحديث البيانات" aria-label="تحديث البيانات">
-          <span className="sr-only">تحديث البيانات</span>
-        </Button>
+        <div className="flex shrink-0 items-center gap-1 ms-auto">
+          <Button size="sm" variant="outline" className="w-7 px-0! gap-0!"
+            icon={<RefreshCw className={`w-3.5 h-3.5 ${pulling ? "animate-spin" : ""}`} />}
+            onClick={() => void runPull()} disabled={busy}
+            title="تحديث البيانات" aria-label="تحديث البيانات">
+            <span className="sr-only">تحديث البيانات</span>
+          </Button>
 
-        <input ref={fileInputRef} type="file" accept=".txt,.dat,.csv,text/plain" className="hidden" onChange={(e) => void handleImportFile(e)} />
-        <Button variant="outline" className="!w-10 !px-0 !gap-0" icon={<Upload className="w-4 h-4" />}
-          disabled={busy} onClick={() => fileInputRef.current?.click()}
-          title="استيراد لوجات بصمة من ملف TXT" aria-label="استيراد من ملف TXT">
-          <span className="sr-only">استيراد من ملف TXT</span>
-        </Button>
-
-      </div>
+          <input ref={fileInputRef} type="file" accept=".txt,.dat,.csv,text/plain" className="hidden" onChange={(e) => void handleImportFile(e)} />
+          <Button size="sm" variant="outline" className="w-7 px-0! gap-0!" icon={<Upload className="w-3.5 h-3.5" />}
+            disabled={busy} onClick={() => fileInputRef.current?.click()}
+            title="استيراد لوجات بصمة من ملف TXT" aria-label="استيراد من ملف TXT">
+            <span className="sr-only">استيراد من ملف TXT</span>
+          </Button>
+        </div>
+      </section>
 
       {pulling && (
-        <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden" role="progressbar" aria-label="جاري سحب السجلات">
-          <div className="h-full w-full bg-primary-600 animate-pulse" />
+        <div className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden" role="progressbar" aria-label="جاري سحب السجلات">
+          <div className="h-full w-full bg-primary-700 dark:bg-primary-500 animate-pulse" />
         </div>
       )}
 
       {notice && (
-        <div role="status" className={`flex items-center gap-2 text-sm rounded-xl border px-3 py-2 ${
-          notice.kind === "success" ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-          : notice.kind === "error" ? "border-rose-300 bg-rose-50 text-rose-800"
-          : "border-slate-300 bg-slate-50 text-slate-700"}`}>
+        <div role="status" className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm ${
+          notice.kind === "success"
+            ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"
+            : notice.kind === "error"
+            ? "border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"
+            : "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200"}`}>
           {notice.kind === "success" ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <XCircle className="w-4 h-4 shrink-0" />}
           {notice.text}
         </div>
       )}
 
-      {/* أدوات الجدول */}
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="relative w-64">
-          <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 right-2.5 pointer-events-none" />
-          <input className={`${fieldClass} pr-8`} placeholder="بحث بالاسم أو كود ZK" value={search}
-            onChange={(e) => setSearch(e.target.value)} />
+      {/* شريط البحث والفلاتر */}
+      <section aria-label="فلاتر البحث في الجدول" className={filterBarClass}>
+        <div className="relative flex-1 min-w-44 max-w-64">
+          <Search aria-hidden="true" className="w-3.5 h-3.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-2 pointer-events-none" />
+          <input className={compactSearch} placeholder="بحث بالاسم أو كود ZK" value={search}
+            onChange={(e) => setSearch(e.target.value)} aria-label="بحث بالاسم أو كود ZK" />
         </div>
-        <select className={`${fieldClass} !w-40`} value={punchFilter} onChange={(e) => setPunchFilter(e.target.value)} aria-label="نوع الحركة">
+        <select className={`${compactField} w-36 shrink-0`} value={punchFilter} onChange={(e) => setPunchFilter(e.target.value)} aria-label="نوع الحركة">
           <option value="all">كل الحركات</option>
           <option value="in">حضور</option>
           <option value="out">انصراف</option>
           <option value="unknown">غير محدد</option>
         </select>
-        <div className="w-40">
-          <input type="date" className={fieldClass} dir="ltr" value={dayFilter} onChange={(e) => setDayFilter(e.target.value)} aria-label="تصفية بتاريخ" />
+        <div className="flex shrink-0 items-center">
+          <span className={inlineLabelClass}>اليوم</span>
+          <input type="date" className={compactDate} dir="ltr" value={dayFilter} onChange={(e) => setDayFilter(e.target.value)} aria-label="تصفية بتاريخ" />
         </div>
-        {dayFilter && <Button variant="ghost" size="sm" onClick={() => setDayFilter("")}>مسح التاريخ</Button>}
-        {selectedCount > 0 && <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>إلغاء التحديد</Button>}
-      </div>
+        {dayFilter && <Button variant="outline" size="sm" className="px-2!" onClick={() => setDayFilter("")}>مسح التاريخ</Button>}
+        {selectedCount > 0 && <Button variant="outline" size="sm" className="px-2!" onClick={() => setSelected(new Set())}>إلغاء التحديد</Button>}
+      </section>
 
       {/* الجدول */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-auto max-h-[calc(100vh-420px)] min-h-[260px]">
-        <table dir="rtl" className="w-full min-w-[900px] border-collapse">
+      <section aria-label="جدول حركات البصمة"
+        className="flex-1 min-h-[320px] overflow-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <table dir="rtl" className="w-full min-w-[960px] border-collapse">
           <thead className="sticky top-0 z-10">
-            <tr className="bg-primary-50 dark:bg-slate-800 text-slate-700 text-sm font-bold">
-              <th className={`${cellClass} w-36 text-center`}>جهاز البصمة</th>
-              <th className={`${cellClass} w-40 text-center`}>تاريخ القراءة</th>
-              <th className={`${cellClass} w-28 text-center`}>نوع الحركة</th>
-              <th className={`${cellClass} w-44 text-center`}>
-                <button className="inline-flex items-center gap-1 font-bold" onClick={() => setSortDesc((v) => !v)}>
-                  تاريخ الحركة {sortDesc ? <ArrowDown className="w-3.5 h-3.5" /> : <ArrowUp className="w-3.5 h-3.5" />}
+            <tr>
+              <th scope="col" className={`${thClass} w-32`}>جهاز البصمة</th>
+              <th scope="col" className={`${thClass} w-36`}>تاريخ القراءة</th>
+              <th scope="col" className={`${thClass} w-24`}>نوع الحركة</th>
+              <th scope="col" className={`${thClass} w-40`}>
+                <button type="button" className="inline-flex items-center gap-1 font-bold text-white hover:text-blue-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded"
+                  onClick={() => setSortDesc((v) => !v)}>
+                  تاريخ الحركة {sortDesc ? <ArrowDown aria-hidden="true" className="w-3.5 h-3.5" /> : <ArrowUp aria-hidden="true" className="w-3.5 h-3.5" />}
                 </button>
               </th>
-              <th className={`${cellClass} w-24 text-center`}>كود ZK</th>
-              <th className={`${cellClass} w-60 text-center`}>الموظف</th>
-              <th className={`${cellClass} w-52`}>ملاحظات</th>
-              <th className={`${cellClass} w-12 text-center`}>
-                <input ref={headCheckRef} type="checkbox" className="w-4 h-4 accent-primary-700" checked={allVisibleSelected}
+              <th scope="col" className={`${thClass} w-20`}>كود ZK</th>
+              <th scope="col" className={`${thClass} min-w-44`}>الموظف</th>
+              <th scope="col" className={`${thClass} min-w-44`}>ملاحظات</th>
+              <th scope="col" className={`${thClass} w-10`}>
+                <input ref={headCheckRef} type="checkbox" className={`${checkClass} h-4! w-4! align-middle`} checked={allVisibleSelected}
                   onChange={toggleAll} aria-label="تحديد الكل" />
               </th>
             </tr>
@@ -402,78 +442,80 @@ export default function EmployeeAttendancePage() {
           <tbody>
             {visible.length === 0 && (
               <tr>
-                <td colSpan={8} className="text-center text-sm text-slate-400 py-16 border border-slate-200 dark:border-slate-700">
+                <td colSpan={8} className="py-16 text-center text-sm text-slate-500 dark:text-slate-400">
+                  <Fingerprint aria-hidden="true" className="mx-auto mb-2 w-8 h-8 text-slate-300 dark:text-slate-600" />
                   {inRange.length === 0 && rows.length === 0 ? "لا توجد سجلات. أدخل بيانات الجهاز واضغط Start لسحب الحركات." : inRange.length === 0 ? "لا توجد بصمات في الفترة المحددة." : "لا توجد سجلات مطابقة للتصفية."}
                 </td>
               </tr>
             )}
             {visible.map(({ rec: r, punch, fromShift }) => (
               <tr key={r.key}
-                className={`${!r.employeeName ? "bg-rose-50 dark:bg-rose-950/20 cursor-pointer" : selected.has(r.key) ? "bg-primary-50/60 dark:bg-primary-950/20" : ""}`}
+                className={`border-y border-slate-200/80 dark:border-slate-700/70 transition-colors ${!r.employeeName ? UNLINKED_ROW : selected.has(r.key) ? SELECTED_ROW : NORMAL_ROW}`}
                 title={!r.employeeName ? "اضغط مرتين لتسجيل الموظف" : undefined}
                 onDoubleClick={!r.employeeName ? () => navigate(`/settings/hr/add-employee?zk=${encodeURIComponent(r.zkCode)}&from=employee-attendance`) : undefined}>
-                <td className={`${cellClass} text-center`}>{r.deviceLabel}</td>
-                <td className={`${cellClass} tabular-nums text-center`} dir="ltr"><DateTimeCell value={formatRecordTime(r.readAt)} /></td>
-                <td className={`${cellClass} text-center`} title={fromShift ? "محسوب من مواعيد شيفت الموظف" : undefined}>
-                  <Badge size="sm" dot tone={punch === "in" ? "emerald" : punch === "out" ? "amber" : "slate"}>
+                <td className={`${tdClass} text-center`}>{r.deviceLabel}</td>
+                <td className={`${tdClass} tabular-nums text-center`} dir="ltr"><DateTimeCell value={formatRecordTime(r.readAt)} /></td>
+                <td className={`${tdClass} text-center`} title={fromShift ? "محسوب من مواعيد شيفت الموظف" : undefined}>
+                  <span className={`${badgeBase} ${PUNCH_BADGE[punch]}`}>
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
                     {punch === "in" ? "حضور" : punch === "out" ? "انصراف" : (r.punchRaw ?? "غير محدد")}
-                  </Badge>
+                  </span>
                 </td>
-                <td className={`${cellClass} tabular-nums text-center`} dir="ltr"><DateTimeCell value={formatRecordTime(r.recordTime)} /></td>
-                <td className={`${cellClass} tabular-nums text-center`} dir="ltr">{r.zkCode}</td>
-                <td className={`${cellClass} text-center`}>
+                <td className={`${tdClass} tabular-nums text-center`} dir="ltr"><DateTimeCell value={formatRecordTime(r.recordTime)} /></td>
+                <td className={`${tdClass} tabular-nums text-center`} dir="ltr">{r.zkCode}</td>
+                <td className={`${tdClass} text-center font-medium`}>
                   {r.employeeName ? (
-                    <EmployeeNameLink employeeId={r.employeeId} className="text-slate-800">{r.employeeName}</EmployeeNameLink>
+                    <EmployeeNameLink employeeId={r.employeeId} className="text-slate-800 dark:text-slate-100">{r.employeeName}</EmployeeNameLink>
                   ) : (
-                    <Badge tone="rose" size="sm"><AlertTriangle className="w-3 h-3" />الموظف غير مسجل</Badge>
+                    <span className={`${badgeBase} ${TONE_REJECT.badge}`}><AlertTriangle aria-hidden="true" className="w-3 h-3" />الموظف غير مسجل</span>
                   )}
                 </td>
-                <td className={`${cellClass} !p-1`}>
-                  <input className="h-8 w-full bg-transparent px-2 text-sm focus:outline-none focus:bg-white focus:ring-1 focus:ring-primary-300 rounded"
+                <td className={`${baseTd} p-0.5! text-xs!`}>
+                  <input className={`${cellInput} h-7! px-1.5! text-xs!`}
                     value={r.note} onChange={(e) => setNote(r.key, e.target.value)} aria-label="ملاحظة" />
                 </td>
-                <td className={`${cellClass} text-center`}>
-                  <input type="checkbox" className="w-4 h-4 accent-primary-700" checked={selected.has(r.key)}
+                <td className={`${tdClass} text-center`}>
+                  <input type="checkbox" className={`${checkClass} h-4! w-4! align-middle`} checked={selected.has(r.key)}
                     onChange={() => toggleOne(r.key)} aria-label={`تحديد السجل ${r.zkCode}`} />
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-      </div>
+      </section>
 
-      {/* التذييل */}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-600">
-        <span>السجل <b className="text-primary-700">{visible.length} / {inRange.length}</b></span>
-        <span className="text-xs text-slate-500" dir="rtl">
-          الفترة المعروضة: <b dir="ltr">{from || "—"} → {to || "—"}</b>
-          {rows.length > inRange.length && <> — مخفي خارج الفترة: <b>{rows.length - inRange.length}</b></>}
+      {/* الشريط السفلي */}
+      <footer className="flex flex-wrap items-center gap-x-6 gap-y-1.5 rounded-2xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200">
+        <span className="tabular-nums">السجل <b className="text-primary-700 dark:text-primary-400">{visible.length} / {inRange.length}</b></span>
+        <span className="text-slate-500 dark:text-slate-400" dir="rtl">
+          الفترة المعروضة: <b dir="ltr" className="tabular-nums">{from || "—"} → {to || "—"}</b>
+          {rows.length > inRange.length && <> — مخفي خارج الفترة: <b className="tabular-nums">{rows.length - inRange.length}</b></>}
         </span>
-        <span>المحدد: <b>{selectedCount}</b></span>
-        <span>غير مرتبط بموظف: <b className={unlinkedCount ? "text-rose-600" : ""}>{unlinkedCount}</b></span>
-        <span className="text-xs text-slate-400">
+        <span className="tabular-nums">المحدد: <b>{selectedCount}</b></span>
+        <span className="tabular-nums">غير مرتبط بموظف: <b className={unlinkedCount ? "text-rose-600 dark:text-rose-400" : ""}>{unlinkedCount}</b></span>
+        <span className="text-slate-500 dark:text-slate-400 tabular-nums">
           آخر تحديث: {lastUpdate ? formatRecordTime(lastUpdate) : "—"}
         </span>
         <div className="ms-auto flex items-center gap-2">
           {/* الترحيل خطوة منفصلة عن Start. لا يوجد حالياً تكامل مع نظام الحضور والانصراف (الشاشة placeholder). */}
-          <span className="text-xs text-slate-400">الترحيل غير متاح: لا يوجد نظام حضور وانصراف مرتبط بعد</span>
-          <Button variant="outline" icon={<Download className="w-4 h-4" />} disabled
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">الترحيل غير متاح: لا يوجد نظام حضور وانصراف مرتبط بعد</span>
+          <Button size="sm" variant="outline" className="px-2.5! gap-1!" icon={<Download className="w-3.5 h-3.5" />} disabled
             title="لا يوجد تكامل مع نظام الحضور والانصراف حالياً">
             ترحيل إلى الحضور والانصراف
           </Button>
         </div>
-      </div>
+      </footer>
     </div>
   );
 }
 
-/** التاريخ بلون والوقت بلون أخف/مختلف، في منتصف الخلية (الصيغة: yyyy/mm/dd HH:mm). */
+/** التاريخ بلون والوقت بلون مميز، في منتصف الخلية (الصيغة: yyyy/mm/dd HH:mm). */
 function DateTimeCell({ value }: { value: string }) {
   const [date, time] = value.split(" ");
   return (
-    <span className="inline-flex items-center justify-center gap-2 whitespace-nowrap">
-      <span className="text-slate-700 dark:text-slate-200">{date}</span>
-      {time && <span className="text-primary-600 dark:text-primary-400 font-medium">{time}</span>}
-    </span>
+    <bdi className="inline-flex items-center justify-center gap-2 whitespace-nowrap">
+      <span className="text-slate-500 dark:text-slate-400">{date}</span>
+      {time && <span className="text-primary-700 dark:text-primary-400 font-semibold">{time}</span>}
+    </bdi>
   );
 }

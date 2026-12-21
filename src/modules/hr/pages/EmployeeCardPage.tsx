@@ -1,6 +1,6 @@
-import { useMemo, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  AlertTriangle, Briefcase, Calculator, CheckCircle2, ChevronDown, FolderOpen, IdCard, Info, ListPlus, NotebookText,
+  AlertTriangle, Briefcase, Calculator, CheckCircle2, FolderOpen, IdCard, Info, ListPlus, NotebookText,
   Plus, Save, Search, Settings, Trash2, UserPlus, X,
 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
@@ -16,6 +16,8 @@ import { basisFromName, emptyCardData, hasCardData, loadCardData, usedValues } f
 import { createEmployeeCard, createEmployeeWithCard, employeeHasCard, nextCardCode, saveEmployeeCard } from "../services/employeeLinks";
 import { missingRequiredFields, type RequiredCardKey } from "../services/employeeCardRequired";
 import EmployeeCardPickerDialog from "../components/EmployeeCardPickerDialog";
+import EmployeeKpiPanel from "../components/EmployeeKpiPanel";
+import { loadEmployeeKpis } from "../services/employeeKpis";
 import EmployeeCardSearchDialog from "../components/EmployeeCardSearchDialog";
 import { useHeaderShortcuts } from "../components/useHeaderShortcuts";
 import { useToolbarActions } from "../../../shared/context/ToolbarContext";
@@ -29,21 +31,13 @@ import "./EmployeeCardPage.css";
 
 /**
  * الإعدادات ← الموارد البشرية ← كارت الموظف.
- * إعادة بناء حرفية للتصميم المعتمد (1452 × 1083): كل عنصر له إحداثياته بوحدات التصميم (U)،
- * والشاشة نفسها تتناسب مع العرض المتاح بدون transform أو zoom.
+ * تخطيط متجاوب يعتمد على توكنز التصميم الموحدة (--ui-*) بدون إحداثيات مطلقة أو zoom،
+ * مع الحفاظ على نفس ترتيب الحقول والأقسام والهوية البصرية.
  */
 
 type Draft = EmployeeCardData & { name: string; zkCode: string };
 type StrKey = { [K in keyof Draft]-?: Draft[K] extends string ? K : never }[keyof Draft];
 type BoolKey = { [K in keyof Draft]-?: Draft[K] extends boolean ? K : never }[keyof Draft];
-
-/** ارتفاع صف جدول «بنود إضافية للراتب». */
-const LINE_ROW_H = 23;
-const W = 1452;
-/** ارتفاع المساحة التي كان يشغلها الهيدر المحذوف (يُزاح المحتوى لأعلى بهذا المقدار دون تغيير أي إحداثي داخلي). */
-const TOP_CUT = 70;
-const H = 1083;
-const U = (n: number) => `calc(${n} * var(--u))`;
 
 function blankDraft(): Draft {
   return { ...emptyCardData(), name: "", zkCode: "", code: nextCardCode() }; // كود تسلسلي تلقائي لكل كارت جديد
@@ -90,31 +84,6 @@ function salaryError(k: SalaryField, v: string): string | null {
 
 /* ---------------- عناصر العرض ---------------- */
 
-/** نص بحافته اليمنى عند xr ومركزه الرأسي عند y. */
-function T({ xr, y, size = 16, cls = "", children, bold }: { xr: number; y: number; size?: number; cls?: string; bold?: boolean; children: ReactNode }) {
-  return (
-    <span className={`ec-lbl ${cls}`}
-      style={{ right: U(W - xr), top: U(y - size), height: U(size * 2), fontSize: U(size), fontWeight: bold ? 700 : undefined }}>
-      {children}
-    </span>
-  );
-}
-/** نص بحافته اليسرى عند x (للنصوص اللاتينية). */
-function TL({ x, y, size = 16, cls = "", children, bold }: { x: number; y: number; size?: number; cls?: string; bold?: boolean; children: ReactNode }) {
-  return (
-    <span className={`ec-lbl ec-ltr ${cls}`}
-      style={{ left: U(x), top: U(y - size), height: U(size * 2), fontSize: U(size), fontWeight: bold ? 700 : undefined, direction: "ltr" }}>
-      {children}
-    </span>
-  );
-}
-const box = (x: number, y: number, w: number, h: number): CSSProperties => ({ left: U(x), top: U(y), width: U(w), height: U(h) });
-function Chev({ x, y, size = 12, color }: { x: number; y: number; size?: number; color?: string }) {
-  return (
-    <ChevronDown className="ec-abs" style={{ left: U(x), top: U(y), width: U(size), height: U(size), color: color ?? "var(--ec-muted)", pointerEvents: "none" }} strokeWidth={3} />
-  );
-}
-
 interface Ctx {
   d: Draft;
   set: (k: StrKey, v: string) => void;
@@ -122,42 +91,85 @@ interface Ctx {
   errors: Partial<Record<"name" | "zkCode" | RequiredCardKey | SalaryField, string>>;
 }
 
-function F({ c, k, x, y, w, h = 26, cls = "ec-line", size = 16.5, align, list, readOnly, fmtKind, type = "text", value, ltr, bold, placeholder, pad, label }: {
-  c: Ctx; k?: StrKey; x: number; y: number; w: number; h?: number; cls?: string; size?: number; align?: "center" | "left";
-  list?: string; readOnly?: boolean; fmtKind?: "money" | "dec2"; type?: "text" | "password"; value?: string; ltr?: boolean; bold?: boolean; placeholder?: string; pad?: number; label?: string;
+function F({
+  c, k, cls = "ec-line", align, list, readOnly, fmtKind, type = "text", value, ltr, bold, placeholder, label, className = "",
+}: {
+  c: Ctx; k?: StrKey; cls?: string; align?: "center" | "left"; list?: string; readOnly?: boolean;
+  fmtKind?: "money" | "dec2"; type?: "text" | "password"; value?: string; ltr?: boolean; bold?: boolean;
+  placeholder?: string; label?: string; className?: string;
 }) {
   const err = k ? c.errors[k as keyof Ctx["errors"]] : undefined;
   return (
     <input
-      type={type} className={`${cls} ${align === "center" ? "ec-center" : ""} ${ltr ? "ec-ltr" : ""} ${bold ? "ec-bold" : ""} ${err ? "ec-err" : ""}`}
-      style={{ ...box(x, y, w, h), fontSize: U(size), ...(pad !== undefined ? { paddingInline: U(pad) } : null) }}
-      value={value ?? (k ? c.d[k] : "")} readOnly={readOnly} list={list} title={err} placeholder={placeholder} aria-label={label} aria-invalid={!!err}
-      autoComplete="off" spellCheck={false}
+      type={type}
+      className={`${cls} ${align === "center" ? "ec-center" : ""} ${ltr ? "ec-ltr" : ""} ${bold ? "ec-bold" : ""} ${err ? "ec-err" : ""} ${className}`}
+      value={value ?? (k ? c.d[k] : "")}
+      readOnly={readOnly}
+      list={list}
+      title={err}
+      placeholder={placeholder}
+      aria-label={label}
+      aria-invalid={!!err}
+      autoComplete="off"
+      spellCheck={false}
       onChange={k && !readOnly ? (e) => c.set(k, e.target.value) : undefined}
       onBlur={k && fmtKind && !readOnly ? (e) => { const v = format(e.target.value, fmtKind); if (v !== e.target.value) c.set(k, v); } : undefined}
     />
   );
 }
+
+/** صف حقل قياسي داخل الشبكة: تسمية على اليمين + حقل يملأ المساحة المتبقية. */
+function FieldRow({
+  label, blue, bold, labelW = "w-[74px]", children, className = "",
+}: {
+  label: ReactNode; blue?: boolean; bold?: boolean; labelW?: string; children: ReactNode; className?: string;
+}) {
+  return (
+    <div className={`flex min-w-0 items-center gap-2 ${className}`}>
+      <span className={`ec-lbl shrink-0 ${labelW} ${blue ? "blue" : ""} ${bold ? "bold" : ""}`}>{label}</span>
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
+}
+
 /**
  * قيمة الدقيقة. المخزَّن يبقى «قيمة الساعة» (hourlyRate) كما هو،
  * فكل الحسابات الأخرى (التأخير، الحركات، المسير) لا تتغير: الدقيقة = الساعة ÷ 60.
  * - الوضع العادي (أنظمة الشيفتات): عرض وإدخال، والإدخال يُحوَّل إلى الساعة (× 60).
  * - readOnly (نظام «عدد ساعات»): عرض فقط من قيمة الساعة المُدخلة، ولا يمكن تعديله.
  */
-function MinuteRateField({ c, x, y, w, h, size, placeholder, readOnly }: { c: Ctx; x: number; y: number; w: number; h: number; size: number; placeholder?: string; readOnly?: boolean }) {
+function MinuteRateField({ c, placeholder, readOnly }: { c: Ctx; placeholder?: string; readOnly?: boolean }) {
   const [text, setText] = useState<string | null>(null);
   const derived = minuteFromHourly(c.d.hourlyRate);
   if (readOnly) {
     return (
-      <input type="text" readOnly tabIndex={-1} className="ec-grey ec-center" style={{ ...box(x, y, w, h), fontSize: U(size), cursor: "default", pointerEvents: "none" }}
-        value={derived ?? ""} placeholder={placeholder} aria-label="قيمة الدقيقة" autoComplete="off" spellCheck={false} />
+      <input
+        type="text"
+        readOnly
+        tabIndex={-1}
+        className="ec-grey ec-center tabular-nums"
+        style={{ cursor: "default", pointerEvents: "none" }}
+        value={derived ?? ""}
+        placeholder={placeholder}
+        aria-label="قيمة الدقيقة"
+        autoComplete="off"
+        spellCheck={false}
+      />
     );
   }
   const shown = derived ?? c.d.hourlyRate; // عرض فقط: منزلتان عشريتان
   const err = c.errors.hourlyRate;
   return (
-    <input type="text" className={`ec-box ec-center ${err ? "ec-err" : ""}`} style={{ ...box(x, y, w, h), fontSize: U(size) }}
-      value={text ?? shown} placeholder={placeholder} aria-label="قيمة الدقيقة" aria-invalid={!!err} title={err} autoComplete="off" spellCheck={false}
+    <input
+      type="text"
+      className={`ec-box ec-center tabular-nums ${err ? "ec-err" : ""}`}
+      value={text ?? shown}
+      placeholder={placeholder}
+      aria-label="قيمة الدقيقة"
+      aria-invalid={!!err}
+      title={err}
+      autoComplete="off"
+      spellCheck={false}
       onFocus={() => setText(shown)}
       onChange={(e) => setText(e.target.value)}
       onBlur={(e) => {
@@ -167,22 +179,29 @@ function MinuteRateField({ c, x, y, w, h, size, placeholder, readOnly }: { c: Ct
         if (raw === "") { c.set("hourlyRate", ""); return; }
         const m = parseAmount(raw);
         c.set("hourlyRate", Number.isFinite(m) ? format((m * 60).toFixed(2), "money") : raw);
-      }} />
+      }}
+    />
   );
 }
-/** قائمة المسميات الفعالة؛ القيمة الحالية تبقى ظاهرة حتى لو أُوقفت أو كانت مكتوبة سابقاً. */
+
+/** قائمة أنظمة التأخير الفعالة؛ القيمة الحالية تبقى ظاهرة حتى لو أُوقفت أو كانت مكتوبة سابقاً. */
 function LateSystemSelect({ c }: { c: Ctx }) {
   const [systems, setSystems] = useState(listLateSystems);
   useEffect(() => { setSystems(listLateSystems()); }, []);
   const linked = systems.find((s) => (c.d.lateSystemId ? s.id === c.d.lateSystemId : s.name === c.d.lateSystem));
   const value = linked?.id ?? (c.d.lateSystem ? "__text" : "");
   return (
-    <select aria-label="نظام التأخير" className={`ec-line ec-box ${c.errors.lateSystem ? "ec-err" : ""}`} title={c.errors.lateSystem} style={{ ...box(1090, 590, 187, 30), fontSize: U(15) }} value={value}
+    <select
+      aria-label="نظام التأخير"
+      className={`ec-box ${c.errors.lateSystem ? "ec-err" : ""}`}
+      title={c.errors.lateSystem}
+      value={value}
       onChange={(e) => {
         const s = systems.find((x) => x.id === e.target.value);
         c.set("lateSystemId", s?.id ?? "");
         c.set("lateSystem", s?.name ?? "");
-      }}>
+      }}
+    >
       <option value="" />
       {value === "__text" && <option value="__text">{c.d.lateSystem} (غير مربوط)</option>}
       {systems.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -190,25 +209,31 @@ function LateSystemSelect({ c }: { c: Ctx }) {
   );
 }
 
-function JobTitleSelect({ c, x, y, w }: { c: Ctx; x: number; y: number; w: number }) {
+function JobTitleSelect({ c }: { c: Ctx }) {
   const [titles, setTitles] = useState(() => listMaster("jobTitles"));
   // يُعاد التحميل عند إظهار النافذة من جديد.
   useEffect(() => { setTitles(listMaster("jobTitles")); }, []);
   const linked = titles.find((t) => (c.d.jobTitleId ? t.id === c.d.jobTitleId : t.name === c.d.jobTitle));
   const value = linked?.id ?? (c.d.jobTitle ? "__text" : "");
   return (
-    <select aria-label="المسمى الوظيفي" className={`ec-line ec-bold ${c.errors.jobTitle ? "ec-err" : ""}`} title={c.errors.jobTitle} style={{ ...box(x, y, w, 26), fontSize: U(16) }} value={value}
+    <select
+      aria-label="المسمى الوظيفي"
+      className={`ec-line ec-bold ${c.errors.jobTitle ? "ec-err" : ""}`}
+      title={c.errors.jobTitle}
+      value={value}
       onChange={(e) => {
         const t = titles.find((x) => x.id === e.target.value);
         c.set("jobTitleId", t?.id ?? "");
         c.set("jobTitle", t?.name ?? "");
-      }}>
+      }}
+    >
       <option value="" />
       {value === "__text" && <option value="__text">{c.d.jobTitle}</option>}
       {titles.filter((t) => t.active || t.id === value).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
     </select>
   );
 }
+
 /**
  * قائمة اختيار مربوطة بشاشة أخرى (وحدات / أقسام / أنظمة إجازات / أنظمة استئذان) على نفس نمط المسمى الوظيفي:
  * يُحفظ المعرّف + الاسم، والقيمة الحالية تبقى ظاهرة حتى لو أُوقفت أو حُذفت أو كانت مكتوبة سابقاً.
@@ -219,9 +244,8 @@ const loadSections = (): LinkItem[] => listDepartments();
 const loadLeaveSystems = (): LinkItem[] => listLeaveSystems();
 const loadPermissionSystems = (): LinkItem[] => listPermissionSystems().map((p) => ({ ...p, active: true }));
 
-function LinkedSelect({ c, x, y, w, h = 26, size = 16, label, idKey, nameKey, load, cls = "ec-line ec-bold" }: {
-  c: Ctx; x: number; y: number; w: number; h?: number; size?: number; label: string;
-  idKey: StrKey; nameKey: StrKey; load: () => LinkItem[]; cls?: string;
+function LinkedSelect({ c, label, idKey, nameKey, load, cls = "ec-line ec-bold" }: {
+  c: Ctx; label: string; idKey: StrKey; nameKey: StrKey; load: () => LinkItem[]; cls?: string;
 }) {
   const [items, setItems] = useState(load);
   // يُعاد التحميل عند إظهار النافذة من جديد.
@@ -230,12 +254,17 @@ function LinkedSelect({ c, x, y, w, h = 26, size = 16, label, idKey, nameKey, lo
   const linked = items.find((t) => (id ? t.id === id : t.name === name));
   const value = linked?.id ?? (name ? "__text" : "");
   return (
-    <select aria-label={label} className={`${cls} ${c.errors[nameKey as keyof Ctx["errors"]] ? "ec-err" : ""}`} title={c.errors[nameKey as keyof Ctx["errors"]]} style={{ ...box(x, y, w, h), fontSize: U(size) }} value={value}
+    <select
+      aria-label={label}
+      className={`${cls} ${c.errors[nameKey as keyof Ctx["errors"]] ? "ec-err" : ""}`}
+      title={c.errors[nameKey as keyof Ctx["errors"]]}
+      value={value}
       onChange={(e) => {
         const t = items.find((i) => i.id === e.target.value);
         c.set(idKey, t?.id ?? "");
         c.set(nameKey, t?.name ?? "");
-      }}>
+      }}
+    >
       <option value="" />
       {value === "__text" && <option value="__text">{name} (غير مربوط)</option>}
       {items.filter((t) => t.active || t.id === value).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -243,17 +272,21 @@ function LinkedSelect({ c, x, y, w, h = 26, size = 16, label, idKey, nameKey, lo
   );
 }
 
-function Chk({ c, k, x, y }: { c: Ctx; k: BoolKey; x: number; y: number }) {
-  return <input type="checkbox" style={{ left: U(x), top: U(y) }} checked={c.d[k]} onChange={(e) => c.setBool(k, e.target.checked)} />;
+function Chk({ c, k, label, className = "" }: { c: Ctx; k: BoolKey; label: ReactNode; className?: string }) {
+  return (
+    <label className={`inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap ${className}`}>
+      <input type="checkbox" checked={c.d[k]} onChange={(e) => c.setBool(k, e.target.checked)} />
+      <span className="ec-lbl">{label}</span>
+    </label>
+  );
 }
 
-const SIDE_LINKS_R = ["حركات الحضور والانصراف", "تفاصيل الحضور والانصراف","خصومات ومكافأت","الأجازات", "الأذونات","السلف"];
-const SIDE_LINKS_L: string[] = [];
-const KINDS: { v: Draft["kind"]; label: string; cx: number; lr: number }[] = [
-  { v: "regular", label: "موظف", cx: 1049, lr: 1031 },
-  { v: "doctor", label: "طبيب", cx: 967, lr: 949 },
-  { v: "trainee", label: "تمريض", cx: 886, lr: 865 },
-  { v: "report", label: "ذكر", cx: 797, lr: 777 },
+const SIDE_LINKS_R = ["حركات الحضور والانصراف", "تفاصيل الحضور والانصراف", "خصومات ومكافأت", "الأجازات", "الأذونات", "السلف"];
+const KINDS: { v: Draft["kind"]; label: string }[] = [
+  { v: "regular", label: "موظف" },
+  { v: "doctor", label: "طبيب" },
+  { v: "trainee", label: "تمريض" },
+  { v: "report", label: "ذكر" },
 ];
 
 export default function EmployeeCardPage() {
@@ -279,6 +312,8 @@ export default function EmployeeCardPage() {
   const [rev, setRev] = useState(0);
 
   const current = isNew ? null : emps[idx] ?? null;
+  // مؤشرات الحضور والإجازات للموظف المعروض (تتحدث عند الانتقال لكارت آخر؛ بلا موظف = أصفار).
+  const kpis = useMemo(() => loadEmployeeKpis(current?.id ?? ""), [current?.id]);
   /** موظف موجود في السجل وليس له كارت بعد: الحفظ هنا ينشئ الكارت فقط ويربطه بسجله (لا سجل جديد). */
   const cardless = useMemo(() => !!current && !employeeHasCard(current.id), [current?.id, rev]);
   /** وضع إنشاء (موظف جديد، أو كارت لموظف موجود): لا حفظ تلقائي، والحفظ صريح فقط. */
@@ -566,410 +601,608 @@ export default function EmployeeCardPage() {
   /** سعر الساعة المعروض كتلميح عند ترك الحقل فارغاً. */
   const ownRate = draft.hourlyRate.trim() ? format(draft.hourlyRate, "money") : rate;
   const shiftRows = [
-    { code: "A", y: 732, h: 30, cls: "ec-sa", name: "shiftA", value: "shiftValueA", rate: "shiftRateA", list: "ec-l-sa" },
-    { code: "B", y: 762, h: 30, cls: "ec-sb", name: "shiftB", value: "shiftValueB", rate: "shiftRateB", list: "ec-l-sb" },
-    { code: "C", y: 793, h: 31, cls: "ec-pink", name: "shiftC", value: "shiftValueC", rate: "shiftRateC", list: "ec-l-sc" },
+    { code: "A", cls: "ec-sa", name: "shiftA", value: "shiftValueA", rate: "shiftRateA", list: "ec-l-sa" },
+    { code: "B", cls: "ec-sb", name: "shiftB", value: "shiftValueB", rate: "shiftRateB", list: "ec-l-sb" },
+    { code: "C", cls: "ec-pink", name: "shiftC", value: "shiftValueC", rate: "shiftRateC", list: "ec-l-sc" },
   ] as const;
-  // بدون صفوف الشيفتات (الحساب بالساعة) تُرفع الأيام والساعات مكانها.
-  const lift = hourly ? 95 : 0;
 
-  const noticeStyle = { ok: "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200",
+  const noticeStyle = {
+    ok: "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200",
     warn: "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200",
-    err: "border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200" } as const;
+    err: "border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200",
+  } as const;
+
+  // بيانات جدول «بنود إضافية للراتب».
+  const who = { employeeId: current?.id ?? "", sectionId: draft.sectionId, jobTitleId: draft.jobTitleId, salarySystemId: draft.salarySystemId };
+  const defOf = (id: string) => payDefs.find((d) => d.id === id);
+  const legacyRows = draft.lines.filter((l) => { const d = defOf(l.id); return !d || (d.active && itemAppliesTo(d, who)); });
+  const customDefs: PayrollItemDef[] = activeItemsFor(payDefs.filter((d) => !d.legacy), who);
+  const totalPayRows = legacyRows.length + customDefs.length;
 
   return (
     <>
-    {(creating || notice) && (
-      <div className="mx-auto mb-2 flex w-full max-w-[1452px] flex-col gap-2" dir="rtl">
-        {creating && (
-          <div role="status" className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-2.5 text-sm ${cardless
-            ? "border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200"
-            : "border-primary-200 bg-primary-50 text-primary-900 dark:border-primary-800 dark:bg-primary-950/30 dark:text-primary-200"}`}>
-            <span className="flex items-center gap-2 font-semibold">
-              {cardless ? <IdCard className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
-              {cardless ? "إنشاء كارت لموظف موجود بالفعل" : "موظف جديد — لم يُحفظ بعد"}
-            </span>
-            {cardless && current && (
-              <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-700 dark:text-slate-200">
-                <span>الاسم: <b>{current.name}</b></span>
-                <span>كود الموظف: <b dir="ltr">{current.zkCode}</b></span>
-                <span>المعرّف: <b dir="ltr" className="font-mono text-xs">{current.id}</b></span>
+      {(creating || notice) && (
+        <div className="mx-auto mb-2 flex w-full max-w-[1520px] flex-col gap-2" dir="rtl">
+          {creating && (
+            <div role="status" className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-(--ui-radius-lg) border px-3.5 py-2 text-(length:--ui-font-size-control) ${cardless
+              ? "border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-900 dark:bg-sky-950/30 dark:text-sky-200"
+              : "border-primary-200 bg-primary-50 text-primary-900 dark:border-primary-800 dark:bg-primary-950/30 dark:text-primary-200"}`}>
+              <span className="flex items-center gap-2 font-semibold">
+                {cardless ? <IdCard className="size-4" /> : <UserPlus className="size-4" />}
+                {cardless ? "إنشاء كارت لموظف موجود بالفعل" : "موظف جديد — لم يُحفظ بعد"}
               </span>
-            )}
-            <span className="text-xs text-slate-600 dark:text-slate-300">
-              {cardless ? "سيُربط الكارت بسجله الحالي ولن يُنشأ سجل موظف جديد. الاسم وكود ZK للعرض فقط." : "سيُنشأ سجل موظف جديد وكارت مرتبط به عند الحفظ."}
-            </span>
-            <span className="ms-auto flex items-center gap-2">
-              <Button size="sm" variant="success" icon={<Save className="h-4 w-4" />} onClick={() => { commit(true); }}>{cardless ? "حفظ الكارت" : "حفظ الموظف"}</Button>
-              <Button size="sm" variant="outline" onClick={cancelCreation}>إلغاء</Button>
-            </span>
-          </div>
-        )}
-        {notice && (
-          <div role={notice.tone === "ok" ? "status" : "alert"} className={`flex flex-wrap items-center gap-3 rounded-xl border px-4 py-2 text-sm ${noticeStyle[notice.tone]}`}>
-            {notice.tone === "ok" ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <AlertTriangle className="h-4 w-4 shrink-0" />}
-            <span className="flex-1">{notice.text}</span>
-            {notice.openId && (
-              <Button size="sm" variant="outline" icon={<FolderOpen className="h-4 w-4" />} onClick={() => openEmployee(notice.openId!, true)}>فتح الكارت الموجود</Button>
-            )}
-            <button type="button" aria-label="إغلاق" onClick={() => setNotice(null)} className="rounded p-1 hover:bg-black/5 dark:hover:bg-white/10"><X className="h-4 w-4" /></button>
-          </div>
-        )}
-      </div>
-    )}
-    <div className="ec-stage" dir="rtl" onKeyDown={onKeyDown} onBlur={() => { commit(); }}>
-      <div className="ec-abs" style={{ left: 0, top: U(-TOP_CUT), width: U(W), height: U(H) }}>
-      {Object.entries(lists).map(([id, values]) => (
-        <datalist key={id} id={id}>{values.map((v) => <option key={v} value={v} />)}</datalist>
-      ))}
-
-      {/* ===== الخلفية السفلية (موجة التصميم) ===== */}
-      <svg className="ec-abs" style={{ ...box(0, 0, W, H), opacity: 0.55 }} viewBox="0 0 1452 1083" preserveAspectRatio="none" aria-hidden>
-        <defs>
-          <linearGradient id="ec-wave1" x1="0" x2="1"><stop offset="0" stopColor="var(--color-primary-100)" /><stop offset="0.6" stopColor="var(--color-primary-200)" /><stop offset="1" stopColor="var(--color-primary-300)" /></linearGradient>
-          <linearGradient id="ec-wave2" x1="0" x2="1"><stop offset="0" stopColor="var(--color-primary-50)" /><stop offset="1" stopColor="var(--color-primary-200)" /></linearGradient>
-        </defs>
-        <path d="M0 1018 C260 1052 620 1078 980 1066 C1230 1058 1380 1020 1452 905 L1452 1083 L0 1083 Z" fill="url(#ec-wave2)" />
-        <path d="M0 1032 C300 1062 700 1083 1060 1074 C1260 1068 1390 1040 1452 975 L1452 1083 L0 1083 Z" fill="url(#ec-wave1)" />
-      </svg>
-
-      {/* ===== البيانات الشخصية (أعلى اليمين) ===== */}
-      <div className="ec-panel" style={box(418, 82, 1014, 297)} />
-
-      <T xr={1357} y={105} size={16}>الكود</T>
-      <F c={c} k="code" x={891} y={90} w={394} h={30} cls="ec-box" size={17} />
-      <Chk c={c} k="active" x={870} y={95} />
-      <T xr={852} y={105} size={16}>فعال</T>
-
-      <T xr={1357} y={137} size={16}>الاسم</T>
-      <div className="ec-abs" style={{ ...box(787, 120, 498, 46), borderRadius: U(12), background: "var(--ec-primary-soft)", border: "1px solid var(--ec-primary-border)" }} />
-      <button type="button" className="ec-abs" onClick={() => document.getElementById("ec-name")?.focus()}
-        style={{ ...box(789, 128, 26, 30), background: "none", border: 0, color: "var(--ec-primary-text)", fontSize: U(20), fontWeight: 800, lineHeight: 1 }}>…</button>
-      <input id="ec-name" type="text" className={`ec-name ${errors.name ? "ec-err" : ""} ${cardless ? "ec-locked" : ""}`}
-        readOnly={cardless} title={errors.name ?? (cardless ? "من سجل الموظف الحالي — لا يُعدَّل من إنشاء الكارت" : undefined)}
-        style={{ ...box(814, 123, 469, 40), fontSize: U(25), paddingInlineEnd: U(8) }} value={draft.name} autoComplete="off"
-        onChange={(e) => set("name", e.target.value)} />
-
-      <T xr={1357} y={183} size={16}> اسم الشهرة</T>
-      <F c={c} k="monthlyName" x={1067} y={169} w={198} h={30} cls="ec-yel" size={17} bold />
-      {KINDS.map((o) => (
-        <span key={o.v}>
-          <input type="radio" name="ec-kind" style={{ left: U(o.cx - 11), top: U(183 - 11) }} checked={draft.kind === o.v}
-            onChange={() => setDraft((p) => ({ ...p, kind: o.v }))} />
-          <T xr={o.lr} y={183} size={16}>{o.label}</T>
-        </span>
-      ))}
-      <input type="radio" name="ec-report-only" style={{ left: U(797 - 11), top: U(212 - 11) }} checked={draft.reportOnly}
-        onChange={() => undefined} onClick={() => setDraft((p) => ({ ...p, reportOnly: !p.reportOnly }))} />
-      <T xr={777} y={212} size={16}>انثى</T>
-      <F c={c} k="fingerCode" x={558} y={120} w={117} h={22} cls="ec-plain" />
-      <T xr={751} y={109} size={16}>كود ZK</T>
-      <F c={c} k="zkCode" x={561} y={93} w={117} h={34} cls={cardless ? "ec-cyan ec-locked" : "ec-cyan"} size={23} align="center" readOnly={cardless} />
-      <Chk c={c} k="attendAndLeave" x={690} y={152} />
-      <T xr={679} y={162} size={16}>حضور وانصراف</T>
-
-      <button type="button" className="ec-abs" onClick={() => notesRef.current?.focus()}
-        style={{ ...box(428, 91, 85, 81), borderRadius: U(14), border: "1px solid var(--ec-primary-border)", background: "var(--ec-primary-soft)" }}>
-        <span className="ec-abs" style={{ ...box(7, 7, 71, 41), borderRadius: U(9), background: "var(--ec-input)", border: "1px solid var(--ec-primary-border)",
-          display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ec-primary-text)", fontSize: U(22), fontWeight: 800 }}>…</span>
-        <span className="ec-abs" style={{ left: 0, right: 0, top: U(53), textAlign: "center", fontSize: U(16), color: "var(--ec-label)" }}>reviews</span>
-      </button>
-
-      <T xr={1357} y={240} size={16}>العنوان</T>
-      <F c={c} k="address" x={755} y={227} w={515} size={15} />
-      <T xr={742} y={240} size={16}>سجل تجارى</T>
-      <F c={c} k="field1" x={427} y={227} w={226} />
-
-      <T xr={1357} y={270} size={16}>موبايل</T>
-      <F c={c} k="mobile" x={1042} y={257} w={228} />
-      <T xr={1037} y={270} size={16}>تاريخ ميلاد</T>
-      <F c={c} k="birthDate" x={870} y={257} w={92} size={15} align="center" />
-      <T xr={851} y={270} size={16}>السن</T>
-      <F c={c} k="age" x={753} y={257} w={56} align="center" />
-      <T xr={742} y={270} size={16}>بطاقة ضربية</T>
-      <F c={c} k="field2" x={427} y={257} w={226} />
-
-      <T xr={1357} y={302} size={16}>رقم قومي</T>
-      <F c={c} k="nationalId" x={1109} y={289} w={161} />
-      <T xr={1102} y={302} size={16}>تاريخ اصدار</T>
-      <F c={c} k="nationalIdDate" x={917} y={289} w={106} />
-      <T xr={907} y={302} size={16}>مكان</T>
-      <F c={c} k="misya" x={755} y={289} w={112} />
-      <T xr={742} y={302} size={16}>حساب بنكى</T>
-      <F c={c} k="field3" x={427} y={289} w={226} />
-
-      <T xr={1357} y={333} size={16}>مؤهل دراسي</T>
-      <F c={c} k="qualification" x={1109} y={320} w={158} cls="ec-box" size={12.5} list="ec-l-qual" pad={4} />
-      <T xr={1097} y={333} size={16}>تاريخ المؤهل</T>
-      <F c={c} k="qualificationDate" x={917} y={320} w={106} />
-      <T xr={907} y={333} size={16}>خبرة</T>
-      <F c={c} k="khariya" x={755} y={320} w={112} />
-      <T xr={742} y={333} size={16}>رقم التأمين</T>
-      <F c={c} k="insuranceNumber" x={427} y={320} w={226} />
-
-      <T xr={603} y={365} size={16}>{""}</T>
-      <F c={c} k="judicialOrder" x={427} y={352} w={84} />
-
-      {/* ===== البيانات الوظيفية ===== */}
-      <div className="ec-panel" style={box(418, 397, 1014, 235)} />
-      <div className="ec-abs" style={{ ...box(418, 398, 1014, 36), background: "var(--ec-primary)" }} />
-      <Briefcase className="ec-abs" style={{ left: U(984), top: U(402), width: U(26), height: U(26), color: "#fff" }} strokeWidth={2} />
-      <T xr={966} y={414} size={18} bold cls="white">البيانات الوظيفية</T>
-
-      <T xr={1372} y={453} size={17}>بداية عمل</T>
-      <F c={c} k="workStart" x={1090} y={438} w={187} h={30} cls="ec-box" />
-      <T xr={1372} y={482} size={17}>نهاية عمل</T>
-      <F c={c} k="workEnd" x={1090} y={468} w={187} h={30} cls="ec-yel" />
-      <T xr={1372} y={513} size={17}>بداية التأمين</T>
-      <F c={c} k="insuranceStart" x={1090} y={499} w={187} h={30} cls="ec-yel" />
-      <T xr={1372} y={575} size={16} cls="blue">نظام الحضور</T>
-      <F c={c} k="attendanceSystem" x={1090} y={561} w={187} h={30} cls="ec-box" size={17} list="ec-l-att" />
-      <T xr={1372} y={604} size={16} cls="blue">نظام التأخير</T>
-      <LateSystemSelect c={c} />
-
-      <T xr={1080} y={453} size={17} cls="blue">الوحدة</T>
-      <LinkedSelect c={c} x={775} y={440} w={194} label="الوحدة" idKey="unitId" nameKey="unit" load={loadUnits} />
-      <T xr={1080} y={482} size={17} cls="blue">القسم</T>
-      <LinkedSelect c={c} x={775} y={469} w={194} label="القسم" idKey="sectionId" nameKey="section" load={loadSections} />
-      <T xr={1080} y={513} size={17} cls="blue">مسمي وظيفى</T>
-      <JobTitleSelect c={c} x={775} y={500} w={194} />
-      <T xr={1080} y={560} size={17} cls="blue">نظام الاجازات</T>
-      <LinkedSelect c={c} x={770} y={548} w={194} size={16.5} label="نظام الاجازات" idKey="leaveSystemId" nameKey="leaveSystem" load={loadLeaveSystems} />
-      <T xr={1080} y={603} size={16} cls="blue">نظام الاستئذان</T>
-      <LinkedSelect c={c} x={765} y={590} w={190} label="نظام الاستئذان" idKey="permissionSystemId" nameKey="permissionSystem" load={loadPermissionSystems} />
-
-      <T xr={763} y={453} size={17}>المدير المباشر</T>
-      <F c={c} k="directManager" x={427} y={438} w={226} h={29} cls="ec-yel" size={16} bold />
-      <T xr={763} y={482} size={17}>جهة عمل أخرى</T>
-      <F c={c} k="otherWorkplace" x={427} y={468} w={226} h={29} cls="ec-yel" />
-      <T xr={763} y={513} size={15.5}>استحقاق المرتب</T>
-      <F c={c} k="salaryDue" x={427} y={500} w={226} h={29} cls="ec-yel" />
-      <T xr={733} y={543} size={17}>E-Mail</T>
-      <F c={c} k="email" x={427} y={531} w={226} h={28} cls="ec-box" ltr />
-      <T xr={763} y={575} size={17} cls="blue">نظام التقيم</T>
-      <F c={c} k="sectionSystem" x={427} y={562} w={226} />
-
-      {/* ===== تفاصيل الحساب والمرتبات ===== */}
-      <div className="ec-panel" style={box(418, 650, 1014, 267)} />
-      <div className="ec-abs" style={{ ...box(418, 650, 1014, 41), borderRadius: `${U(16)} ${U(16)} 0 0`, overflow: "hidden", background: "var(--ec-primary)" }}>
-        <div className="ec-abs" style={{ left: U(760), top: U(-70), width: U(260), height: U(120), borderRadius: "50%", background: "radial-gradient(ellipse,rgba(255,255,255,.14),rgba(255,255,255,0) 70%)" }} />
-      </div>
-      <Calculator className="ec-abs" style={{ left: U(977), top: U(658), width: U(26), height: U(26), color: "#fff" }} strokeWidth={2} />
-      <T xr={963} y={670} size={16} bold cls="white">تفاصيل الحساب والمرتبات</T>
-
-      <T xr={1397} y={714} size={17}>نظام المرتب</T>
-      <select aria-label="نظام المرتب" className={`ec-line ec-bold ${errors.salarySystemId ? "ec-err" : ""}`} title={errors.salarySystemId} style={{ ...box(1169, 702, 118, 26), fontSize: U(14) }}
-        value={sys?.id ?? ""} onChange={(e) => pickSystem(e.target.value)}>
-        <option value="">اختر النظام</option>
-        {salarySystems.filter((s) => s.active || s.id === sys?.id).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-      </select>
-
-      {hourly ? (
-        <>
-          <T xr={1160} y={716} size={15} bold>قيمة الساعة</T>
-          <F c={c} k="hourlyRate" label="قيمة الساعة" x={988} y={700} w={80} h={30} cls="ec-box" size={17} align="center" fmtKind="money" placeholder="0.00" />
-          <T xr={1160} y={747} size={15} bold>قيمة الدقيقة</T>
-          <MinuteRateField c={c} x={988} y={732} w={80} h={30} size={17} placeholder="0.00" readOnly />
-        </>
-      ) : (
-        <>
-          <T xr={1160} y={716} size={17} bold>المبـلغ</T>
-          <F c={c} k="salaryAmount" label="المبلغ" x={995} y={700} w={110} h={30} cls="ec-grey" size={17} align="center" fmtKind="money" />
-
-          {shiftRows.map((r) => (
-            <span key={r.code}>
-              <T xr={1277} y={r.y + 15} size={20} bold>{r.code}</T>
-              <F c={c} k={r.name} label={`اسم الشيفت ${r.code}`} x={1283} y={r.y} w={112} h={r.h} cls="ec-grey" size={14.5} align="center" list={r.list} bold pad={3} />
-              <F c={c} k={r.value} label={`قيمة الشيفت ${r.code}`} x={1128} y={r.y} w={86} h={r.h} cls={r.cls} size={16} align="center" fmtKind="money" placeholder="0.00" pad={3} />
-              <T xr={1118} y={r.y + 15} size={13.5}>الساعة</T>
-              <F c={c} k={r.rate} label={`قيمة ساعة الشيفت ${r.code}`} x={988} y={r.y} w={86} h={r.h} cls={r.cls} size={16} align="center" fmtKind="money" placeholder={ownRate} pad={3} />
-            </span>
-          ))}
-
-          <T xr={1118} y={842} size={13.5} bold>قيمة الدقيقة</T>
-          <MinuteRateField c={c} x={950} y={857} w={168} h={28} size={17} placeholder={hourlyCalc !== null ? (hourlyCalc / 60).toFixed(2) : "0.00"} />
-        </>
+              {cardless && current && (
+                <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-700 dark:text-slate-200">
+                  <span>الاسم: <b>{current.name}</b></span>
+                  <span>كود الموظف: <b dir="ltr">{current.zkCode}</b></span>
+                  <span>المعرّف: <b dir="ltr" className="font-mono text-(length:--ui-font-size-helper)">{current.id}</b></span>
+                </span>
+              )}
+              <span className="text-(length:--ui-font-size-helper) text-slate-600 dark:text-slate-300">
+                {cardless ? "سيُربط الكارت بسجله الحالي ولن يُنشأ سجل موظف جديد. الاسم وكود ZK للعرض فقط." : "سيُنشأ سجل موظف جديد وكارت مرتبط به عند الحفظ."}
+              </span>
+              <span className="ms-auto flex items-center gap-2">
+                <Button size="sm" variant="success" icon={<Save className="size-4" />} onClick={() => { commit(true); }}>{cardless ? "حفظ الكارت" : "حفظ الموظف"}</Button>
+                <Button size="sm" variant="outline" onClick={cancelCreation}>إلغاء</Button>
+              </span>
+            </div>
+          )}
+          {notice && (
+            <div role={notice.tone === "ok" ? "status" : "alert"} className={`flex flex-wrap items-center gap-3 rounded-(--ui-radius-lg) border px-3.5 py-2 text-(length:--ui-font-size-control) ${noticeStyle[notice.tone]}`}>
+              {notice.tone === "ok" ? <CheckCircle2 className="size-4 shrink-0" /> : <AlertTriangle className="size-4 shrink-0" />}
+              <span className="flex-1">{notice.text}</span>
+              {notice.openId && (
+                <Button size="sm" variant="outline" icon={<FolderOpen className="size-4" />} onClick={() => openEmployee(notice.openId!, true)}>فتح الكارت الموجود</Button>
+              )}
+              <button type="button" aria-label="إغلاق" onClick={() => setNotice(null)} className="rounded p-1 hover:bg-black/5 dark:hover:bg-white/10"><X className="size-4" /></button>
+            </div>
+          )}
+        </div>
       )}
 
-      <T xr={1397} y={840 - lift} size={16}>أيام عمل شهريا</T>
-      <F c={c} k="monthlyWorkDays" label="أيام عمل شهريا" x={1162} y={827 - lift} w={108} h={26} cls="ec-ghost" size={17} align="center" />
-      <T xr={1397} y={870 - lift} size={14.5}>ساعات عمل يومية</T>
-      <F c={c} k="dailyWorkHours" label="ساعات عمل يومية" x={1160} y={855 - lift} w={113} h={31} cls="ec-box" size={20} align="center" />
+      <div className="ec-stage relative isolate pb-2" dir="rtl" onKeyDown={onKeyDown} onBlur={() => { commit(); }}>
+        {Object.entries(lists).map(([id, values]) => (
+          <datalist key={id} id={id}>{values.map((v) => <option key={v} value={v} />)}</datalist>
+        ))}
 
-      <T xr={968} y={715} size={12.5} bold> معامل شيفت اضافى ويك اند </T>
-      <F c={c} k="factorOfficialLeave" x={677} y={701} w={102} h={30} cls="ec-box" size={17} align="center" fmtKind="dec2" />
-      <T xr={979} y={747} size={12.5} bold>معامل شيفت إضافى أجازة رسمية</T>
-      <F c={c} k="factorHoliday" x={677} y={733} w={102} h={30} cls="ec-box" size={17} align="center" fmtKind="dec2" />
-      <T xr={840} y={777} size={16} cls="blue">الضريبة </T>
-      <F c={c} k="maariya" x={677} y={762} w={102} h={32} cls="ec-box" size={17} align="center" />
-      <Chk c={c} k="deductFromSalary" x={800} y={797} />
-      <T xr={787} y={807} size={14.5} bold>تخصم من المرتب</T>
-      <T xr={842} y={838} size={16}>التأمين</T>
-      <F c={c} k="insuranceLabelField" x={685} y={827} w={92} h={22} cls="ec-ghost" size={13} align="center" list="ec-l-ins" />
-      <Chk c={c} k="deductInsurance" x={763} y={857} />
-      <T xr={755} y={867} size={13.5} bold>حساب التأمينات</T>
+        {/* خلفية موجية خفيفة أسفل الشاشة (متناسقة مع بقية شاشات الموارد البشرية) */}
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 1440 160" preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-24 w-full text-primary-200 opacity-45 dark:opacity-10">
+          <path fill="currentColor" fillOpacity="0.55" d="M0 70 C240 10 420 20 640 70 S1100 130 1440 40 V160 H0 Z" />
+          <path fill="currentColor" fillOpacity="0.8" d="M0 110 C300 60 520 70 760 110 S1200 150 1440 100 V160 H0 Z" />
+        </svg>
 
-      <T xr={661} y={715} size={12.5} bold>معامل حساب يوم غياب </T>
-      <F c={c} k="fixedTimeFactor" x={432} y={701} w={95} h={30} cls="ec-pink" size={17} align="center" fmtKind="dec2" />
-      <T xr={650} y={747} size={13.5} bold>رصيد إجازات عادية</T>
-      <F c={c} k="normalLeaveBalance" x={432} y={733} w={95} h={30} cls="ec-grey" size={17} align="center" />
-      <T xr={650} y={777} size={13.5} bold>رصيد إجازات عارضة</T>
-      <F c={c} k="forcedLeaveBalance" x={432} y={763} w={95} h={30} cls="ec-grey" size={17} align="center" />
-      <T xr={649} y={807} size={13.5} bold>رصيد إجازات مرضى </T>
-      <F c={c} k="sickDays" x={432} y={793} w={95} h={30} cls="ec-grey" size={17} align="center" />
+        <div className="grid grid-cols-1 items-start gap-2.5 lg:grid-cols-[minmax(0,1fr)_316px] xl:grid-cols-[minmax(0,1fr)_348px]">
+          {/* ================= العمود الرئيسي (يمين في RTL) ================= */}
+          <div className="flex min-w-0 flex-col gap-2.5">
+            {/* ===== البيانات الشخصية ===== */}
+            <section className="ec-panel p-3" aria-label="البيانات الشخصية">
+              <div className="grid grid-cols-1 items-stretch gap-3 xl:grid-cols-[minmax(0,1fr)_auto]">
+                <div className="flex min-w-0 flex-col gap-2">
+                  {/* الصف الأول: الكود + فعال */}
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <FieldRow label="الكود" labelW="w-[68px]" className="w-full max-w-[230px]">
+                      <F c={c} k="code" cls="ec-box" label="الكود" className="tabular-nums" />
+                    </FieldRow>
+                    <Chk c={c} k="active" label="فعال" />
+                  </div>
 
-      {/* ===== الملاحظات ===== */}
-      <div className="ec-panel" style={{ ...box(418, 927, 1014, 57), borderRadius: U(14) }} />
-      <NotebookText className="ec-abs" style={{ left: U(1389), top: U(939), width: U(27), height: U(27), color: "var(--ec-primary-text)" }} strokeWidth={2.2} />
-      <T xr={1368} y={952} size={16} bold>ملاحظات</T>
-      <textarea ref={notesRef} className="ec-box" style={{ ...box(430, 931, 865, 41), fontSize: U(16), paddingTop: U(8), resize: "none" }}
-        value={draft.notes} onChange={(e) => setDraft((p) => ({ ...p, notes: e.target.value }))} />
+                  {/* الصف الثاني: الاسم */}
+                  <FieldRow label="الاسم" labelW="w-[68px]" className="max-w-[500px]">
+                    <div className="relative">
+                      <input
+                        id="ec-name"
+                        type="text"
+                        aria-label="الاسم"
+                        className={`ec-name ${errors.name ? "ec-err" : ""} ${cardless ? "ec-locked" : ""}`}
+                        readOnly={cardless}
+                        title={errors.name ?? (cardless ? "من سجل الموظف الحالي — لا يُعدَّل من إنشاء الكارت" : undefined)}
+                        value={draft.name}
+                        autoComplete="off"
+                        onChange={(e) => set("name", e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => document.getElementById("ec-name")?.focus()}
+                        aria-label="تركيز حقل الاسم"
+                        className="absolute inset-y-0 end-1 flex w-6 items-center justify-center bg-transparent text-sm font-bold text-primary-700 hover:text-primary-800 dark:text-primary-400"
+                      >
+                        …
+                      </button>
+                    </div>
+                  </FieldRow>
 
-      {/* ===== التذييل ===== */}
-      <button type="button" className="ec-link" style={{ right: U(W - 513), top: U(985), height: U(28), fontSize: U(14.5) }}>تعيين المفردات</button>
-      <Info className="ec-abs" style={{ left: U(520), top: U(987), width: U(24), height: U(24), color: "var(--ec-primary-text)" }} strokeWidth={2} />
-      <TL x={766} y={999} size={19}>Card</TL>
-      <input type="text" className="ec-plain ec-center ec-ltr" style={{ ...box(804, 986, 42, 26), fontSize: U(19), padding: 0 }} inputMode="numeric"
-        value={idxText ?? String(position)} onFocus={(e) => e.target.select()}
-        onChange={(e) => setIdxText(e.target.value)} onBlur={() => { if (idxText !== null) jump(); }}
-        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); jump(); } }} />
-      <TL x={854} y={999} size={19}>/</TL>
-      <TL x={874} y={999} size={19}>{total}</TL>
+                  {/* الصف الثالث: اسم الشهرة + النوع */}
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                    <FieldRow label="اسم الشهرة" labelW="w-[68px]" className="min-w-[210px] flex-1 max-w-[300px]">
+                      <F c={c} k="monthlyName" cls="ec-yel" bold label="اسم الشهرة" />
+                    </FieldRow>
+                    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
+                      {KINDS.map((o) => (
+                        <label key={o.v} className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap">
+                          <input
+                            type="radio"
+                            name="ec-kind"
+                            checked={draft.kind === o.v}
+                            onChange={() => setDraft((p) => ({ ...p, kind: o.v }))}
+                          />
+                          <span className="ec-lbl">{o.label}</span>
+                        </label>
+                      ))}
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap">
+                        <input
+                          type="radio"
+                          name="ec-report-only"
+                          checked={draft.reportOnly}
+                          onChange={() => undefined}
+                          onClick={() => setDraft((p) => ({ ...p, reportOnly: !p.reportOnly }))}
+                        />
+                        <span className="ec-lbl">انثى</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
 
-      {/* ===== العمود الجانبي الأيسر: اعدادت الدخول للسيستم ===== */}
-      <div className="ec-panel" style={box(22, 84, 381, 298)} />
-      <div className="ec-abs" style={{ ...box(22, 92, 376, 41), borderRadius: U(14), background: "var(--ec-primary)", boxShadow: `0 ${U(2)} ${U(4)} var(--ec-shadow)` }} />
-      <IdCard className="ec-abs" style={{ left: U(356), top: U(100), width: U(26), height: U(26), color: "#fff" }} strokeWidth={2} />
-      <T xr={288} y={112} size={17} bold cls="white">اعدادت الدخول للسيستم</T>
+                {/* كتلة كود ZK + المراجعات */}
+                <div className="flex items-stretch justify-end gap-2.5">
+                  <div className="flex w-[124px] flex-col justify-between gap-1 rounded-(--ui-radius-md) border border-slate-100 bg-slate-50/70 px-2 py-1.5 dark:border-slate-800 dark:bg-slate-800/40">
+                    <div className="flex flex-col gap-1">
+                      <span className="ec-lbl text-center">كود ZK</span>
+                      <F
+                        c={c}
+                        k="zkCode"
+                        label="كود ZK"
+                        cls={cardless ? "ec-cyan ec-locked ec-zk" : "ec-cyan ec-zk"}
+                        align="center"
+                        readOnly={cardless}
+                      />
+                    </div>
+                    <F c={c} k="fingerCode" cls="ec-plain ec-muted-val" align="center" label="كود البصمة الإضافي" className="h-5! text-(length:--ui-font-size-caption)!" />
+                    <Chk c={c} k="attendAndLeave" label="حضور وانصراف" className="justify-center" />
+                  </div>
 
-      <Chk c={c} k="privateSystemCode" x={377} y={145} />
-      <T xr={358} y={155} size={13.5}>كود خاص النظام</T>
-      <Chev x={248} y={149} size={11} color="var(--ec-text)" />
-      <TL x={130} y={155} size={16}>Grp.</TL>
-      <F c={c} k="group" x={168} y={143} w={66} h={26} cls="ec-ghost" size={15} list="ec-l-grp" />
-      <Chev x={228} y={150} />
-      <F c={c} k="groupAmount" x={37} y={140} w={72} h={31} cls="ec-box" size={16} align="center" fmtKind="dec2" />
-
-      <F c={c} k="receptionRole" x={243} y={177} w={144} h={32} cls="ec-box" size={17} list="ec-l-role" ltr />
-      <Chev x={246} y={188} size={11} />
-
-      <TL x={254} y={232} size={14}>User</TL>
-      <F c={c} k="loginUser" x={288} y={217} w={99} h={32} cls="ec-box" size={17} ltr />
-      <TL x={120} y={245} size={15}>Auto Logoff Min.</TL>
-      <F c={c} k="autoLoginMin" x={37} y={230} w={72} h={31} cls="ec-box" size={16} align="center" />
-      <TL x={254} y={273} size={14}>Spcc.</TL>
-      <F c={c} k="loginPassword" x={288} y={259} w={99} h={32} cls="ec-box" size={16} ltr type="password" bold />
-
-      <F c={c} k="dateFrom" x={37} y={277} w={106} h={26} cls="ec-ghost" size={15} list="ec-l-d1" ltr />
-      <Chev x={129} y={284} />
-      <F c={c} k="spcc" x={187} y={275} w={50} h={26} cls="ec-plain" size={15} list="ec-l-spcc" ltr bold />
-      <Chev x={232} y={284} />
-      <F c={c} k="dateTo" x={37} y={308} w={106} h={26} cls="ec-ghost" size={15} list="ec-l-d2" ltr />
-      <Chev x={129} y={315} />
-      <button type="button" className="ec-btn ec-abs" disabled
-        style={{ ...box(248, 303, 139, 32), borderRadius: U(8), border: "1px solid var(--ec-border)", background: "var(--ec-grey)", color: "var(--ec-muted)", fontSize: U(18), fontWeight: 500, cursor: "default" }}>Offline</button>
-      <div className="ec-abs" style={{ ...box(33, 342, 360, 1), background: "var(--ec-border)" }} />
-      <Chk c={c} k="topMngm" x={39} y={352} />
-      <TL x={70} y={362} size={15}>Top Mngm</TL>
-      <Chk c={c} k="siteKeyPerson" x={168} y={352} />
-      <TL x={199} y={362} size={15}>Site Key Person</TL>
-
-      {/* ===== خيارات إضافية ===== */}
-      <div className="ec-panel" style={box(22, 405, 381, 217)} />
-      <div className="ec-abs" style={{ ...box(22, 407, 376, 38), borderRadius: U(14), background: "var(--ec-primary)", boxShadow: `0 ${U(2)} ${U(4)} var(--ec-shadow)` }} />
-      <Settings className="ec-abs" style={{ left: U(359), top: U(414), width: U(25), height: U(25), color: "#fff" }} strokeWidth={2.2} />
-      <T xr={250} y={425} size={16} bold cls="white">خيارات إضافية</T>
-      {[468, 495, 522, 548, 574, 601].map((y, i) => (
-        <span key={y}>
-          <span className="ec-lbl blue" style={{ right: U(W - 376), top: U(y - 8), height: U(16), fontSize: U(14) }}>•</span>
-          <button type="button" className="ec-link" style={{ right: U(W - 366), top: U(y - 14), height: U(28), fontSize: U(16.5) }}>{SIDE_LINKS_R[i]}</button>
-          <button type="button" className="ec-link" style={{ right: U(W - 178), top: U(y - 14), height: U(28), fontSize: U(16.5) }}>{SIDE_LINKS_L[i]}</button>
-        </span>
-      ))}
-
-
-      {/* ===== بنود إضافية للراتب: تعتمد على تعريفات شاشة «بنود المرتبات» (الفعالة التي ينطبق نطاقها على الموظف فقط) ===== */}
-      {(() => {
-        const who = { employeeId: current?.id ?? "", sectionId: draft.sectionId, jobTitleId: draft.jobTitleId, salarySystemId: draft.salarySystemId };
-        const defOf = (id: string) => payDefs.find((d) => d.id === id);
-        // البنود الأساسية: تُعرض إن كان تعريفها فعالاً وينطبق عليه (غياب التعريف = تُعرض كما كانت).
-        const legacyRows = draft.lines.filter((l) => { const d = defOf(l.id); return !d || (d.active && itemAppliesTo(d, who)); });
-        const customDefs: PayrollItemDef[] = activeItemsFor(payDefs.filter((d) => !d.legacy), who);
-        const total = legacyRows.length + customDefs.length;
-        const shown = Math.max(Math.min(total, 14), 11);
-        const bodyH = Math.max(legacyRows.length + customDefs.length, 11) * LINE_ROW_H;
-        const visibleH = shown * LINE_ROW_H;
-        const extra = (shown - 11) * LINE_ROW_H;
-        const rowEls = (top: number, key: string, label: string, title: string, checked: boolean, onCheck: (v: boolean) => void, cell: ReactNode) => (
-          <span key={key}>
-            {Math.round(top / LINE_ROW_H) % 2 === 1 && <div className="ec-abs" style={{ ...box(35, top, 355, LINE_ROW_H - 1), background: "color-mix(in srgb, var(--ec-primary) 5%, transparent)" }} />}
-            <div className="ec-abs" style={{ ...box(35, top + LINE_ROW_H - 1, 355, 1), background: "var(--ec-border)" }} />
-            <input type="checkbox" aria-label={`تفعيل البند: ${label}`} style={{ left: U(363), top: U(top + (LINE_ROW_H - 20) / 2) }} checked={checked} onChange={(e) => onCheck(e.target.checked)} />
-            {/* اسم البند داخل عمود «البند» فقط: لا يتداخل مع خانة المبلغ؛ الأسماء الطويلة تصغر قليلاً ثم تُقتطع بنقاط والاسم الكامل في التلميح */}
-            <span className="ec-lbl" title={title} style={{ ...box(160, top, 195, LINE_ROW_H), fontSize: U(label.length > 30 ? 12.5 : label.length > 22 ? 13.5 : 15.5), fontWeight: 500, color: "var(--ec-text)", opacity: checked ? 1 : 0.5 }}>
-              <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
-            </span>
-            {cell}
-          </span>
-        );
-        const readCell = (top: number, text: string, checked: boolean, small = false) => (
-          <span className="ec-lbl ec-ltr" style={{ ...box(37, top + 1, 116, LINE_ROW_H - 2), justifyContent: "center", fontSize: U(small ? 12.5 : 16), fontWeight: 600, opacity: checked ? 1 : 0.5, color: small ? "var(--ec-text)" : undefined }}>{text}</span>
-        );
-        return (
-          <>
-            <div className="ec-panel" style={box(22, 640, 381, 342 + extra)} />
-            <div className="ec-abs" style={{ ...box(22, 642, 376, 38), borderRadius: U(14), background: "var(--ec-primary)", boxShadow: `0 ${U(2)} ${U(4)} var(--ec-shadow)` }} />
-            <ListPlus className="ec-abs" style={{ left: U(359), top: U(649), width: U(25), height: U(25), color: "#fff" }} strokeWidth={2.2} />
-            <T xr={330} y={661} size={16} bold cls="white">بنود إضافية للراتب</T>
-            <div className="ec-abs" style={{ ...box(34, 692, 357, 28 + visibleH), border: "1px solid var(--ec-border-strong)", borderRadius: U(8), overflow: "hidden", background: "var(--ec-input)" }} />
-            <div className="ec-abs" style={{ ...box(34, 692, 357, 28), borderRadius: `${U(8)} ${U(8)} 0 0`, background: "var(--ec-primary)" }} />
-            <div className="ec-abs" style={{ ...box(155, 692, 1, 28 + visibleH), background: "var(--ec-border-strong)" }} />
-            <span className="ec-lbl white" style={{ ...box(155, 692, 236, 28), justifyContent: "center", fontSize: U(15.5), fontWeight: 700 }}>البند</span>
-            <span className="ec-lbl white" style={{ ...box(34, 692, 121, 28), justifyContent: "center", fontSize: U(15.5), fontWeight: 700 }}>مبلغ</span>
-            {/* منطقة الصفوف: تبقى إحداثيات الصفوف بالنسبة للوحة كما هي، وتمرَّر عمودياً فقط إذا زادت عن 14 صفاً */}
-            <div className="ec-abs" style={{ left: U(22), top: U(720), width: U(381), height: U(visibleH), overflowX: "hidden", overflowY: total > 14 ? "auto" : "hidden" }}>
-              <div className="ec-abs" style={{ left: U(-22), top: 0, width: U(W), height: U(bodyH) }}>
-                {legacyRows.map((l, i) => rowEls(i * LINE_ROW_H, l.id, l.reason, l.reason, l.checked, (v) => setLine(l.id, { checked: v }),
-                  <input type="text" inputMode="decimal" aria-label={`مبلغ البند: ${l.reason}`} className="ec-plain ec-center ec-ltr" autoComplete="off" spellCheck={false}
-                    style={{ ...box(37, i * LINE_ROW_H + 1, 116, LINE_ROW_H - 2), fontSize: U(16), fontWeight: 600, opacity: l.checked ? 1 : 0.5, color: parseAmount(l.amount) > 0 ? undefined : "var(--ec-muted)" }}
-                    value={l.amount}
-                    onChange={(e) => setLine(l.id, { amount: e.target.value.replace(/[^0-9.,]/g, "") })}
-                    onFocus={(e) => e.target.select()}
-                    onBlur={(e) => { const v = format(e.target.value, "money"); if (v !== e.target.value) setLine(l.id, { amount: v }); }} />))}
-                {customDefs.map((d, j) => {
-                  const top = (legacyRows.length + j) * LINE_ROW_H;
-                  const v = draft.itemValues?.[d.id] ?? { amount: "", checked: true };
-                  const label = d.name;
-                  const tip = `${d.name} — ${KIND_LABEL[d.kind]} — ${CALC_METHOD_LABEL[d.calcMethod]}${d.value ? ` (${d.value}${d.calcMethod === "percentOfSalary" ? "%" : ""})` : ""}`;
-                  let cell: ReactNode;
-                  if (d.calcMethod === "fromEmployeeCard") {
-                    cell = <input type="text" inputMode="decimal" aria-label={`مبلغ البند: ${d.name}`} className="ec-plain ec-center ec-ltr" autoComplete="off" spellCheck={false}
-                      style={{ ...box(37, top + 1, 116, LINE_ROW_H - 2), fontSize: U(16), fontWeight: 600, opacity: v.checked ? 1 : 0.5, color: parseAmount(v.amount) > 0 ? undefined : "var(--ec-muted)" }}
-                      value={v.amount}
-                      onChange={(e) => setItemValue(d.id, { amount: e.target.value.replace(/[^0-9.,]/g, "") })}
-                      onFocus={(e) => e.target.select()}
-                      onBlur={(e) => { if (e.target.value.trim() === "") return; const f = format(e.target.value, "money"); if (f !== e.target.value) setItemValue(d.id, { amount: f }); }} />;
-                  } else if (d.calcMethod === "fixed") {
-                    cell = readCell(top, d.value !== null ? fmtMoney(parseAmount(d.value)) : "غير محدد", v.checked);
-                  } else {
-                    cell = readCell(top, `${d.value ?? "؟"}% — تحتاج إعداداً`, v.checked, true);
-                  }
-                  return rowEls(top, d.id, label, tip, v.checked, (c) => setItemValue(d.id, { checked: c }), cell);
-                })}
+                  <button
+                    type="button"
+                    onClick={() => notesRef.current?.focus()}
+                    className="flex w-[74px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-(--ui-radius-lg) border border-primary-200 bg-primary-50 p-1.5 text-primary-700 transition-colors hover:bg-primary-100/70 dark:border-primary-800 dark:bg-primary-950/40 dark:text-primary-300 dark:hover:bg-primary-900/50"
+                  >
+                    <span className="flex h-9 w-full items-center justify-center rounded-(--ui-radius-md) border border-primary-200 bg-white text-lg font-bold leading-none dark:border-primary-800 dark:bg-slate-900">
+                      …
+                    </span>
+                    <span className="text-(length:--ui-font-size-helper) font-medium leading-none text-slate-700 dark:text-slate-200">
+                      reviews
+                    </span>
+                  </button>
+                </div>
               </div>
-            </div>
-          </>
-        );
-      })()}
+
+              <div className="my-2.5 border-t border-slate-100 dark:border-slate-800" />
+
+              {/* تفاصيل البيانات الشخصية */}
+              <div className="flex flex-col gap-1.5">
+                <div className="grid grid-cols-1 gap-x-4 gap-y-1.5 md:grid-cols-[minmax(0,2.35fr)_minmax(0,1fr)]">
+                  <FieldRow label="العنوان" labelW="w-[68px]">
+                    <F c={c} k="address" label="العنوان" />
+                  </FieldRow>
+                  <FieldRow label="سجل تجارى" labelW="w-[74px]">
+                    <F c={c} k="field1" label="سجل تجارى" />
+                  </FieldRow>
+                </div>
+
+                <div className="grid grid-cols-1 gap-x-4 gap-y-1.5 md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)_minmax(0,0.5fr)_minmax(0,1fr)]">
+                  <FieldRow label="موبايل" labelW="w-[68px]">
+                    <F c={c} k="mobile" label="موبايل" className="tabular-nums" />
+                  </FieldRow>
+                  <FieldRow label="تاريخ ميلاد" labelW="w-[64px]">
+                    <F c={c} k="birthDate" align="center" label="تاريخ ميلاد" className="tabular-nums" />
+                  </FieldRow>
+                  <FieldRow label="السن" labelW="w-[34px]">
+                    <F c={c} k="age" align="center" label="السن" className="tabular-nums" />
+                  </FieldRow>
+                  <FieldRow label="بطاقة ضربية" labelW="w-[74px]">
+                    <F c={c} k="field2" label="بطاقة ضربية" />
+                  </FieldRow>
+                </div>
+
+                <div className="grid grid-cols-1 gap-x-4 gap-y-1.5 md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)_minmax(0,0.5fr)_minmax(0,1fr)]">
+                  <FieldRow label="رقم قومي" labelW="w-[68px]">
+                    <F c={c} k="nationalId" label="رقم قومي" className="tabular-nums" />
+                  </FieldRow>
+                  <FieldRow label="تاريخ اصدار" labelW="w-[64px]">
+                    <F c={c} k="nationalIdDate" label="تاريخ اصدار" className="tabular-nums" />
+                  </FieldRow>
+                  <FieldRow label="مكان" labelW="w-[34px]">
+                    <F c={c} k="misya" label="مكان" />
+                  </FieldRow>
+                  <FieldRow label="حساب بنكى" labelW="w-[74px]">
+                    <F c={c} k="field3" label="حساب بنكى" className="tabular-nums" />
+                  </FieldRow>
+                </div>
+
+                <div className="grid grid-cols-1 gap-x-4 gap-y-1.5 md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)_minmax(0,0.5fr)_minmax(0,1fr)]">
+                  <FieldRow label="مؤهل دراسي" labelW="w-[68px]">
+                    <F c={c} k="qualification" cls="ec-box" list="ec-l-qual" label="مؤهل دراسي" />
+                  </FieldRow>
+                  <FieldRow label="تاريخ المؤهل" labelW="w-[64px]">
+                    <F c={c} k="qualificationDate" label="تاريخ المؤهل" className="tabular-nums" />
+                  </FieldRow>
+                  <FieldRow label="خبرة" labelW="w-[34px]">
+                    <F c={c} k="khariya" label="خبرة" />
+                  </FieldRow>
+                  <FieldRow label="رقم التأمين" labelW="w-[74px]">
+                    <F c={c} k="insuranceNumber" label="رقم التأمين" className="tabular-nums" />
+                  </FieldRow>
+                </div>
+
+                <div className="flex justify-end pt-0.5">
+                  <div className="w-[100px]">
+                    <F c={c} k="judicialOrder" label="أمر قضائي" className="h-6! text-(length:--ui-font-size-helper)!" />
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* ===== البيانات الوظيفية ===== */}
+            <section className="ec-panel" aria-label="البيانات الوظيفية">
+              <div className="ec-panel-head justify-center">
+                <Briefcase className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                <span>البيانات الوظيفية</span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-x-5 gap-y-1.5 p-3 md:grid-cols-3">
+                {/* العمود الأول */}
+                <div className="flex flex-col gap-1.5">
+                  <FieldRow label="بداية عمل" labelW="w-[78px]">
+                    <F c={c} k="workStart" cls="ec-box" label="بداية عمل" className="tabular-nums" />
+                  </FieldRow>
+                  <FieldRow label="نهاية عمل" labelW="w-[78px]">
+                    <F c={c} k="workEnd" cls="ec-yel" label="نهاية عمل" className="tabular-nums" />
+                  </FieldRow>
+                  <FieldRow label="بداية التأمين" labelW="w-[78px]">
+                    <F c={c} k="insuranceStart" cls="ec-yel" label="بداية التأمين" className="tabular-nums" />
+                  </FieldRow>
+                  <FieldRow label="نظام الحضور" blue labelW="w-[78px]">
+                    <F c={c} k="attendanceSystem" cls="ec-box" list="ec-l-att" label="نظام الحضور" />
+                  </FieldRow>
+                  <FieldRow label="نظام التأخير" blue labelW="w-[78px]">
+                    <LateSystemSelect c={c} />
+                  </FieldRow>
+                </div>
+
+                {/* العمود الثاني */}
+                <div className="flex flex-col gap-1.5">
+                  <FieldRow label="الوحدة" blue labelW="w-[82px]">
+                    <LinkedSelect c={c} label="الوحدة" idKey="unitId" nameKey="unit" load={loadUnits} />
+                  </FieldRow>
+                  <FieldRow label="القسم" blue labelW="w-[82px]">
+                    <LinkedSelect c={c} label="القسم" idKey="sectionId" nameKey="section" load={loadSections} />
+                  </FieldRow>
+                  <FieldRow label="مسمي وظيفى" blue labelW="w-[82px]">
+                    <JobTitleSelect c={c} />
+                  </FieldRow>
+                  <FieldRow label="نظام الاجازات" blue labelW="w-[82px]">
+                    <LinkedSelect c={c} label="نظام الاجازات" idKey="leaveSystemId" nameKey="leaveSystem" load={loadLeaveSystems} />
+                  </FieldRow>
+                  <FieldRow label="نظام الاستئذان" blue labelW="w-[82px]">
+                    <LinkedSelect c={c} label="نظام الاستئذان" idKey="permissionSystemId" nameKey="permissionSystem" load={loadPermissionSystems} />
+                  </FieldRow>
+                </div>
+
+                {/* العمود الثالث */}
+                <div className="flex flex-col gap-1.5">
+                  <FieldRow label="المدير المباشر" labelW="w-[84px]">
+                    <F c={c} k="directManager" cls="ec-yel" bold label="المدير المباشر" />
+                  </FieldRow>
+                  <FieldRow label="جهة عمل أخرى" labelW="w-[84px]">
+                    <F c={c} k="otherWorkplace" cls="ec-yel" label="جهة عمل أخرى" />
+                  </FieldRow>
+                  <FieldRow label="استحقاق المرتب" labelW="w-[84px]">
+                    <F c={c} k="salaryDue" cls="ec-yel" label="استحقاق المرتب" />
+                  </FieldRow>
+                  <FieldRow label="E-Mail" labelW="w-[84px]">
+                    <F c={c} k="email" cls="ec-box" ltr label="البريد الإلكتروني" />
+                  </FieldRow>
+                  <FieldRow label="نظام التقيم" blue labelW="w-[84px]">
+                    <F c={c} k="sectionSystem" label="نظام التقيم" />
+                  </FieldRow>
+                </div>
+              </div>
+            </section>
+
+            {/* ===== تفاصيل الحساب والمرتبات ===== */}
+            <section className="ec-panel" aria-label="تفاصيل الحساب والمرتبات">
+              <div className="ec-panel-head justify-center">
+                <Calculator className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                <span>تفاصيل الحساب والمرتبات</span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 p-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.85fr)]">
+                {/* المجموعة الأولى: نظام المرتب والشيفتات والأيام والساعات */}
+                <div className="flex min-w-0 flex-col gap-1.5 md:col-span-2 xl:col-span-1">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <FieldRow label="نظام المرتب" labelW="w-[68px]">
+                      <select
+                        aria-label="نظام المرتب"
+                        className={`ec-line ec-bold ${errors.salarySystemId ? "ec-err" : ""}`}
+                        title={errors.salarySystemId}
+                        value={sys?.id ?? ""}
+                        onChange={(e) => pickSystem(e.target.value)}
+                      >
+                        <option value="">اختر النظام</option>
+                        {salarySystems.filter((s) => s.active || s.id === sys?.id).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                      </select>
+                    </FieldRow>
+
+                    {hourly ? (
+                      <FieldRow label="قيمة الساعة" bold labelW="w-[68px]">
+                        <F c={c} k="hourlyRate" label="قيمة الساعة" cls="ec-box" align="center" fmtKind="money" placeholder="0.00" className="tabular-nums" />
+                      </FieldRow>
+                    ) : (
+                      <FieldRow label="المبـلغ" bold labelW="w-[46px]">
+                        <F c={c} k="salaryAmount" label="المبلغ" cls="ec-grey" align="center" fmtKind="money" className="tabular-nums font-semibold!" />
+                      </FieldRow>
+                    )}
+                  </div>
+
+                  {hourly ? (
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <div className="hidden sm:block" />
+                      <FieldRow label="قيمة الدقيقة" bold labelW="w-[68px]">
+                        <MinuteRateField c={c} placeholder="0.00" readOnly />
+                      </FieldRow>
+                    </div>
+                  ) : (
+                    <div className="mt-0.5 flex flex-col gap-1">
+                      {shiftRows.map((r) => (
+                        <div key={r.code} className="grid grid-cols-[minmax(0,1.25fr)_18px_minmax(0,0.9fr)_auto_minmax(0,0.9fr)] items-center gap-1.5">
+                          <F c={c} k={r.name} label={`اسم الشيفت ${r.code}`} cls="ec-grey" align="center" list={r.list} bold />
+                          <span className="ec-lbl bold text-center text-(length:--ui-font-size-control)!">{r.code}</span>
+                          <F c={c} k={r.value} label={`قيمة الشيفت ${r.code}`} cls={r.cls} align="center" fmtKind="money" placeholder="0.00" className="tabular-nums" />
+                          <span className="ec-lbl px-0.5">الساعة</span>
+                          <F c={c} k={r.rate} label={`قيمة ساعة الشيفت ${r.code}`} cls={r.cls} align="center" fmtKind="money" placeholder={ownRate} className="tabular-nums" />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <FieldRow label="أيام عمل شهريا" labelW="w-[90px]">
+                      <F c={c} k="monthlyWorkDays" label="أيام عمل شهريا" cls="ec-ghost" align="center" className="tabular-nums" />
+                    </FieldRow>
+                    <FieldRow label="ساعات عمل يومية" labelW="w-[92px]">
+                      <F c={c} k="dailyWorkHours" label="ساعات عمل يومية" cls="ec-box" align="center" className="tabular-nums font-semibold!" />
+                    </FieldRow>
+                  </div>
+
+                  {!hourly && (
+                    <FieldRow label="قيمة الدقيقة" bold labelW="w-[90px]" className="max-w-[260px]">
+                      <MinuteRateField c={c} placeholder={hourlyCalc !== null ? (hourlyCalc / 60).toFixed(2) : "0.00"} />
+                    </FieldRow>
+                  )}
+                </div>
+
+                {/* المجموعة الثانية: المعاملات والضريبة والتأمين */}
+                <div className="flex min-w-0 flex-col gap-1.5 border-slate-100 xl:border-s xl:ps-3 dark:border-slate-800">
+                  <FieldRow label="معامل إضافى ويك اند" bold labelW="w-[122px]">
+                    <F c={c} k="factorOfficialLeave" cls="ec-box" align="center" fmtKind="dec2" className="tabular-nums" />
+                  </FieldRow>
+                  <FieldRow label="معامل إضافى إجازة رسمية" bold labelW="w-[122px]">
+                    <F c={c} k="factorHoliday" cls="ec-box" align="center" fmtKind="dec2" className="tabular-nums" />
+                  </FieldRow>
+                  <div className="mt-0.5 flex flex-col gap-1 border-t border-slate-100 pt-1.5 dark:border-slate-800">
+                    <FieldRow label="الضريبة" blue labelW="w-[62px]">
+                      <F c={c} k="maariya" cls="ec-box" align="center" className="tabular-nums" />
+                    </FieldRow>
+                    <Chk c={c} k="deductFromSalary" label="تخصم من المرتب" className="ps-[70px]" />
+                  </div>
+                  <div className="flex flex-col gap-1 border-t border-slate-100 pt-1.5 dark:border-slate-800">
+                    <FieldRow label="التأمين" labelW="w-[62px]">
+                      <F c={c} k="insuranceLabelField" cls="ec-ghost" align="center" list="ec-l-ins" />
+                    </FieldRow>
+                    <Chk c={c} k="deductInsurance" label="حساب التأمينات" className="ps-[70px]" />
+                  </div>
+                </div>
+
+                {/* المجموعة الثالثة: الغياب وأرصدة الإجازات */}
+                <div className="flex min-w-0 flex-col gap-1.5 border-slate-100 xl:border-s xl:ps-3 dark:border-slate-800">
+                  <FieldRow label="معامل يوم غياب" bold labelW="w-[106px]">
+                    <F c={c} k="fixedTimeFactor" cls="ec-pink" align="center" fmtKind="dec2" className="tabular-nums" />
+                  </FieldRow>
+                  <FieldRow label="رصيد إجازات عادية" bold labelW="w-[106px]">
+                    <F c={c} k="normalLeaveBalance" cls="ec-grey" align="center" className="tabular-nums" />
+                  </FieldRow>
+                  <FieldRow label="رصيد إجازات عارضة" bold labelW="w-[106px]">
+                    <F c={c} k="forcedLeaveBalance" cls="ec-grey" align="center" className="tabular-nums" />
+                  </FieldRow>
+                  <FieldRow label="رصيد إجازات مرضى" bold labelW="w-[106px]">
+                    <F c={c} k="sickDays" cls="ec-grey" align="center" className="tabular-nums" />
+                  </FieldRow>
+                </div>
+              </div>
+            </section>
+
+            {/* ===== الملاحظات ===== */}
+            <section className="ec-panel flex items-center gap-2.5 px-3 py-2" aria-label="ملاحظات">
+              <div className="flex shrink-0 items-center gap-1.5">
+                <NotebookText className="size-4 text-primary-700 dark:text-primary-400" strokeWidth={2} aria-hidden="true" />
+                <span className="ec-lbl bold">ملاحظات</span>
+              </div>
+              <textarea
+                ref={notesRef}
+                rows={2}
+                aria-label="ملاحظات"
+                className="ec-box min-h-11 flex-1 resize-y"
+                value={draft.notes}
+                onChange={(e) => setDraft((p) => ({ ...p, notes: e.target.value }))}
+              />
+            </section>
+          </div>
+
+          {/* ================= العمود الجانبي (يسار في RTL) ================= */}
+          <div className="flex min-w-0 flex-col gap-2.5">
+            {/* مؤشرات الحضور والإجازات */}
+            <EmployeeKpiPanel kpis={kpis} />
+
+            {/* خيارات إضافية */}
+            <section className="ec-panel" aria-label="خيارات إضافية">
+              <div className="ec-panel-head justify-center">
+                <Settings className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                <span>خيارات إضافية</span>
+              </div>
+              <ul className="grid grid-cols-2 gap-x-2 gap-y-1.5 p-2.5 lg:grid-cols-1">
+                {SIDE_LINKS_R.map((label) => (
+                  <li key={label} className="flex items-center gap-2">
+                    <span className="size-1.5 shrink-0 rounded-full bg-primary-600 dark:bg-primary-400" aria-hidden="true" />
+                    <button type="button" className="ec-link truncate">{label}</button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            {/* بنود إضافية للراتب */}
+            <section className="ec-panel" aria-label="بنود إضافية للراتب">
+              <div className="ec-panel-head justify-center">
+                <ListPlus className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                <span>بنود إضافية للراتب</span>
+              </div>
+              <div className="p-2">
+                <div className={`overflow-x-hidden rounded-(--ui-radius-md) border border-slate-300 dark:border-slate-700 ${totalPayRows > 14 ? "max-h-[410px] overflow-y-auto" : ""}`}>
+                  <table className="w-full table-fixed border-collapse">
+                    <thead className="sticky top-0 z-10">
+                      <tr className="bg-primary-700 text-white dark:bg-primary-800">
+                        <th scope="col" className="h-7 border-e border-primary-600/70 px-2 text-center text-(length:--ui-font-size-table-header) font-semibold">البند</th>
+                        <th scope="col" className="h-7 w-[104px] px-2 text-center text-(length:--ui-font-size-table-header) font-semibold">مبلغ</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {legacyRows.map((l, i) => (
+                        <tr
+                          key={l.id}
+                          className={`border-b border-slate-200 last:border-b-0 dark:border-slate-700 ${i % 2 === 1 ? "bg-primary-50/45 dark:bg-primary-950/20" : "bg-white dark:bg-slate-900"}`}
+                        >
+                          <td className="h-7 border-e border-slate-200 px-2 dark:border-slate-700">
+                            <label className="flex cursor-pointer items-center gap-1.5" title={l.reason}>
+                              <input
+                                type="checkbox"
+                                aria-label={`تفعيل البند: ${l.reason}`}
+                                checked={l.checked}
+                                onChange={(e) => setLine(l.id, { checked: e.target.checked })}
+                              />
+                              <span
+                                className={`min-w-0 flex-1 truncate text-(length:--ui-font-size-control) leading-tight ${l.checked ? "text-slate-800 dark:text-slate-100" : "text-slate-400 line-through dark:text-slate-500"}`}
+                              >
+                                {l.reason}
+                              </span>
+                            </label>
+                          </td>
+                          <td className="h-7 p-0.5">
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              aria-label={`مبلغ البند: ${l.reason}`}
+                              className={`ec-plain ec-center ec-ltr tabular-nums h-6! px-1! font-semibold ${l.checked ? "" : "opacity-50"} ${parseAmount(l.amount) > 0 ? "" : "ec-muted-val"}`}
+                              autoComplete="off"
+                              spellCheck={false}
+                              value={l.amount}
+                              onChange={(e) => setLine(l.id, { amount: e.target.value.replace(/[^0-9.,]/g, "") })}
+                              onFocus={(e) => e.target.select()}
+                              onBlur={(e) => { const v = format(e.target.value, "money"); if (v !== e.target.value) setLine(l.id, { amount: v }); }}
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                      {customDefs.map((d, j) => {
+                        const rowIdx = legacyRows.length + j;
+                        const v = draft.itemValues?.[d.id] ?? { amount: "", checked: true };
+                        const tip = `${d.name} — ${KIND_LABEL[d.kind]} — ${CALC_METHOD_LABEL[d.calcMethod]}${d.value ? ` (${d.value}${d.calcMethod === "percentOfSalary" ? "%" : ""})` : ""}`;
+                        return (
+                          <tr
+                            key={d.id}
+                            className={`border-b border-slate-200 last:border-b-0 dark:border-slate-700 ${rowIdx % 2 === 1 ? "bg-primary-50/45 dark:bg-primary-950/20" : "bg-white dark:bg-slate-900"}`}
+                          >
+                            <td className="h-7 border-e border-slate-200 px-2 dark:border-slate-700">
+                              <label className="flex cursor-pointer items-center gap-1.5" title={tip}>
+                                <input
+                                  type="checkbox"
+                                  aria-label={`تفعيل البند: ${d.name}`}
+                                  checked={v.checked}
+                                  onChange={(e) => setItemValue(d.id, { checked: e.target.checked })}
+                                />
+                                <span
+                                  className={`min-w-0 flex-1 truncate text-(length:--ui-font-size-control) leading-tight ${v.checked ? "text-slate-800 dark:text-slate-100" : "text-slate-400 line-through dark:text-slate-500"}`}
+                                >
+                                  {d.name}
+                                </span>
+                              </label>
+                            </td>
+                            <td className="h-7 p-0.5 text-center">
+                              {d.calcMethod === "fromEmployeeCard" ? (
+                                <input
+                                  type="text"
+                                  inputMode="decimal"
+                                  aria-label={`مبلغ البند: ${d.name}`}
+                                  className={`ec-plain ec-center ec-ltr tabular-nums h-6! px-1! font-semibold ${v.checked ? "" : "opacity-50"} ${parseAmount(v.amount) > 0 ? "" : "ec-muted-val"}`}
+                                  autoComplete="off"
+                                  spellCheck={false}
+                                  value={v.amount}
+                                  onChange={(e) => setItemValue(d.id, { amount: e.target.value.replace(/[^0-9.,]/g, "") })}
+                                  onFocus={(e) => e.target.select()}
+                                  onBlur={(e) => { if (e.target.value.trim() === "") return; const f = format(e.target.value, "money"); if (f !== e.target.value) setItemValue(d.id, { amount: f }); }}
+                                />
+                              ) : d.calcMethod === "fixed" ? (
+                                <span dir="ltr" className={`inline-block text-(length:--ui-font-size-control) font-semibold tabular-nums ${v.checked ? "text-slate-800 dark:text-slate-100" : "opacity-50"}`}>
+                                  {d.value !== null ? fmtMoney(parseAmount(d.value)) : "غير محدد"}
+                                </span>
+                              ) : (
+                                <span dir="ltr" className={`inline-block truncate text-(length:--ui-font-size-caption) font-medium ${v.checked ? "text-slate-700 dark:text-slate-200" : "opacity-50"}`}>
+                                  {`${d.value ?? "؟"}% — تحتاج إعداداً`}
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        {/* ===== التذييل ===== */}
+        <footer className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1">
+          <div className="flex items-center gap-1.5">
+            <Info className="size-4 text-primary-700 dark:text-primary-400" strokeWidth={2} aria-hidden="true" />
+            <button type="button" className="ec-link">تعيين المفردات</button>
+          </div>
+          <div dir="ltr" className="flex items-center gap-1.5 text-(length:--ui-font-size-body) font-medium text-slate-700 tabular-nums dark:text-slate-200">
+            <span>Card</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              aria-label="رقم الكارت"
+              className="ec-box ec-center ec-ltr h-7! w-12! tabular-nums"
+              value={idxText ?? String(position)}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => setIdxText(e.target.value)}
+              onBlur={() => { if (idxText !== null) jump(); }}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); jump(); } }}
+            />
+            <span>/</span>
+            <span>{total}</span>
+          </div>
+          <div className="hidden w-28 sm:block" aria-hidden="true" />
+        </footer>
       </div>
-    </div>
-    {pickerOpen && (
-      <EmployeeCardPickerDialog onClose={() => setPickerOpen(false)} onCreate={pickExisting}
-        onOpenExisting={(e) => { setPickerOpen(false); openEmployee(e.id); }} />
-    )}
-    {searchOpen && (
-      <EmployeeCardSearchDialog onClose={() => setSearchOpen(false)} onOpen={(e) => { setSearchOpen(false); openEmployee(e.id); }} />
-    )}
+
+      {pickerOpen && (
+        <EmployeeCardPickerDialog onClose={() => setPickerOpen(false)} onCreate={pickExisting}
+          onOpenExisting={(e) => { setPickerOpen(false); openEmployee(e.id); }} />
+      )}
+      {searchOpen && (
+        <EmployeeCardSearchDialog onClose={() => setSearchOpen(false)} onOpen={(e) => { setSearchOpen(false); openEmployee(e.id); }} />
+      )}
     </>
   );
 }

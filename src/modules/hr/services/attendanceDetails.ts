@@ -71,6 +71,8 @@ export interface MonthStats {
   /** لا توجد بيانات إجازات في النظام حالياً (دائماً 0). */
   leaveDays: number;
   restDays: number;
+  /** أيام العطلة الرسمية للموظف (لا تُحتسب غياباً ولا يوم عمل). */
+  holidayDays: number;
   pendingDays: number;
   noDataDays: number;
   workedMinutes: number;
@@ -222,8 +224,13 @@ export function buildMonthDetails(args: {
   schedule: ScheduledDay[];
   /** كل بصمات الموظف (yyyy-mm-ddTHH:mm:ss) — يُقتطع منها ما يخص الشهر. */
   punchTimes: string[]; coverage: Coverage; now: string;
+  /**
+   * تواريخ العطلة الرسمية لهذا الموظف (yyyy-mm-dd ← اسم المناسبة)، من officialHolidayMapFor:
+   * تشمل فقط الإجازات المفعّلة التي لم يُكلَّف فيها بالعمل. اليوم المكلَّف بالعمل لا يرد هنا فيخضع للقواعد الطبيعية.
+   */
+  officialHolidays?: ReadonlyMap<string, string>;
 }): MonthDetails {
-  const { year, month, schedule, punchTimes, coverage } = args;
+  const { year, month, schedule, punchTimes, coverage, officialHolidays } = args;
   const now = parseLocal(args.now) ?? new Date();
   const assigned = schedule.length ? assignPunches(schedule, punchTimes) : new Map<string, Date[]>();
 
@@ -235,6 +242,12 @@ export function buildMonthDetails(args: {
 
     if (schedule.length === 0) {
       days.push({ ...base, status: "noshift", shifts: [], workedMinutes: null, lateMinutes: 0, earlyMinutes: 0, overtimeMinutes: null, scheduleLabel: "—" });
+      continue;
+    }
+    // عطلة رسمية لهذا الموظف: لا غياب ولا تأخير ولا خصم، والبصمات في هذا اليوم لا تُحتسب حضوراً.
+    const holidayName = officialHolidays?.get(key);
+    if (holidayName !== undefined) {
+      days.push({ ...base, status: "holiday", shifts: [], workedMinutes: null, lateMinutes: 0, earlyMinutes: 0, overtimeMinutes: null, scheduleLabel: holidayName || "عطلة رسمية" });
       continue;
     }
     const shifts: ShiftDetail[] = [];
@@ -269,6 +282,7 @@ export function buildMonthDetails(args: {
     absentDays: count((d) => d.status === "absent"),
     leaveDays: 0,
     restDays: count((d) => d.status === "rest"),
+    holidayDays: count((d) => d.status === "holiday"),
     pendingDays: count((d) => d.status === "pending"),
     noDataDays: count((d) => d.status === "nodata"),
     workedMinutes: days.reduce((a, d) => a + (d.workedMinutes ?? 0), 0),
@@ -302,7 +316,7 @@ export function formatTime12(iso: string | null): string {
 
 export const DAY_STATUS_LABEL: Record<DayStatus, string> = {
   present: "حاضر", late: "متأخر", absent: "غائب", leave: "إجازة", rest: "إجازة أسبوعية",
-  holiday: "عطلة رسمية", pending: "لم يحن", nodata: "لا توجد بيانات", noshift: "بدون شيفت",
+  holiday: "إجازة رسمية", pending: "لم يحن", nodata: "لا توجد بيانات", noshift: "بدون شيفت",
 };
 export const SHIFT_STATUS_LABEL: Record<ShiftStatus, string> = {
   present: "حاضر", late: "متأخر", absent: "غائب", pending: "لم يحن", nodata: "لا توجد بيانات",

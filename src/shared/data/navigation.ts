@@ -47,19 +47,20 @@ export const MODULES: NavModule[] = [
       { id: "working-hours", label: "أوقات العمل" },
       {
         id: "hr", label: "الموارد البشرية", children: [
+          { id: "employee-card", label: "كارت الموظف" },
           { id: "shifts", label: "أنضمـة ومواعيد الشيفتات", pageTitle: "مواعيد الشيفتات" },
           { id: "employees", label: "توزيع شيفتات الموظفين" },
-          { id: "add-employee", label: "إضافة موظف" },
-          { id: "employee-card", label: "كارت الموظف" },
-          { id: "salary-items", label: "بنـــود المرتبــــات" },
-          { id: "salary-systems", label: "أنظمة المرتبــات" },
+          // المرحلة 1 من إعادة تنظيم إعدادات HR: تجميع هيكلي فقط (المسارات القديمة تُحوَّل تلقائياً في settings/routes.tsx).
+          // «أنظمة المرتبات» و«بنود المرتبات» أقسام داخل شاشة «إعدادات الرواتب».
           { id: "payroll-settings", label: "إعدادات الرواتب" },
-          { id: "leave-systems", label: "نظام الإجازات للموظفين" },
-          { id: "leave-types", label: "أنواع الإجازات" },
+          // الإجازات: صفحة واحدة بتبويبين (أنواع الإجازات | نظام الإجازات للموظفين).
+          { id: "leaves", label: "الإجازات" },
           { id: "late-systems", label: "أنظمة التأخير" },
-          { id: "permission-systems", label: "أنظمة الاستئـذان" },
-          { id: "employee-contracts", label: "سياسة عقود العاملين" },
-          { id: "hiring-documents", label: "مسوغات التعـيين" },
+          { id: "permission-systems", label: "أنظمة الأذونـــات" },
+          // سياسة عقود العاملين: صفحة واحدة بتبويبين (سياسة عقود العاملين | مسوغات التعيين).
+          { id: "contracts-policy", label: "سياسة عقود العاملين" },
+          // شاشة قائمة لا تظهر في القائمة (تُفتح من زر «+» في الهيدر وشاشات أخرى) لكنها تبقى شاشة معرَّفة لتعمل كنافذة بعنوانها.
+          { id: "add-employee", label: "إضافة موظف", hidden: true },
         ]
       },
       {
@@ -184,11 +185,14 @@ export const MODULES: NavModule[] = [
   {
     id: "hr", label: "الموارد البشرية", icon: UserCog,
     screens: [
+      { id: "staff-list", label: "قائمة الموظفين" },
       { id: "employee-attendance", label: "حركات البصمة" },
       { id: "daily-attendance", label: "الحضور اليومى" },
       { id: "attendance-details", path: "attendance/details", label: " الحضور والانصراف" },
       { id: "deductions-additions", label: "خصومات وإضافات" },
+      { id: "advances", label: "السلف" },
       { id: "leaves", label: "الإجـــــازات" },
+      { id: "permission-requests", label: "الأذونات والمأموريات" },
       { id: "official-holidays", label: " الاجـــازات الرسمـية" },
       { id: "worker-contracts", label: "عقود العاملين" },
       { id: "payroll-run", label: "الرواتب" },

@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Pencil, Trash2, AlertTriangle, CalendarCheck, CalendarArrowDown } from "lucide-react";
 import { Button, Modal } from "../../../shared/ui";
+import { useToolbarActions } from "../../../shared/context/ToolbarContext";
+import { useHeaderShortcuts } from "../components/useHeaderShortcuts";
 import type { HrShiftDay, HrShiftSystem } from "../types";
 import { DAY_NAMES, listShifts, newShiftSystem, saveShifts } from "../services/shiftsStore";
 import { listEmployees } from "../services/employeeDirectory";
@@ -97,6 +99,28 @@ export default function ShiftsPage() {
     setMsg("");
     setConfirm({ kind: "shift", id });
   }
+  // أزرار الهيدر الرئيسي: «إضافة» (Alt+N) و«حذف» للنظام المحدد.
+  const hasSelected = selected !== null;
+  const actRef = useRef({
+    addShift,
+    deleteSelected: () => { if (selected) requestDeleteShift(selected.id); },
+  });
+  useEffect(() => {
+    actRef.current = {
+      addShift,
+      deleteSelected: () => { if (selected) requestDeleteShift(selected.id); },
+    };
+  });
+  const onAdd = useCallback(() => actRef.current.addShift(), []);
+  const onDelete = useCallback(() => actRef.current.deleteSelected(), []);
+  useToolbarActions(
+    [
+      { id: "add", label: "إضافة", icon: Plus, variant: "primary", onClick: onAdd, shortcut: "Alt+N" },
+      { id: "delete", label: "حذف", icon: Trash2, variant: "danger", onClick: onDelete, disabled: !hasSelected },
+    ],
+    [onAdd, onDelete, hasSelected],
+  );
+  useHeaderShortcuts({ add: onAdd }, !confirm);
   function runConfirm() {
     if (confirm?.kind === "shift") removeShift(confirm.id);
     else if (confirm?.kind === "day") removeDay(confirm.day);
@@ -139,12 +163,6 @@ export default function ShiftsPage() {
 
   return (
     <div className="flex flex-col gap-2.5">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="ms-auto">
-          <Button icon={<Plus className="w-4 h-4" />} onClick={addShift}>إضافة نظام حضور</Button>
-        </div>
-      </div>
-
       {msg && (
         <p role="alert" className="flex items-center gap-2 text-sm text-rose-700">
           <AlertTriangle className="w-4 h-4" />{msg}
@@ -168,7 +186,7 @@ export default function ShiftsPage() {
             <tbody>
               {shifts.length === 0 && (
                 <tr><td colSpan={4} className="text-center text-sm text-slate-400 py-8">
-                  لا توجد أنظمة حضور. اضغط «إضافة نظام حضور».
+                  لا توجد أنظمة حضور. استخدم زر «إضافة» في الهيدر.
                 </td></tr>
               )}
               {shifts.map((s, i) => {
@@ -198,8 +216,10 @@ export default function ShiftsPage() {
                             onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
                             aria-label="اسم النظام" />
                         ) : (
-                          // عرض فقط: الضغط العادي يحدد الصف، والتعديل من القائمة السياقية فقط.
+                          // عرض فقط: الضغط العادي يحدد الصف، والتعديل بالضغط المزدوج على الاسم أو من القائمة السياقية.
                           <span className={`${fieldBase} flex items-center w-full min-w-0 truncate cursor-pointer hover:border-transparent ${isSel ? "font-semibold" : ""}`}
+                            title="اضغط مرتين لتعديل الاسم"
+                            onDoubleClick={(e) => { e.stopPropagation(); startRename(s); focusField(`[data-shift-name="${s.id}"]`); }}
                             data-shift-name-label={s.id}>{s.name}</span>
                         )}
                       </div>

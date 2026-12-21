@@ -26,6 +26,8 @@ import { LEAVE_TYPE_CATALOG, type LeaveTypesConfig } from "./leaveTypesStore";
 import { isApproved, type HrLeave } from "./leavesStore";
 import type { HrMovement } from "./movementsStore";
 import type { MovementType } from "./movementTypesStore";
+import type { PermissionRequest } from "./permissionRequestsStore";
+import { isPayrollPermission, storedExcessHours } from "./permissionCalc";
 import { DAY_STATUS_LABEL, daysInMonth, type DayStatus, type MonthDetails, type ShiftDetail } from "./attendanceDetails";
 
 /* ====================== الأنواع ====================== */
@@ -41,6 +43,8 @@ export type LineGroup = "earning" | "deduction";
 export type LineCategory =
   | "basic" | "allowance" | "incentive" | "overtime"
   | "absence" | "unpaidLeave" | "late" | "earlyLeave" | "movementDeduction"
+  /** خصم الأذونات الإضافية (الساعات الخارجة عن الرصيد المجاني الشهري) من شاشة الأذونات والمأموريات. */
+  | "permissionDeduction"
   /** بند معرَّف في شاشة «بنود المرتبات»؛ المجموعة (استحقاق/استقطاع) تحددها خاصية النوع في التعريف لا اسمه. */
   | "payItem";
 
@@ -169,6 +173,8 @@ export interface PayrollInput {
   hasSchedule: boolean;
   movements: HrMovement[];
   leaves: HrLeave[];
+  /** سجلات الأذونات (شاشة الأذونات والمأموريات). غيابها = لا خصم أذونات (توافق مع المصادر القديمة). */
+  permissions?: PermissionRequest[];
 }
 
 export interface PayrollContext {
@@ -629,6 +635,21 @@ export function computeEmployeePayroll(input: PayrollInput, ctx: PayrollContext)
   if (deductions.unpaid.amount > 0) push("unpaidLeave", "deduction", "خصم الإجازة بدون راتب", deductions.unpaid.amount, `${deductions.unpaid.count} يوم`);
   if (deductions.late.amount > 0) push("late", "deduction", "خصم التأخير", deductions.late.amount, `${deductions.late.count} مرة`);
   if (deductions.early.amount > 0) push("earlyLeave", "deduction", "خصم الانصراف المبكر", deductions.early.amount, `${deductions.early.count} مرة`);
+
+  /* ---------- خصم الأذونات الإضافية ---------- */
+  // القيمة المحفوظة في كل إذن (محسوبة وقت الإدخال وتُعاد عند أي تعديل/حذف). الجزء المجاني لا يُخصم، والمأمورية/الملغي خارج الحساب،
+  // وكل إذن يُحتسب مرة واحدة (معرّفه). refs = معرّفات الأذونات الأصلية للتتبع.
+  const permSeen = new Set<string>();
+  let permAmount = 0, permHours = 0;
+  const permRefs: string[] = [];
+  for (const r of input.permissions ?? []) {
+    if (r.employeeId !== employee.id || r.permissionDate.slice(0, 7) !== monthKey || !isPayrollPermission(r)) continue;
+    if (permSeen.has(r.id)) continue;
+    permSeen.add(r.id);
+    if (!Number.isFinite(r.deduction) || r.deduction <= 0) continue;
+    permAmount += r.deduction; permHours += storedExcessHours(r); permRefs.push(r.id);
+  }
+  if (permAmount > 0) push("permissionDeduction", "deduction", "خصم أذونات إضافية", permAmount, `${round2(permHours)} ساعة خارج الرصيد المجاني في ${permRefs.length} إذن`, permRefs);
 
   /* ---------- الإجماليات والحالة ---------- */
   const calculable = base !== null && basis !== null;

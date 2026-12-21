@@ -14,6 +14,7 @@ import {
   type DayStatus, type MonthDetails,
 } from "../../services/attendanceDetails";
 import { DAY_NAMES } from "../../services/shiftsStore";
+import { officialHolidayMapFor } from "../../services/officialHolidaysStore";
 import { endsNextDay } from "../../services/shiftTime";
 import { assignmentsLabel } from "../../services/employeeSchedule";
 import EmployeeShiftsField from "../EmployeeShiftsField";
@@ -48,7 +49,10 @@ export type TabId = "overview" | "basic" | "job" | "salary" | "attendance" | "pe
 export function monthDetailsFor(ctx: CardCtx, year: number, month: number): MonthDetails {
   const punchTimes = ctx.records.filter((r) => r.employeeId === ctx.employeeId).map((r) => r.recordTime);
   const coverage = computeCoverage(ctx.records.map((r) => r.recordTime));
-  return buildMonthDetails({ year, month, schedule: ctx.schedule, punchTimes, coverage, now: isoLocal(new Date()) });
+  return buildMonthDetails({
+    year, month, schedule: ctx.schedule, punchTimes, coverage, now: isoLocal(new Date()),
+    officialHolidays: officialHolidayMapFor(ctx.employeeId),
+  });
 }
 
 const num = (v: string): number => (v === "" ? 0 : Number(v) || 0);

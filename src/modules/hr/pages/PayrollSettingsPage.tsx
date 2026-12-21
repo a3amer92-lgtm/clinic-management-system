@@ -15,7 +15,15 @@ import {
   type BasisPolicy, type LateItem, type MethodOption, type PayBasis, type PayrollSettings, type SettingsErrors,
 } from "../services/payrollSettingsStore";
 
-type TabId = "general" | "absence" | "approval";
+export type TabId = "general" | "absence" | "approval";
+
+/** تحكّم خارجي اختياري بالتبويب (عند عرض الشاشة داخل شريط التبويبات الموحَّد لإعدادات الرواتب). */
+export interface PayrollSettingsPageProps {
+  tab?: TabId;
+  onTabChange?: (t: TabId) => void;
+  /** إن مُرِّر، يحلّ محلّ شريط التبويبات الداخلي ويُعرض أعلى الصفحة. */
+  renderTabBar?: (ctx: { errCount: (t: TabId) => number }) => ReactNode;
+}
 
 const TABS: { id: TabId; label: string; icon: typeof Settings }[] = [
   { id: "general", label: "عام", icon: Settings },
@@ -145,11 +153,13 @@ function LateCard({ title, subtitle, icon, value, onChange, systems, error }: {
 
 /* ---------- الصفحة ---------- */
 
-export default function PayrollSettingsPage() {
+export default function PayrollSettingsPage({ tab: tabProp, onTabChange, renderTabBar }: PayrollSettingsPageProps = {}) {
   const { user } = useAuth();
   const [saved, setSaved] = useState<PayrollSettings>(loadPayrollSettings);
   const [draft, setDraft] = useState<PayrollSettings>(saved);
-  const [tab, setTab] = useState<TabId>("general");
+  const [innerTab, setInnerTab] = useState<TabId>("general");
+  const tab = tabProp ?? innerTab;
+  const setTab = onTabChange ?? setInnerTab;
   const [errors, setErrors] = useState<SettingsErrors>({});
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -194,6 +204,7 @@ export default function PayrollSettingsPage() {
 
   return (
     <div className="flex flex-col gap-(--ui-section-gap)">
+      {renderTabBar?.({ errCount })}
       {/* شريط الحالة وزر الحفظ */}
       <div className="flex flex-wrap items-center justify-between gap-(--ui-component-gap)">
         <div className="text-(length:--ui-font-size-helper) text-slate-500 dark:text-slate-400" aria-live="polite">
@@ -208,7 +219,7 @@ export default function PayrollSettingsPage() {
       )}
 
       {/* التبويبات: تبقى كل الحالة في draft فلا تضيع القيم عند التنقل */}
-      <div role="tablist" aria-label="أقسام إعدادات الرواتب" className="grid grid-cols-3 gap-(--ui-space-1) rounded-(--ui-radius-lg) border border-slate-200 bg-white p-(--ui-space-1) dark:border-slate-800 dark:bg-slate-900">
+      {!renderTabBar && <div role="tablist" aria-label="أقسام إعدادات الرواتب" className="grid grid-cols-3 gap-(--ui-space-1) rounded-(--ui-radius-lg) border border-slate-200 bg-white p-(--ui-space-1) dark:border-slate-800 dark:bg-slate-900">
         {TABS.map(({ id, label, icon: Icon }) => {
           const active = tab === id;
           const n = errCount(id);
@@ -223,9 +234,9 @@ export default function PayrollSettingsPage() {
             </button>
           );
         })}
-      </div>
+      </div>}
 
-      <div role="tabpanel" id={`psp-${tab}`} aria-labelledby={`pst-${tab}`} className="flex flex-col gap-(--ui-section-gap)">
+      <div role="tabpanel" id={`psp-${tab}`} aria-labelledby={`${renderTabBar ? "sectab" : "pst"}-${tab}`} className="flex flex-col gap-(--ui-section-gap)">
         {/* ============ عام ============ */}
         {tab === "general" && (
           <>

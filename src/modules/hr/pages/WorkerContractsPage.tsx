@@ -1,11 +1,12 @@
-import { useMemo, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import EmployeeNameLink from "../components/EmployeeNameLink";
 import {
-  Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, CircleX, Eye, FileSignature, Filter, Info,
-  Pencil, Plus, Printer, RefreshCw, Search, UserRound,
+  Check, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, CircleX, Eye, Filter,
+  Pencil, Plus, RefreshCw, Search, UserRound,
 } from "lucide-react";
 import { Badge, Button, Input, SearchableSelect } from "../../../shared/ui";
-import PageHeader from "../../../shared/ui/PageHeader";
+import { useToolbarActions } from "../../../shared/context/ToolbarContext";
+import { useHeaderShortcuts } from "../components/useHeaderShortcuts";
 import { useAuth } from "../../../auth/AuthContext";
 import { usedValues } from "../services/employeeCardStore";
 import { listClassifications } from "../services/employeeDirectory";
@@ -150,6 +151,17 @@ export default function WorkerContractsPage() {
     printHtml(contractToHtml(c));
   }
 
+  // زر «إضافة» في الهيدر الرئيسي (و Alt+N) ينفّذ نفس وظيفة «عقد جديد».
+  const anyDialogOpen = !!(formFor || detailsId || renewing || terminating || historyFor);
+  const openNewRef = useRef(openNew);
+  useEffect(() => { openNewRef.current = openNew; });
+  const onAdd = useCallback(() => openNewRef.current(), []);
+  useToolbarActions(
+    [{ id: "add", label: "إضافة", icon: Plus, variant: "primary", onClick: onAdd, shortcut: "Alt+N", disabled: !perms.create }],
+    [onAdd, perms.create],
+  );
+  useHeaderShortcuts({ add: perms.create ? onAdd : undefined }, !anyDialogOpen);
+
   function selectRow(r: WorkerContractRow) { setSelectedId((cur) => (cur === r.id ? null : r.id)); }
   const onRowKey = (r: WorkerContractRow) => (e: KeyboardEvent<HTMLTableRowElement>) => {
     if (e.target !== e.currentTarget) return;
@@ -163,18 +175,6 @@ export default function WorkerContractsPage() {
 
   return (
     <div className="flex min-h-[calc(100vh-9.5rem)] flex-col gap-(--ui-section-gap)">
-      <PageHeader
-        stacked
-        title="عقود العاملين"
-        subtitle="إدارة جميع عقود موظفي المؤسسة ومتابعة حالتها"
-        icon={<span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-(--ui-radius-lg) bg-primary-50 text-primary-700 dark:bg-primary-950/40 dark:text-primary-300"><FileSignature className="h-5 w-5" /></span>}
-      />
-
-      <p role="note" className="flex items-center gap-(--ui-space-2) rounded-(--ui-radius-md) border border-amber-200 bg-amber-50 px-(--ui-space-3) py-(--ui-space-2) text-(length:--ui-font-size-helper) text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
-        <Info aria-hidden="true" className="h-4 w-4 shrink-0" />
-        العقود تُحفظ محلياً في هذا المتصفح فقط (لا يوجد خادم بعد)؛ لا تتزامن بين الأجهزة أو المستخدمين.
-      </p>
-
       {/* الفلاتر: من اليمين لليسار — البحث، النوع، القسم، نوع العقد، من تاريخ، إلى تاريخ، زر بحث */}
       <form onSubmit={applyFilters} aria-label="فلاتر عقود العاملين"
         className="flex flex-wrap items-end gap-(--ui-component-gap) rounded-(--ui-radius-lg) border border-slate-200 bg-white p-(--ui-card-padding) dark:border-slate-800 dark:bg-slate-900">
@@ -196,10 +196,8 @@ export default function WorkerContractsPage() {
         <Button type="submit" variant="primary" icon={<Filter aria-hidden="true" className="h-4 w-4" />}>بحث</Button>
       </form>
 
-      {/* شريط الإجراءات: كما في الصورة المرجعية — «عقد جديد» أقصى اليمين و«عرض سجل العقود للموظف» أقصى اليسار */}
+      {/* شريط الإجراءات (الإضافة من زر «إضافة» الموحّد في الهيدر الرئيسي) */}
       <section aria-label="شريط الإجراءات" className="flex flex-wrap items-center gap-(--ui-component-gap)">
-        {toolBtn("عقد جديد", <Plus aria-hidden="true" className="h-4 w-4" />, openNew, { primary: true, disabled: !perms.create })}
-        {toolBtn("طباعة", <Printer aria-hidden="true" className="h-4 w-4" />, () => printContract(selected ? getContract(selected.id) : null))}
         {toolBtn("تجديد العقد", <RefreshCw aria-hidden="true" className="h-4 w-4" />, () => selected && openRenew(selected.id), { disabled: !actions.renew || !perms.renew })}
         {toolBtn("إنهاء العقد", <CircleX aria-hidden="true" className="h-4 w-4" />, () => selected && openTerminate(selected.id), { disabled: !actions.end || !perms.terminate })}
         <div className="ms-auto">

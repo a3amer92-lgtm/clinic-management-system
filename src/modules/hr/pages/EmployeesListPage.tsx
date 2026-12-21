@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { useCallback, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import EmployeeNameLink from "../components/EmployeeNameLink";
-import { useNavigate } from "react-router-dom";
-import { Pencil, Search, UserPlus, AlertTriangle, Copy, RotateCcw, CalendarPlus, CheckCircle2, CalendarX, UserX } from "lucide-react";
+import { Check, Pencil, Plus, Search, AlertTriangle, Copy, RotateCcw, CalendarPlus, CheckCircle2, CalendarX, UserX, X } from "lucide-react";
 import { Badge, Button, Modal } from "../../../shared/ui";
+import { useToolbarActions } from "../../../shared/context/ToolbarContext";
+import { useHeaderShortcuts } from "../components/useHeaderShortcuts";
 import type { HrEmployee, HrShiftAssignment } from "../types";
 import EmployeeShiftsField from "../components/EmployeeShiftsField";
 import BulkShiftModal, { type ApplyResult } from "../components/BulkShiftModal";
@@ -10,9 +11,9 @@ import CopyScheduleModal from "../components/CopyScheduleModal";
 import RowContextMenu, { type CloseReason, type ContextMenuItem } from "../components/RowContextMenu";
 import { shiftOrderRank, shiftTone } from "../components/shiftColors";
 import { DAY_NAMES } from "../services/shiftsStore";
-import { assignmentsLabel } from "../services/employeeSchedule";
+import { assignmentsLabel, validateAssignments } from "../services/employeeSchedule";
 import { hasCardData } from "../services/employeeCardStore";
-import { deleteEmployee, listClassifications, listEmployees, setEmployeesShiftAssignments, updateEmployee } from "../services/employeeDirectory";
+import { addEmployee, deleteEmployee, listClassifications, listEmployees, setEmployeesShiftAssignments, updateEmployee } from "../services/employeeDirectory";
 import { listShifts } from "../services/shiftsStore";
 import { loadAllProfiles } from "../services/employeeProfileStore";
 import { listDepartments } from "../../settings/services/organizationStore";
@@ -48,8 +49,10 @@ const STATUS_BADGE: Record<ScheduleStatus, { tone: "emerald" | "slate" | "amber"
 const LONG_PRESS_MS = 500;
 const MOVE_TOLERANCE = 10;
 
+type NewEmployeeDraft = { name: string; zkCode: string; shiftAssignments: HrShiftAssignment[] };
+const EMPTY_NEW_ROW: NewEmployeeDraft = { name: "", zkCode: "", shiftAssignments: [] };
+
 export default function EmployeesListPage() {
-  const navigate = useNavigate();
   const [employees, setEmployees] = useState<HrEmployee[]>(listEmployees);
   const [profiles, setProfiles] = useState(loadAllProfiles);
   const [filters, setFilters] = useState<DistributionFilters>(EMPTY_FILTERS);
@@ -64,12 +67,57 @@ export default function EmployeesListPage() {
   const [deleting, setDeleting] = useState<HrEmployee | null>(null);
   const [clearing, setClearing] = useState<HrEmployee | null>(null);
   const [menu, setMenu] = useState<{ emp: HrEmployee; x: number; y: number } | null>(null);
+  const [newRow, setNewRow] = useState<NewEmployeeDraft | null>(null);
+  const newNameRef = useRef<HTMLInputElement>(null);
+  const tableWrapRef = useRef<HTMLDivElement>(null);
   const menuRow = useRef<HTMLElement | null>(null);
   /** حالة الضغط المطول (شاشات اللمس): fired يمنع فتح القائمة مرتين، suppressUntil يمنع «ضغطة» اليوم/التحديد بعد الرفع. */
   const press = useRef({ timer: 0, x: 0, y: 0, touch: false, fired: false, suppressUntil: 0 });
 
   const shifts = listShifts();
   const classifications = listClassifications();
+
+  const openNewRow = useCallback(() => {
+    setRowMsg("");
+    setNotice("");
+    setNewRow((cur) => cur ?? { ...EMPTY_NEW_ROW, shiftAssignments: [] });
+    requestAnimationFrame(() => {
+      tableWrapRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+      newNameRef.current?.focus();
+    });
+  }, []);
+  function cancelNewRow() {
+    setNewRow(null);
+    setRowMsg("");
+  }
+  function toggleNewDay(shiftId: string, day: number) {
+    if (!newRow) return;
+    const cur = newRow.shiftAssignments;
+    const existing = cur.find((a) => a.shiftId === shiftId);
+    let next: HrShiftAssignment[];
+    if (!existing) next = [...cur, { shiftId, days: [day] }];
+    else {
+      const days = existing.days.includes(day) ? existing.days.filter((d) => d !== day) : [...existing.days, day].sort((p, q) => p - q);
+      next = days.length ? cur.map((a) => (a.shiftId === shiftId ? { ...a, days } : a)) : cur.filter((a) => a.shiftId !== shiftId);
+    }
+    const err = validateAssignments(next, shifts);
+    if (err) { setRowMsg(err); return; }
+    setRowMsg("");
+    setNewRow({ ...newRow, shiftAssignments: next });
+  }
+  function saveNewRow() {
+    if (!newRow) return;
+    const r = addEmployee({ name: newRow.name, zkCode: newRow.zkCode, shiftAssignments: newRow.shiftAssignments });
+    if (!r.ok) { setRowMsg(r.error); return; }
+    setRowMsg("");
+    setNewRow(null);
+    setNotice(`تم إضافة الموظف «${r.employee.name}».`);
+    reload();
+  }
+
+  // زر «إضافة» في الهيدر الرئيسي (و Alt+N) يفتح سطر إضافة موظف مباشر داخل الجدول دون نافذة منبثقة.
+  useToolbarActions([{ id: "add", label: "إضافة", icon: Plus, onClick: openNewRow, shortcut: "Alt+N" }], [openNewRow]);
+  useHeaderShortcuts({ add: openNewRow });
 
   /** أعمدة الشيفتات: كل نظام حضور معتمد (أو مسند لأي موظف) عمود مستقل، مرتبة صباحي ← نهاري ← مسائي. */
   const columns = shifts
@@ -260,12 +308,6 @@ export default function EmployeesListPage() {
 
   return (
     <div className="flex flex-col gap-2.5">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="ms-auto">
-          <Button size="sm" icon={<UserPlus className="w-4 h-4" />} onClick={() => navigate("/settings/hr/add-employee")}>إضافة موظف</Button>
-        </div>
-      </div>
-
       {/* شريط واحد مدمج: الفلاتر (كلها تعمل معاً) | أدوات التحديد الجماعي */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 bg-white border border-slate-200 rounded-xl px-2.5 py-2">
         <div className="relative w-44">
@@ -318,7 +360,7 @@ export default function EmployeesListPage() {
         <p role="alert" className="flex items-center gap-2 text-xs text-rose-700"><AlertTriangle className="w-4 h-4 shrink-0" />{rowMsg}</p>
       )}
 
-      <div className="bg-white border border-slate-200 rounded-xl overflow-auto max-h-[calc(100vh-250px)] min-h-[240px]">
+      <div ref={tableWrapRef} className="bg-white border border-slate-200 rounded-xl overflow-auto max-h-[calc(100vh-250px)] min-h-[240px]">
         <table className="w-full border-collapse table-fixed" style={{ minWidth: CB_W + NAME_W + CODE_W + STATUS_W + Math.max(columns.length, 1) * SHIFT_MIN_W }}>
           <colgroup>
             <col style={{ width: CB_W }} />
@@ -354,7 +396,80 @@ export default function EmployeesListPage() {
             </tr>
           </thead>
           <tbody>
-            {visible.length === 0 && (
+            {newRow && (
+              <tr
+                aria-label="سطر إضافة موظف جديد"
+                className="bg-sky-50 outline-2 -outline-offset-2 outline-primary-500 dark:bg-sky-950/40"
+                onKeyDown={(ev) => {
+                  if (ev.key === "Escape") { ev.preventDefault(); cancelNewRow(); }
+                  else if (ev.key === "Enter" && !(ev.target instanceof HTMLButtonElement)) { ev.preventDefault(); saveNewRow(); }
+                }}
+              >
+                <td className={`${cell} sticky z-10 bg-sky-50 dark:bg-sky-950 px-1! text-center text-primary-700 font-bold`} style={stickyCb} title="سطر جديد">
+                  +
+                </td>
+                <td className={`${cell} sticky z-10 bg-sky-50 dark:bg-sky-950 px-1!`} style={stickyName}>
+                  <input
+                    ref={newNameRef}
+                    type="text"
+                    autoFocus
+                    aria-label="اسم الموظف الجديد"
+                    placeholder="اسم الموظف"
+                    className="h-7 w-full rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800 focus:outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
+                    value={newRow.name}
+                    onChange={(ev) => setNewRow({ ...newRow, name: ev.target.value })}
+                  />
+                </td>
+                <td className={`${cell} sticky z-10 bg-sky-50 dark:bg-sky-950 px-1!`} style={stickyCode}>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    aria-label="كود البصمة للموظف الجديد"
+                    placeholder="كود ZK"
+                    className="h-7 w-full rounded-md border border-slate-300 bg-white px-1.5 text-center text-xs text-slate-800 tabular-nums focus:outline-none focus:border-primary-400 focus:ring-2 focus:ring-primary-100"
+                    value={newRow.zkCode}
+                    onChange={(ev) => setNewRow({ ...newRow, zkCode: ev.target.value })}
+                  />
+                </td>
+                {columns.map((sys) => {
+                  const c = shiftTone(sys, shifts.findIndex((x) => x.id === sys.id));
+                  const mine = newRow.shiftAssignments.find((a) => a.shiftId === sys.id)?.days ?? [];
+                  return (
+                    <td key={sys.id} className={`${cell} !px-1.5`}>
+                      <div className="grid grid-cols-7 gap-0.5">
+                        {sortDaysForDisplay(sys.days).map((d) => {
+                          const on = mine.includes(d.day);
+                          return (
+                            <button
+                              key={d.day}
+                              type="button"
+                              aria-pressed={on}
+                              onClick={() => toggleNewDay(sys.id, d.day)}
+                              title={`${DAY_NAMES[d.day]} ${d.checkIn} → ${d.checkOut}${on ? " — اضغط للإزالة" : " — اضغط للإضافة"}`}
+                              className={`h-6 min-w-0 w-full whitespace-nowrap rounded border px-0.5 text-center text-[11px] font-medium leading-none transition-colors ${on
+                                ? c.on : "bg-white border-slate-200 text-slate-500 hover:border-slate-400 hover:text-slate-700"}`}
+                            >
+                              {DAY_NAMES[d.day]}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </td>
+                  );
+                })}
+                <td className={`${cell} !px-1 text-center`}>
+                  <div className="inline-flex items-center justify-center gap-1">
+                    <Button size="sm" className="h-7! w-7! px-0!" onClick={saveNewRow} aria-label="حفظ الموظف" title="حفظ (Enter)">
+                      <Check className="w-3.5 h-3.5" />
+                    </Button>
+                    <Button size="sm" variant="outline" className="h-7! w-7! px-0!" onClick={cancelNewRow} aria-label="إلغاء الإضافة" title="إلغاء (Esc)">
+                      <X className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            )}
+            {visible.length === 0 && !newRow && (
               <tr><td colSpan={4 + columns.length} className="text-center text-sm text-slate-400 py-12 border border-slate-200 dark:border-slate-700">
                 {employees.length === 0 ? "لا يوجد موظفون مسجلون بعد." : "لا توجد نتائج مطابقة."}
               </td></tr>

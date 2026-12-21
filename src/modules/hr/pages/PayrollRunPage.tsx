@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, typ
 import EmployeeNameLink from "../components/EmployeeNameLink";
 import { Link } from "react-router-dom";
 import {
-  AlertTriangle, Archive, BarChart3, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ClipboardCheck, FileSpreadsheet, History, Info, Lock, Printer,
+  AlertTriangle, Archive, BarChart3, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ClipboardCheck, FileSpreadsheet, History, Info, Lock,
   ReceiptText, RefreshCw, Search, Send, ShieldAlert, Wallet,
 } from "lucide-react";
 import RowContextMenu, { type CloseReason, type ContextMenuItem } from "../components/RowContextMenu";
@@ -18,7 +18,7 @@ import {
   approvePayrollRun, approvePayrollRunExceptionally, closePayrollRun, listPayrollRuns, liveRunStatus, LIVE_RUN_STATUS_LABEL,
   recordRunDisbursement, runStatusLabel, sendRunToDisbursement, type PayrollRunSnapshot,
 } from "../services/payrollRunsStore";
-import { currencyLabel, monthLabel, payslipHtml, registerHtml, type PrintMeta } from "../services/payrollPrint";
+import { currencyLabel, monthLabel, payslipHtml, type PrintMeta } from "../services/payrollPrint";
 import { downloadPayrollXlsx } from "../services/payrollExport";
 import { printHtml, tdClass as baseTd, thClass as baseTh } from "../components/ledgerStyles";
 import PayslipModal from "../components/payroll/PayslipModal";
@@ -334,7 +334,6 @@ export default function PayrollRunPage() {
           <Button size="sm" variant="outline" icon={<RefreshCw className="size-3.5" aria-hidden />} onClick={recalc} disabled={!!approved} title={approved ? "الرواتب المعتمدة ثابتة ولا يُعاد احتسابها" : undefined}>إعادة الاحتساب</Button>
           <Button size="sm" variant="outline" icon={<FileSpreadsheet className="size-3.5" aria-hidden />}
             onClick={() => { downloadPayrollXlsx(filtered, meta).catch(() => setNotice({ ok: false, text: "تعذّر إنشاء ملف Excel." })); }} disabled={filtered.length === 0}>تصدير Excel</Button>
-          <Button size="sm" variant="outline" icon={<Printer className="size-3.5" aria-hidden />} onClick={() => printHtml(registerHtml(filtered, meta))} disabled={filtered.length === 0}>طباعة</Button>
           <Button size="sm" icon={approved ? <Lock className="size-3.5" aria-hidden /> : <CheckCircle2 className="size-3.5" aria-hidden />} onClick={() => { setConfirmed(false); setReviewOpen(true); }} disabled={!!approved || all.length === 0} title={approved ? undefined : stageHint("review")}>
             {approved ? "الرواتب معتمدة" : "مراجعة واعتماد الرواتب"}
           </Button>

@@ -183,6 +183,7 @@ export default function PayslipModal({ employee, meta, onClose, onPrint }: {
                 <Row label="خصم التأخير"><CategoryValue e={e} cat="late" /></Row>
                 <Row label="خصم الانصراف المبكر"><CategoryValue e={e} cat="earlyLeave" /></Row>
                 <Row label="خصم إجازة بدون راتب"><CategoryValue e={e} cat="unpaidLeave" /></Row>
+                <Row label="خصم أذونات إضافية"><CategoryValue e={e} cat="permissionDeduction" /></Row>
                 <Row label="خصومات أخرى (حركات)"><CategoryValue e={e} cat="movementDeduction" /></Row>
                 {lines("movementDeduction").map((l, k) => <Row key={`m${k}`} label={l.label} sub><Money value={l.amount} /></Row>)}
                 {lines("payItem").filter((l) => l.group === "deduction").map((l, k) => <Row key={`pd${k}`} label={`${l.label} (استقطاع)`} sub><Money value={l.amount} /></Row>)}

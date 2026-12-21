@@ -176,7 +176,7 @@ interface ScreenListProps {
 function ScreenList({ moduleId, screens, currentPath, onNavigate, parentPath }: ScreenListProps) {
   return (
     <div className="flex flex-col gap-0.5">
-      {screens.map((screen) => {
+      {screens.filter((s) => !s.hidden).map((screen) => {
         const path = parentPath ? `${parentPath}/${screen.id}` : `/${moduleId}/${screen.path ?? screen.id}`;
         if (screen.children?.length) {
           return (

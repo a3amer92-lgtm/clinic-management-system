@@ -85,7 +85,7 @@ export default function Sidebar({ collapsed, mobileOpen, closeMobile }: SidebarP
 
                 {!collapsed && hasScreens && isExpanded && (
                   <div className="mr-3 pr-3 border-r border-slate-100 mt-1 flex flex-col gap-0.5">
-                    {mod.screens.map((screen) => {
+                    {mod.screens.filter((s) => !s.hidden).map((screen) => {
                       const screenPath = `/${mod.id}/${screen.path ?? screen.id}`;
                       const screenKey = `${mod.id}:${screen.id}`;
                       const hasChildren = !!screen.children;
@@ -105,7 +105,7 @@ export default function Sidebar({ collapsed, mobileOpen, closeMobile }: SidebarP
 
                           {hasChildren && screenExpanded && (
                             <div className="mr-2 pr-3 border-r border-slate-100 flex flex-col gap-0.5 mt-0.5 mb-1">
-                              {screen.children!.map((child) => {
+                              {screen.children!.filter((c) => !c.hidden).map((child) => {
                                 const childPath = `/${mod.id}/${screen.id}/${child.id}`;
                                 const childActive = location.pathname === childPath;
                                 return (

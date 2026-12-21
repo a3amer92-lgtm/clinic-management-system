@@ -27,7 +27,7 @@ function hasValidShape(key: string, value: unknown): boolean {
   if (["clinic.hr.attendance.conn.v1", "clinic.hr.employeeCards.v1", "clinic.hr.employeeProfiles.v1", "clinic.hr.permissionSystem.v1", "clinic.hr.leaveTypes.v1", "clinic.hr.payrollSettings.v1", "clinic.hr.payrollItems.v1"].includes(key)) {
     return isObject(value);
   }
-  const lists = ["employees", "shifts", "salarySystems", "salarySystems.legacy", "leaveSystems", "leaves", "movements", "movementTypes", "permissionSystems", "payrollRuns"];
+  const lists = ["employees", "shifts", "salarySystems", "salarySystems.legacy", "leaveSystems", "leaves", "officialHolidays", "movements", "movementTypes", "permissionSystems", "payrollRuns"];
   const isList = key.startsWith("clinic.master.") || key.startsWith("clinic.org.") || key === "clinic.contracts.v1"
     || lists.some((n) => key === `clinic.hr.${n}.v1`);
   return isList ? Array.isArray(value) : true;

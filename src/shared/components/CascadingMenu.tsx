@@ -50,7 +50,7 @@ export default function CascadingMenu({ moduleId, screens, currentPath, onNaviga
 
   return (
     <div role="menu" className="flex flex-col gap-0.5">
-      {screens.map((screen) => {
+      {screens.filter((s) => !s.hidden).map((screen) => {
         const path = parentPath ? `${parentPath}/${screen.id}` : `/${moduleId}/${screen.path ?? screen.id}`;
         const hasChildren = !!screen.children?.length;
         const isActive = currentPath === path;

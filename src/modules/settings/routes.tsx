@@ -1,7 +1,6 @@
-import { Route, Navigate } from "react-router-dom";
+import { Route, Navigate, useLocation } from "react-router-dom";
 import { findModule } from "../../shared/data/navigation";
 import { buildModuleRoutes } from "../../shared/utils/buildModuleRoutes";
-import UnderDevelopment from "../../shared/components/UnderDevelopment";
 import DoctorsSettingsPage from "./pages/DoctorsSettingsPage";
 import AppointmentManagementPage from "./pages/AppointmentManagementPage";
 import AppointmentSettingsPage from "./pages/AppointmentSettingsPage";
@@ -15,15 +14,12 @@ import EmployeesListPage from "../hr/pages/EmployeesListPage";
 import AddEmployeePage from "../hr/pages/AddEmployeePage";
 import ShiftsPage from "../hr/pages/ShiftsPage";
 import EmployeeCardPage from "../hr/pages/EmployeeCardPage";
-import LeaveSystemsPage from "../hr/pages/LeaveSystemsPage";
-import LeaveTypesPage from "../hr/pages/LeaveTypesPage";
+import LeavesHubPage from "./pages/LeavesHubPage";
 import LateSystemsPage from "../hr/pages/LateSystemsPage";
 import PermissionSystemsPage from "../hr/pages/PermissionSystemsPage";
-import ContractPolicyPage from "../hr/pages/ContractPolicyPage";
+import ContractsPolicyHubPage from "./pages/ContractsPolicyHubPage";
 import DepartmentsPage from "./pages/DepartmentsPage";
-import SalarySystemsPage from "./pages/SalarySystemsPage";
-import PayrollSettingsPage from "../hr/pages/PayrollSettingsPage";
-import PayrollItemsPage from "../hr/pages/PayrollItemsPage";
+import PayrollSettingsHubPage from "./pages/PayrollSettingsHubPage";
 import MasterDataPage from "./pages/MasterDataPage";
 
 /**
@@ -40,6 +36,12 @@ const firstScreenId = module.screens[0]?.id;
 // Screens fully handled here (skipped when falling back to buildModuleRoutes).
 const HANDLED_IDS = new Set(["doctors", "appointments", "visit-types", "services", "contracts", "working-hours", "backup", "hr", "org-structure", "master-data"]);
 const remainingScreens = module.screens.filter((s) => !HANDLED_IDS.has(s.id));
+
+/** تحويل المسارات القديمة لشاشات HR إلى مكانها الجديد داخل المجموعات مع الحفاظ على الـ query. */
+function MovedTo({ to }: { to: string }) {
+  const { search } = useLocation();
+  return <Navigate to={`${to}${search}`} replace />;
+}
 
 export const settingsRoutes = (
   <Route path={module.id}>
@@ -87,15 +89,21 @@ export const settingsRoutes = (
       <Route path="add-employee" element={<AddEmployeePage />} />
       <Route path="shifts" element={<ShiftsPage />} />
       <Route path="employee-card" element={<EmployeeCardPage />} />
-      <Route path="salary-systems" element={<SalarySystemsPage />} />
-      <Route path="payroll-settings" element={<PayrollSettingsPage />} />
-      <Route path="leave-systems" element={<LeaveSystemsPage />} />
-      <Route path="leave-types" element={<LeaveTypesPage />} />
+      {/* إعدادات الرواتب: أنظمة المرتبات وبنود المرتبات أقسام داخلها (?section=systems|items) */}
+      <Route path="payroll-settings" element={<PayrollSettingsHubPage />} />
+      {/* الإجازات: تبويبان داخل صفحة واحدة (?section=systems للثاني) */}
+      <Route path="leaves" element={<LeavesHubPage />} />
       <Route path="late-systems" element={<LateSystemsPage />} />
       <Route path="permission-systems" element={<PermissionSystemsPage />} />
-      <Route path="salary-items" element={<PayrollItemsPage />} />
-      <Route path="employee-contracts" element={<ContractPolicyPage />} />
-      <Route path="hiring-documents" element={<UnderDevelopment moduleLabel={module.label} screenLabel="مسوغات التعـيين" showScreenName />} />
+      {/* سياسة عقود العاملين: تبويبان داخل صفحة واحدة (?section=hiring-documents للثاني) */}
+      <Route path="contracts-policy" element={<ContractsPolicyHubPage />} />
+      {/* المسارات القديمة (قبل التجميع) — تحويل للتوافق مع الروابط الحالية. */}
+      <Route path="salary-systems" element={<MovedTo to="/settings/hr/payroll-settings?section=systems" />} />
+      <Route path="salary-items" element={<MovedTo to="/settings/hr/payroll-settings?section=items" />} />
+      <Route path="leave-types" element={<MovedTo to="/settings/hr/leaves" />} />
+      <Route path="leave-systems" element={<MovedTo to="/settings/hr/leaves?section=systems" />} />
+      <Route path="employee-contracts" element={<MovedTo to="/settings/hr/contracts-policy" />} />
+      <Route path="hiring-documents" element={<MovedTo to="/settings/hr/contracts-policy?section=hiring-documents" />} />
     </Route>
 
     {buildModuleRoutes(module.label, remainingScreens)}

@@ -6,7 +6,7 @@ import { useToolbarActions } from "../../../shared/context/ToolbarContext";
 import { useHeaderShortcuts } from "../components/useHeaderShortcuts";
 import { tdClass, thClass } from "../components/ledgerStyles";
 import {
-  clearSelectedPermissionSystem, cleanPermissionSystemName, getSelectedPermissionSystemId, listPermissionSystems,
+  clearSelectedPermissionSystem, cleanPermissionHours, cleanPermissionSystemName, getSelectedPermissionSystemId, listPermissionSystems,
   newPermissionSystemId, savePermissionSystems, saveSelectedPermissionSystem, validatePermissionSystemName,
   type PermissionSystem,
 } from "../services/permissionSystemsStore";
@@ -20,8 +20,10 @@ const cellInput =
 const viewOnly = " read-only:cursor-default read-only:hover:border-transparent read-only:focus:border-transparent read-only:focus:bg-transparent read-only:focus:ring-0";
 const panelClass = "min-w-0 min-h-[60vh] overflow-auto rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900";
 const digits = (v: string) => v.replace(/\D/g, "").slice(0, 3);
+/** ساعات الإذن: أرقام مع نقطة عشرية واحدة (مثل 0.5). */
+const decimals = (v: string) => v.replace(/[^\d.]/g, "").replace(/^(\d*\.?\d*).*$/, "$1").slice(0, 5);
 
-type Draft = { name?: string; count?: string };
+type Draft = { name?: string; count?: string; hours?: string };
 
 /**
  * أنظمة الاستئذان: قائمة قابلة للتعديل والإضافة والحذف، واعتماد نظام واحد فقط.
@@ -33,6 +35,7 @@ export default function PermissionSystemsPage() {
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [newName, setNewName] = useState("");
   const [newCount, setNewCount] = useState("");
+  const [newHours, setNewHours] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   /** الصف المفتوح للتعديل؛ يُفتح من قائمة الصف كما في أنظمة الإجازات. */
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -94,18 +97,31 @@ export default function PermissionSystemsPage() {
     commit(systems.map((x) => (x.id === s.id ? { ...x, monthlyCount: n } : x)));
   }
 
+  function commitHours(s: PermissionSystem) {
+    if (skipBlur.current) { skipBlur.current = false; return; }
+    const draft = drafts[s.id]?.hours;
+    if (draft === undefined) return;
+    dropDraft(s.id, "hours");
+    const h = cleanPermissionHours(draft);
+    if (h === undefined) { err("أدخل عدد ساعات صحيحاً للإذن الواحد (من 0 إلى 24)."); return; }
+    if (h === s.permissionHours) return;
+    commit(systems.map((x) => (x.id === s.id ? { ...x, permissionHours: h } : x)));
+  }
+
   function addNew() {
     const e = validatePermissionSystemName(systems, newName);
     if (e) { err(e); return; }
+    const h = cleanPermissionHours(newHours);
+    if (h === undefined) { err("أدخل عدد ساعات الإذن الواحد للنظام الجديد (من 0 إلى 24)."); return; }
     const n = newCount.trim() === "" ? 0 : parseInt(newCount, 10);
-    const item: PermissionSystem = { id: newPermissionSystemId(), name: cleanPermissionSystemName(newName), monthlyCount: n };
-    if (commit([...systems, item])) { setNewName(""); setNewCount(""); }
+    const item: PermissionSystem = { id: newPermissionSystemId(), name: cleanPermissionSystemName(newName), monthlyCount: n, permissionHours: h };
+    if (commit([...systems, item])) { setNewName(""); setNewCount(""); setNewHours(""); }
   }
 
   /** حذف نظام بعد التأكيد. حذف النظام المعتمد يُلغي اعتماده. */
   function remove(s: PermissionSystem) {
     const warn = s.id === selectedId ? "\nهذا هو النظام المعتمد، ولن يبقى نظام معتمد بعد حذفه." : "";
-    if (!window.confirm(`حذف نظام الاستئذان «${s.name}»؟${warn}`)) return;
+    if (!window.confirm(`حذف نظام الأذونات «${s.name}»؟${warn}`)) return;
     if (!commit(systems.filter((x) => x.id !== s.id))) return;
     if (s.id === selectedId) { clearSelectedPermissionSystem(); setSelectedId(null); }
   }
@@ -120,7 +136,7 @@ export default function PermissionSystemsPage() {
   }
   const onNewKey = (e: KeyboardEvent<HTMLTableRowElement>) => {
     if (e.key === "Enter") { e.preventDefault(); addNew(); }
-    else if (e.key === "Escape") { setNewName(""); setNewCount(""); setNotice(null); }
+    else if (e.key === "Escape") { setNewName(""); setNewCount(""); setNewHours(""); setNotice(null); }
   };
 
   return (
@@ -131,15 +147,16 @@ export default function PermissionSystemsPage() {
         </div>
       )}
 
-      <section aria-label="أنظمة الاستئذان" className={`${panelClass} w-full`}>
-        <table className="w-full min-w-[640px] border-collapse">
+      <section aria-label="أنظمة الأذونات" className={`${panelClass} w-full`}>
+        <table className="w-full min-w-[760px] border-collapse">
           <thead className="sticky top-0 z-10">
             <tr>
               <th scope="col" className={`${thClass} w-16`}>الاختيار</th>
               <th scope="col" className={`${thClass} min-w-48`}>
-                اسم نظام الاستئذان <span className="text-xs font-normal text-blue-200">(الحد الأدنى للإذن نصف ساعة)</span>
+                اسم نظام الأذونات <span className="text-xs font-normal text-blue-200">(الحد الأدنى للإذن نصف ساعة)</span>
               </th>
               <th scope="col" className={`${thClass} w-32`}>عدد الأذونات شهرياً</th>
+              <th scope="col" className={`${thClass} w-40`}>عدد ساعات الإذن الواحد</th>
             </tr>
           </thead>
           <tbody>
@@ -169,13 +186,18 @@ export default function PermissionSystemsPage() {
                     <input readOnly={!editing} tabIndex={editing ? 0 : -1} className={`${cellInput} text-center font-semibold tabular-nums${viewOnly}`} dir="ltr" inputMode="numeric" aria-label={`عدد الأذونات شهرياً ${s.name}`}
                       value={drafts[s.id]?.count ?? String(s.monthlyCount)} onChange={(e) => setDraft(s.id, { count: digits(e.target.value) })} onBlur={() => commitCount(s)} />
                   </td>
+                  <td className={`${tdClass} p-1`}>
+                    {/* الأنظمة القديمة التي لم تُحدَّد ساعاتها تظهر فارغة (يبقى رصيدها من اسمها حتى تُدخل القيمة). */}
+                    <input readOnly={!editing} tabIndex={editing ? 0 : -1} className={`${cellInput} text-center font-semibold tabular-nums${viewOnly}`} dir="ltr" inputMode="decimal" placeholder="—" aria-label={`عدد ساعات الإذن الواحد ${s.name}`}
+                      value={drafts[s.id]?.hours ?? (s.permissionHours === undefined ? "" : String(s.permissionHours))} onChange={(e) => setDraft(s.id, { hours: decimals(e.target.value) })} onBlur={() => commitHours(s)} />
+                  </td>
                 </tr>
               );
             })}
 
             {/* الصف الفارغ الأخير للإضافة: يُحفظ بـ Enter أو بمغادرة الصف. */}
             <tr onKeyDown={onNewKey}
-              onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget) && (newName.trim() || newCount)) addNew(); }}
+              onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget) && (newName.trim() || newCount || newHours)) addNew(); }}
               className="group border-y border-slate-200/80 bg-white dark:border-slate-700/70 dark:bg-slate-900">
               <td className={`${tdClass} text-center`}><input type="checkbox" className={checkClass} checked={false} disabled readOnly aria-label="اعتماد — صف جديد" /></td>
               <td className={`${tdClass} p-1`}>
@@ -184,6 +206,10 @@ export default function PermissionSystemsPage() {
               <td className={`${tdClass} p-1`}>
                 <input className={`${cellInput} text-center font-semibold tabular-nums`} dir="ltr" inputMode="numeric" aria-label="عدد الأذونات شهرياً للنظام الجديد"
                   value={newCount} onChange={(e) => setNewCount(digits(e.target.value))} />
+              </td>
+              <td className={`${tdClass} p-1`}>
+                <input className={`${cellInput} text-center font-semibold tabular-nums`} dir="ltr" inputMode="decimal" aria-label="عدد ساعات الإذن الواحد للنظام الجديد"
+                  value={newHours} onChange={(e) => setNewHours(decimals(e.target.value))} />
               </td>
             </tr>
           </tbody>

@@ -4,10 +4,14 @@ export interface AuthUser {
   username: string;
   name: string;
   role: string;
+  /** الموظف المرتبط بالحساب (نقطة الربط المستقبلية؛ غير مستخدم حالياً). */
+  employeeId?: string;
 }
 
 /** Demo-only credentials. Replace with a real auth service later. */
 const DEMO_USER = { username: "admin", password: "admin123", name: "مدير النظام", role: "مدير عام" };
+/** حساب تجريبي لموظف الموارد البشرية (لاختبار دورة طلبات السلف: الاعتماد حصري لدور HR). */
+const DEMO_HR_USER = { username: "hr", password: "hr123", name: "موظف الموارد البشرية", role: "موارد بشرية" };
 
 interface AuthContextValue {
   user: AuthUser | null;
@@ -27,8 +31,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   function login(username: string, password: string) {
-    if (username === DEMO_USER.username && password === DEMO_USER.password) {
-      const sessionUser: AuthUser = { username: DEMO_USER.username, name: DEMO_USER.name, role: DEMO_USER.role };
+    const account = [DEMO_USER, DEMO_HR_USER].find((u) => u.username === username && u.password === password);
+    if (account) {
+      const sessionUser: AuthUser = { username: account.username, name: account.name, role: account.role };
       setUser(sessionUser);
       sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionUser));
       return true;
