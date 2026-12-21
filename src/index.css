@@ -1,0 +1,167 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+
+@import "./styles/design-tokens.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================
+   Design Tokens — الهوية البصرية الموحدة
+   اللون الأساسي: #2554C7  (يُستخدم عبر الكلاسات bg-primary-700 / text-primary-700 ... إلخ)
+   لتغيير لون النظام بالكامل عدّل هذه القيم فقط.
+   ============================================ */
+@theme {
+  /* Primary scale */
+  --color-primary-50:  #EEF3FF;  /* Primary Light  */
+  --color-primary-100: #D6E2FF;  /* Primary Border */
+  --color-primary-200: #B7CCFB;
+  --color-primary-300: #8CAAF3;
+  --color-primary-400: #5F85E6;
+  --color-primary-500: #4069D6;
+  --color-primary-600: #3060D0;
+  --color-primary-700: #2554C7;  /* Primary        */
+  --color-primary-800: #1D43A5;  /* Primary Hover  */
+  --color-primary-900: #183585;
+  --color-primary-950: #0F2159;
+
+  /* Typography: الإنجليزي IBM Plex Sans أولًا، والعربي IBM Plex Sans Arabic (المتصفح يختار الخط حسب الحرف) */
+  --font-sans: 'IBM Plex Sans', 'IBM Plex Sans Arabic', 'Cairo', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+
+  /* أصغر حجم نص في النظام (text-xs) = 13px ليكون مقروءًا في الجداول والنماذج */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+}
+
+/* ============================================
+   Typography Tokens — تُعدَّل من هنا فقط
+   ============================================ */
+:root {
+  --font-arabic: "IBM Plex Sans Arabic", sans-serif;
+  --font-english: "IBM Plex Sans", sans-serif;
+
+  --font-size-navigation: 14px;
+  --font-size-dropdown: 14px;
+  --font-size-page-title: 22px;
+  --font-size-section-title: 17px;
+  --font-size-label: 14px;
+  --font-size-input: 14px;
+  --font-size-body: 14px;
+  --font-size-table-header: 14px;
+  --font-size-table: 14px;
+  --font-size-button: 14px;
+  --font-size-secondary: 13px;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --line-height-body: 1.6;
+  --line-height-heading: 1.4;
+}
+
+/* عنوان الصفحة / عنوان القسم — للاستخدام في الكلاسات: text-page-title / text-section-title */
+@utility text-page-title {
+  font-size: var(--font-size-page-title);
+  line-height: var(--line-height-heading);
+  font-weight: var(--font-weight-semibold);
+}
+@utility text-section-title {
+  font-size: var(--font-size-section-title);
+  line-height: var(--line-height-heading);
+  font-weight: var(--font-weight-semibold);
+}
+
+@layer base {
+  h1 { font-size: var(--font-size-page-title); font-weight: var(--font-weight-semibold); line-height: var(--line-height-heading); }
+  h2 { font-size: var(--font-size-section-title); font-weight: var(--font-weight-semibold); line-height: var(--line-height-heading); }
+  th { font-size: var(--font-size-table-header); font-weight: var(--font-weight-semibold); }
+  td { font-size: var(--font-size-table); }
+  th, td { font-variant-numeric: tabular-nums; }
+  label { font-size: var(--font-size-label); font-weight: var(--font-weight-medium); }
+  input, select, textarea { font-size: var(--font-size-input); font-weight: var(--font-weight-regular); }
+  button { font-size: var(--font-size-button); font-weight: var(--font-weight-medium); }
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  -webkit-font-smoothing: antialiased;
+  @apply bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors;
+}
+
+/* ============================================
+   قواعد عامة للوضع الليلي - باستخدام @layer
+   ============================================ */
+@layer utilities {
+  .dark .bg-white {
+    background-color: var(--color-slate-900) !important;
+  }
+  .dark .bg-slate-50 {
+    background-color: var(--color-slate-800) !important;
+  }
+  .dark .bg-slate-100 {
+    background-color: var(--color-slate-800) !important;
+  }
+  .dark .border-slate-200 {
+    border-color: var(--color-slate-700) !important;
+  }
+  .dark .border-slate-100 {
+    border-color: var(--color-slate-800) !important;
+  }
+  .dark .text-slate-800 {
+    color: var(--color-slate-100) !important;
+  }
+  .dark .text-slate-700 {
+    color: var(--color-slate-200) !important;
+  }
+  .dark .text-slate-600 {
+    color: var(--color-slate-300) !important;
+  }
+  .dark .text-slate-500 {
+    color: var(--color-slate-400) !important;
+  }
+  .dark .text-slate-400 {
+    color: var(--color-slate-500) !important;
+  }
+  .dark input,
+  .dark select,
+  .dark textarea {
+    background-color: var(--color-slate-800) !important;
+    border-color: var(--color-slate-700) !important;
+    color: var(--color-slate-100) !important;
+  }
+  .dark input::placeholder,
+  .dark textarea::placeholder {
+    color: var(--color-slate-500) !important;
+  }
+  .dark .hover\:bg-slate-50:hover {
+    background-color: var(--color-slate-800) !important;
+  }
+  .dark .hover\:bg-slate-100:hover {
+    background-color: var(--color-slate-700) !important;
+  }
+}
+
+/* ============================================
+   Scrollbar
+   ============================================ */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 8px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #475569;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}

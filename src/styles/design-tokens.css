@@ -1,0 +1,160 @@
+/* ==========================================================================
+   Clinic Management System — Global UI Design Tokens  (المرحلة الأولى)
+   --------------------------------------------------------------------------
+   المصدر الوحيد لمقاسات الواجهة. كل الأسماء تبدأ بـ --ui- لتجنّب التعارض مع
+   التوكنز القديمة (--font-size-* في index.css) إلى أن تُنقل الشاشات في المرحلة الثانية.
+
+   مرجع القياس : شاشة «مواعيد الشيفتات» (ShiftsPage) عند 1920×1080 و Zoom 100%.
+   قواعد      : القيم ثابتة بالـ px — لا vw ولا clamp ولا transform: scale.
+                زيادة دقة الشاشة لا تغيّر أي قيمة هنا؛ تزيد المساحة المتاحة فقط.
+   الحالة     : هذا الملف غير مستهلَك بعد من أي شاشة (لا أثر بصري في المرحلة 1).
+   الاستخدام  : Tailwind v4:  h-(--ui-input-height)   |   CSS:  height: var(--ui-input-height)
+   ========================================================================== */
+
+:root {
+  /* ---------- 1) Typography ---------- */
+  --ui-font-family: var(--font-sans);
+
+  --ui-font-size-page-title: 22px;     /* = text-page-title الحالي */
+  --ui-font-size-section-title: 16px;
+  --ui-font-size-subsection-title: 14px;
+  --ui-font-size-body: 14px;           /* = body الحالي */
+  --ui-font-size-control: 13px;        /* نص الحقول والقوائم والأزرار */
+  --ui-font-size-table-header: 12px;
+  --ui-font-size-table-cell: 13px;     /* = td في ShiftsPage */
+  --ui-font-size-helper: 12px;         /* نص مساعد / تلميح / badge */
+  --ui-font-size-caption: 11px;        /* أدنى حجم مسموح (شارات وأرقام صغيرة فقط) */
+
+  --ui-font-weight-regular: 400;
+  --ui-font-weight-medium: 500;
+  --ui-font-weight-semibold: 600;
+  --ui-font-weight-bold: 700;
+
+  --ui-line-height-tight: 1.25;        /* الجداول والعناوين الصغيرة */
+  --ui-line-height-heading: 1.4;
+  --ui-line-height-body: 1.6;
+
+  /* ---------- 2) Spacing scale (وحدة 4px) ---------- */
+  --ui-space-0: 0;
+  --ui-space-1: 4px;
+  --ui-space-2: 8px;
+  --ui-space-3: 12px;
+  --ui-space-4: 16px;
+  --ui-space-5: 20px;
+  --ui-space-6: 24px;
+  --ui-space-8: 32px;
+
+  /* ---------- 3) Layout ---------- */
+  --ui-page-padding-x: 24px;           /* = lg:px-6 في AppLayout */
+  --ui-page-padding-x-compact: 16px;   /* = px-4 تحت 1024px */
+  --ui-page-padding-top: 12px;
+  --ui-page-padding-bottom: 24px;
+  --ui-section-gap: 12px;              /* بين الأقسام والكروت */
+  --ui-component-gap: 8px;             /* بين عناصر الصف الواحد */
+  --ui-field-gap: 4px;                 /* بين الـ label والحقل */
+  --ui-card-padding: 16px;
+  --ui-card-padding-compact: 12px;
+  --ui-card-header-height: 44px;
+  --ui-app-header-height: 56px;        /* = h-14 في Header */
+  --ui-toolbar-height: 48px;           /* = h-12 في Toolbar */
+
+  /* ---------- 4) Radius ---------- */
+  --ui-radius-sm: 6px;                 /* حقول داخل الجدول / رقائق */
+  --ui-radius-md: 8px;                 /* حقول وأزرار */
+  --ui-radius-lg: 12px;                /* كروت وجداول */
+  --ui-radius-xl: 16px;                /* نوافذ وحوارات */
+  --ui-radius-full: 9999px;
+
+  /* ---------- 5) Component sizes ---------- */
+  --ui-input-height: 36px;
+  --ui-select-height: 36px;
+  --ui-date-picker-height: 36px;
+  --ui-search-height: 36px;
+  --ui-dropdown-height: 36px;
+  --ui-button-height: 36px;
+  --ui-button-height-sm: 32px;
+  --ui-button-height-lg: 40px;         /* للدخول والإجراءات الرئيسية فقط */
+  --ui-inline-field-height: 28px;      /* حقل داخل خلية جدول (= h-7 في الشيفتات) */
+  --ui-control-padding-x: 12px;
+  --ui-control-border-width: 1px;
+  --ui-checkbox-size: 16px;
+  --ui-textarea-min-height: 72px;
+
+  /* ---------- 6) Tables ---------- */
+  --ui-table-header-height: 32px;
+  --ui-table-row-height: 36px;         /* = h-9 في الشيفتات */
+  --ui-table-row-height-comfortable: 40px;  /* جداول البيانات العادية (مرجع: شاشة حضور الموظفين) */
+  --ui-table-header-height-comfortable: 38px;
+  --ui-table-cell-padding-x: 8px;
+  --ui-table-cell-padding-y: 2px;
+  --ui-table-header-padding-y: 6px;
+  --ui-table-row-gap: 0;               /* الفصل بخط 1px وليس بمسافة */
+
+  /* ---------- 7) Icons ---------- */
+  --ui-icon-size: 16px;                /* الافتراضي (= w-4 h-4) */
+  --ui-icon-size-button: 16px;
+  --ui-icon-size-nav: 16px;
+  --ui-icon-size-nav-lg: 20px;         /* الشريط الجانبي فقط */
+  --ui-icon-stroke: 1.75;
+
+  /* ---------- 8) Colors (أسماء دلالية فوق الألوان الحالية — بلا ألوان جديدة) ---------- */
+  --ui-color-primary: var(--color-primary-700);
+  --ui-color-primary-hover: var(--color-primary-800);
+  --ui-color-primary-soft: var(--color-primary-50);
+  --ui-color-primary-border: var(--color-primary-100);
+  --ui-color-focus-border: var(--color-primary-400);
+  --ui-color-focus-ring: var(--color-primary-100);
+
+  --ui-color-surface: #ffffff;
+  --ui-color-surface-muted: var(--color-slate-50);
+  --ui-color-page-bg: var(--color-slate-50);
+  --ui-color-border: var(--color-slate-200);
+  --ui-color-border-subtle: var(--color-slate-100);
+  --ui-color-text: var(--color-slate-800);
+  --ui-color-text-secondary: var(--color-slate-600);
+  --ui-color-text-muted: var(--color-slate-500);
+  --ui-color-placeholder: var(--color-slate-400);
+
+  --ui-color-danger: var(--color-rose-600);
+  --ui-color-success: var(--color-emerald-600);
+  --ui-color-warning: var(--color-amber-600);
+
+  --ui-color-table-header-bg: var(--color-slate-50);
+  --ui-color-table-header-text: var(--color-slate-500);
+  --ui-color-table-row-border: var(--color-slate-100);
+}
+
+.dark {
+  --ui-color-surface: var(--color-slate-900);
+  --ui-color-surface-muted: var(--color-slate-800);
+  --ui-color-page-bg: var(--color-slate-950);
+  --ui-color-border: var(--color-slate-700);
+  --ui-color-border-subtle: var(--color-slate-800);
+  --ui-color-text: var(--color-slate-100);
+  --ui-color-text-secondary: var(--color-slate-300);
+  --ui-color-text-muted: var(--color-slate-400);
+  --ui-color-placeholder: var(--color-slate-500);
+  --ui-color-primary: var(--color-primary-600);
+  --ui-color-table-header-bg: var(--color-slate-800);
+  --ui-color-table-header-text: var(--color-slate-400);
+  --ui-color-table-row-border: var(--color-slate-800);
+}
+
+/* ---------- 9) Responsive Breakpoints ----------
+   CSS Variables لا تعمل داخل @media، لذلك هذه القيم مرجع للتوثيق والمراجعة.
+   الاستخدام الفعلي: بادئات Tailwind sm: md: lg: xl: 2xl: وقيمها مطابقة لما يلي.
+   --ui-bp-sm : 640px    هاتف أفقي
+   --ui-bp-md : 768px    تابلت
+   --ui-bp-lg : 1024px   سطح مكتب صغير (تبدأ عنده الشاشات الكاملة)
+   --ui-bp-xl : 1280px   سطح مكتب
+   --ui-bp-2xl: 1536px   شاشة كبيرة
+   مرجع الاختبار: 1920px — أي عرض أكبر يزيد المساحة فقط ولا يغيّر المقاسات أعلاه.
+   (القيم المخصّصة الحالية 900 / 1100 / 1439 / 1500 / 1679 / 2200 تُرحَّل في المرحلة الثانية.) */
+:root {
+  --ui-bp-sm: 640px;
+  --ui-bp-md: 768px;
+  --ui-bp-lg: 1024px;
+  --ui-bp-xl: 1280px;
+  --ui-bp-2xl: 1536px;
+  --ui-bp-reference: 1920px;
+}

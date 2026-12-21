@@ -1,0 +1,16 @@
+import { useLocation } from "react-router-dom";
+import AppointmentForm from "../components/AppointmentForm";
+import type { Patient } from "../types";
+
+export default function AppointmentBookPage() {
+  const location = useLocation();
+  const prefillPatient = (location.state as { patient?: Patient } | null)?.patient ?? null;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 w-full">
+        <AppointmentForm initialPatientId={prefillPatient?.id} />
+      </div>
+    </div>
+  );
+}

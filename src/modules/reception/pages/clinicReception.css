@@ -1,0 +1,770 @@
+/* استقبال العيادات — الشاشة الجديدة.
+   كل القواعد محصورة تحت .cr حتى لا تتعارض مع Tailwind أو باقي الشاشات. */
+.cr{color:var(--ink);font-size:14px;line-height:1.5}
+.cr{--navy:#14305A;
+    --navy-2:#1B4B85;
+    --blue:#2554C7;
+    --sky:#EAF2FC;
+    --sky-2:#F5F9FE;
+    --line:#DCE5F0;
+    --line-2:#EAF0F7;
+    --bg:#F4F7FB;
+    --ink:#132640;
+    --muted:#66788F;
+    --danger:#D64545;
+
+    --wait-bg:#FFF4DA;  --wait-fg:#7F5400;  --wait-dot:#E0A100;
+    --in-bg:#E3EFFD;    --in-fg:#144B96;    --in-dot:#2F7BE0;
+    --exam-bg:#E2F5F1;  --exam-fg:#0B6455;  --exam-dot:#14A38B;
+    --done-bg:#E6F4E8;  --done-fg:#1D6631;  --done-dot:#34A853;
+    --cancel-bg:#FCEBEB;--cancel-fg:#943030;--cancel-dot:#D64545;
+
+    --shadow:0 1px 2px rgba(20,48,90,.05), 0 6px 20px rgba(20,48,90,.05);}
+.cr, .cr *{box-sizing:border-box}
+.cr button, .cr input, .cr select, .cr textarea{font:inherit;color:inherit}
+.cr svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cr .page{padding:0 0 24px;
+    display:grid;gap:20px;align-items:stretch;
+    grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);
+    grid-template-areas:
+      "basic queue"
+      "visit fin"
+      "services services";}
+.cr .a-basic{grid-area:basic}
+.cr .a-visit{grid-area:visit}
+.cr .a-fin{grid-area:fin}
+.cr .a-services{grid-area:services}
+.cr .queue-wrap{grid-area:queue;position:relative;min-height:440px}
+.cr .queue-wrap > .card{position:absolute;inset:0}
+.cr .card{background:#fff;border:1px solid var(--line);border-radius:14px;
+    box-shadow:var(--shadow);display:flex;flex-direction:column;min-width:0;}
+.cr .card-head{display:flex;align-items:center;gap:10px;
+    padding:14px 18px;border-bottom:1px solid var(--line-2);}
+.cr .card-head h2{margin:0;font-size:var(--font-size-section-title);font-weight:var(--font-weight-semibold);color:var(--navy)}
+.cr .card-head .ico{width:30px;height:30px;border-radius:8px;background:var(--sky);color:var(--blue);
+    display:grid;place-items:center;}
+.cr .card-head .meta{margin-inline-start:auto;font-size:12.5px;color:var(--muted);font-weight:500}
+.cr .card-body{padding:18px}
+.cr .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.cr .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.cr .span-2{grid-column:span 2}
+.cr .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cr .field > label{font-size:13px;font-weight:600;color:var(--navy)}
+.cr .req::after{content:" *";color:var(--danger)}
+.cr .ctl{width:100%;height:40px;padding:0 12px;
+    background:#fff;border:1px solid var(--line);border-radius:8px;
+    font-size:14px;color:var(--ink);transition:border-color .15s, box-shadow .15s;}
+.cr .ctl:hover{border-color:#BFCFE3}
+.cr .ctl:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37, 84, 199,.16)}
+.cr .ctl::placeholder{color:#93A2B6}
+.cr select.ctl{appearance:none;-webkit-appearance:none;cursor:pointer;padding-inline-end:34px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2366788F' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:left 12px center;}
+.cr select.ctl:has(option[value=""]:checked){color:#8797AC}
+.cr textarea.ctl{height:auto;min-height:76px;padding:10px 12px;resize:vertical;line-height:1.6}
+.cr .num{direction:ltr;text-align:right}
+.cr .q-list{flex:1;min-height:0;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:6px;margin:0;list-style:none}
+.cr .q-row{width:100%;display:grid;grid-template-columns:14px 28px 46px minmax(0,1.3fr) minmax(90px,1fr) 108px;align-items:center;gap:10px;
+    padding:10px 12px;border:1px solid transparent;border-radius:10px;background:#fff;
+    text-align:start;cursor:pointer;transition:background .12s,border-color .12s;}
+.cr .q-row:hover{background:var(--sky-2)}
+.cr .q-row:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.cr .q-row[aria-pressed="true"]{background:var(--sky);border-color:#BBD3F3;box-shadow:inset -3px 0 0 var(--blue)}
+.cr .q-no{width:28px;height:28px;border-radius:50%;background:var(--sky);color:var(--navy);
+    display:grid;place-items:center;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;}
+.cr .q-row[aria-pressed="true"] .q-no{background:var(--blue);color:#fff}
+.cr .q-time{font-size:13px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;direction:ltr;text-align:center}
+.cr .q-name{font-size:14.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cr .q-extra{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cr .q-extra .sep{margin:0 6px;color:#C4CFDC}
+.cr .q-sub{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.cr .q-sub .sep{width:1px;height:11px;background:var(--line)}
+.cr .q-row.is-cancelled .q-name{text-decoration:line-through;color:var(--muted)}
+.cr .q-row .badge::before{content:none}
+.cr .badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+    font-size:12px;font-weight:600;white-space:nowrap;background:var(--bg-c);color:var(--fg-c);}
+.cr .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--dot-c)}
+.cr .s-wait{--bg-c:var(--wait-bg);--fg-c:var(--wait-fg);--dot-c:var(--wait-dot)}
+.cr .s-in{--bg-c:var(--in-bg);--fg-c:var(--in-fg);--dot-c:var(--in-dot)}
+.cr .s-exam{--bg-c:var(--exam-bg);--fg-c:var(--exam-fg);--dot-c:var(--exam-dot)}
+.cr .s-done{--bg-c:var(--done-bg);--fg-c:var(--done-fg);--dot-c:var(--done-dot)}
+.cr .s-cancel{--bg-c:var(--cancel-bg);--fg-c:var(--cancel-fg);--dot-c:var(--cancel-dot)}
+.cr .q-status-wrap{display:flex;align-items:center;gap:8px}
+.cr .pay-dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block;justify-self:center}
+.cr .pay-dot.is-paid{background:var(--done-dot)}
+.cr .pay-dot.is-unpaid{background:var(--danger)}
+.cr .fin-item{display:flex;align-items:center;gap:10px;border-radius:10px;padding:10px 14px;
+    background:var(--tint);color:var(--fg);}
+.cr .fin-item::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--dot);flex:none}
+.cr .fin-item .lbl{font-weight:600}
+.cr .fin-item .lbl{flex:1}
+.cr .fin-item .val{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;direction:ltr}
+.cr .fin-hero{padding:14px 16px;border-radius:12px}
+.cr .fin-hero .lbl{font-size:14px;font-weight:700}
+.cr .fin-hero .val{font-size:32px;line-height:1.1}
+.cr .fin-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.cr .c-total{--tint:#E3EFFD;--fg:#144B96;--dot:#2F7BE0}
+.cr .c-contract{--tint:#EFEBFA;--fg:#4B3A97;--dot:#7C5CD6}
+.cr .c-patient{--tint:#E1F3F6;--fg:#0B5C6B;--dot:#1596AE}
+.cr .c-discount{--tint:#FFF1DC;--fg:#8A4B08;--dot:#E08A1E}
+.cr .c-paid{--tint:#E6F4E8;--fg:#1D6631;--dot:#34A853}
+.cr .fin-due{margin-top:12px;background:#B93A32;color:#fff;border-radius:12px;padding:14px 16px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.cr button.fin-due{width:100%;border:0;font:inherit;text-align:start;cursor:pointer;transition:filter .15s}
+.cr button.fin-due:hover:not(:disabled){filter:brightness(1.08)}
+.cr button.fin-due:focus-visible{outline:3px solid rgba(185,58,50,.35);outline-offset:2px}
+.cr button.fin-due:disabled{cursor:default}
+.cr .fin-pay{margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--sky-2);display:flex;flex-direction:column;gap:8px}
+.cr .fin-pay label{font-size:12.5px;font-weight:600;color:var(--navy)}
+.cr .fin-pay-row{display:flex;gap:6px;align-items:center}
+.cr .fin-pay-row .ctl{flex:1;min-width:0;direction:ltr;text-align:start}
+.cr .fin-pay-ok,.cr .fin-pay-cancel{height:40px;padding:0 14px;border-radius:9px;font-weight:600;cursor:pointer;white-space:nowrap;border:1px solid var(--line);background:#fff;color:var(--navy)}
+.cr .fin-pay-ok{background:#1D6631;border-color:#1D6631;color:#fff}
+.cr .fin-pay-ok:hover{background:#17522a}
+.cr .fin-due .lbl{font-weight:700;font-size:14px}
+.cr .fin-due .val{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;direction:ltr;line-height:1.1}
+.cr .sub{display:flex;align-items:center;gap:10px;margin:20px 0 12px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.cr .sub::after{content:"";flex:1;height:1px;background:var(--line-2)}
+.cr .a-services .services-tabs{display:flex;gap:2px;padding:0 12px;background:var(--sky-2);border-bottom:1px solid var(--line);
+    border-radius:14px 14px 0 0;overflow-x:auto;scrollbar-width:thin;}
+.cr .a-services .service-tab{appearance:none;-webkit-appearance:none;border:0;background:transparent;font:inherit;
+    padding:14px 22px 11px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap;
+    display:inline-flex;align-items:center;gap:8px;border-bottom:3px solid transparent;margin-bottom:-1px;
+    border-radius:10px 10px 0 0;transition:color .15s, background .15s, border-color .15s;}
+.cr .a-services .service-tab:hover{color:var(--navy);background:rgba(37, 84, 199,.06)}
+.cr .a-services .service-tab:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.cr .a-services .service-tab.active{color:var(--navy);font-weight:700;background:#fff;border-bottom-color:var(--blue)}
+.cr .a-services .count{min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--sky);color:var(--navy-2);
+    font-size:12px;font-weight:700;display:inline-grid;place-items:center;font-variant-numeric:tabular-nums;}
+.cr .a-services .service-panel{display:flex;flex-direction:column;min-height:340px}
+.cr .a-services .service-panel[hidden]{display:none}
+.cr .a-services .tbl-scroll{flex:1;min-height:0;overflow:auto;max-height:440px}
+.cr .a-services .panel-foot{border-top:1px solid var(--line-2);padding:12px 18px;background:#fff;border-radius:0 0 14px 14px}
+.cr .a-services .btn-primary{height:40px;padding:0 20px;border:0;border-radius:9px;background:var(--blue);color:#fff;font-weight:600;cursor:pointer;
+    display:inline-flex;align-items:center;gap:8px;transition:background .15s;}
+.cr .a-services .btn-primary:hover{background:var(--navy-2)}
+.cr .a-services .btn-primary:focus-visible{outline:3px solid rgba(37, 84, 199,.35);outline-offset:2px}
+.cr .a-services table.svc, .cr .a-services table.pay{width:100%;border-collapse:separate;border-spacing:0}
+.cr .a-services table.pay{min-width:930px;font-size:12.5px}
+.cr .a-services table thead th{position:sticky;top:0;z-index:1;background:var(--sky-2);color:var(--navy);
+    font-size:12.5px;font-weight:700;text-align:start;padding:11px 18px;white-space:nowrap;border-bottom:1px solid var(--line);}
+.cr .a-services table.pay thead th{font-size:12px;padding:10px 12px}
+.cr .a-services table td{padding:12px 18px;border-bottom:1px solid var(--line-2);background:#fff}
+.cr .a-services table.pay td{padding:10px 12px;white-space:nowrap}
+.cr .a-services table tbody tr:hover td{background:var(--sky-2)}
+.cr .a-services .n{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.cr .a-services .svc{min-width:1120px}
+.cr .a-services .svc thead th{padding:11px 12px;font-size:12.5px}
+.cr .a-services .svc td{padding:12px}
+.cr .a-services .svc .c-code{width:96px}
+.cr .a-services .chk-wrap{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.cr .a-services .chk{appearance:none;-webkit-appearance:none;width:18px;height:18px;margin:0;border:1.5px solid #B5C3D6;border-radius:50%;
+    background:#fff;cursor:pointer;flex:none;display:inline-grid;place-items:center;transition:border-color .12s, background .12s;}
+.cr .a-services .chk:hover{border-color:var(--blue)}
+.cr .a-services .chk:checked{background:var(--blue);border-color:var(--blue)}
+.cr .a-services .chk:checked::after{content:"";width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.cr .a-services .chk:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.cr .a-services .svc .paid-c{color:#1D6631;font-weight:700}
+.cr .a-services .svc tfoot td{background:var(--sky-2);border-top:1px solid var(--line);border-bottom:0;font-weight:700}
+.cr .a-services .svc tfoot .lbl{color:var(--navy)}
+.cr .a-services .svc .tot{color:#144B96;font-weight:700}
+.cr .a-services .svc .name{font-weight:600}
+/* تعديل الكمية/الخصم/السعر المفتوح داخل جدول الخدمات */
+.cr .a-services .svc-input{width:72px;height:30px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:inherit;font:inherit;font-variant-numeric:tabular-nums;text-align:center}
+.cr .a-services .svc-input:focus{outline:3px solid rgba(37, 84, 199,.25);border-color:var(--blue)}
+.cr .a-services .svc-del{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;margin-inline-start:10px;border:1px solid #F0C4C0;border-radius:9px;background:#FDF1F0;color:#B93A32;font-weight:600;cursor:pointer}
+.cr .a-services .svc-del svg{width:16px;height:16px}
+.cr .a-services .svc-del:hover{background:#FADCD9}
+.cr .a-services .pay .empty td{padding:36px 18px;text-align:center;color:var(--muted)}
+/* نافذة اختيار خدمة من الدليل */
+.cr .svc-picker-back{position:fixed;inset:0;z-index:60;background:rgba(15,23,42,.35);display:grid;place-items:center;padding:16px}
+.cr .svc-picker{width:min(520px,100%);max-height:min(560px,86vh);display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:14px;background:#fff;box-shadow:0 20px 50px rgba(15,23,42,.25)}
+.cr .svc-picker-head{display:flex;align-items:center;justify-content:space-between;color:var(--navy)}
+.cr .svc-picker-list{list-style:none;margin:0;padding:0;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.cr .svc-picker-list button{width:100%;display:flex;align-items:center;gap:12px;padding:9px 10px;border:0;border-radius:10px;background:transparent;font:inherit;color:inherit;cursor:pointer;text-align:start}
+.cr .svc-picker-list button:hover,.cr .svc-picker-list button:focus-visible{background:var(--sky-2)}
+.cr .svc-picker-list .code{flex:none;min-width:48px;color:var(--muted);direction:ltr}
+.cr .svc-picker-list .nm{flex:1;font-weight:600}
+.cr .svc-picker-list .pr{flex:none;font-weight:700;color:#144B96;direction:ltr}
+.cr .svc-picker-empty{padding:22px 10px;text-align:center;color:var(--muted)}
+.cr .a-services .svc .empty td{padding:44px 18px;text-align:center;color:var(--muted)}
+.cr .a-services .svc .empty svg{width:26px;height:26px;color:#A9B8CB;display:block;margin:0 auto 8px}
+.cr .a-services .none{color:#A0AEC0}
+.cr .a-services .amt{font-weight:700;color:#1D6631}
+.cr .a-services .icon-btn{width:28px;height:28px;border:0;border-radius:7px;background:transparent;color:var(--blue);cursor:pointer;
+    display:inline-grid;place-items:center;}
+.cr .a-services .icon-btn:hover{background:var(--sky)}
+.cr .a-services .icon-btn:focus-visible{outline:2px solid var(--blue)}
+.cr .a-services .icon-btn svg{width:16px;height:16px}
+.cr .a-services .pay-total{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;
+    background:#E6F4E8;color:#1D6631;border-top:1px solid #CFE8D4;border-radius:0 0 14px 14px;}
+.cr .a-services .pay-total .lbl{font-weight:700;font-size:14px}
+.cr .a-services .pay-total .val{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;direction:ltr;line-height:1.1}
+.cr .a-services .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px 20px;padding:22px 20px}
+.cr .a-services .form-grid .full{grid-column:1/-1}
+.cr .a-services .tl{list-style:none;margin:0;padding:24px 24px 8px}
+.cr .a-services .tl li{position:relative;padding-inline-start:30px;padding-bottom:24px;--dot:var(--in-dot);--ring:var(--in-bg)}
+.cr .a-services .tl li::before{content:"";position:absolute;inset-inline-start:0;top:3px;width:12px;height:12px;border-radius:50%;
+    background:var(--dot);box-shadow:0 0 0 3px var(--ring);}
+.cr .a-services .tl li::after{content:"";position:absolute;inset-inline-start:5px;top:20px;bottom:-1px;width:2px;background:var(--line)}
+.cr .a-services .tl li:last-child::after{display:none}
+.cr .a-services .tl .t{display:block;font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
+.cr .a-services .tl .d{display:block;font-size:14px;font-weight:600;color:var(--ink)}
+.cr .a-services .tl .paid{--dot:var(--done-dot);--ring:var(--done-bg)}
+.cr .a-services .tl .sent{--dot:var(--exam-dot);--ring:var(--exam-bg)}
+.cr .a-services .tl .is-last{--dot:var(--done-dot);--ring:var(--done-bg)}
+.cr .a-services .tl .is-last .d{color:var(--done-fg)}
+@media (max-width:640px){
+.cr .a-services .service-tab{padding:12px 16px 9px;font-size:13px}
+.cr .a-services .form-grid{grid-template-columns:minmax(0,1fr);padding:16px}
+}
+@media (max-width:1100px){
+.cr .page{grid-template-columns:minmax(0,1fr);
+      grid-template-areas:"queue" "basic" "visit" "fin" "services";}
+.cr .queue-wrap{min-height:0;height:460px}
+}
+@media (max-width:640px){
+.cr .page{padding:0 0 20px}
+.cr .grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cr .grid-2{grid-template-columns:minmax(0,1fr)}
+.cr .span-2{grid-column:span 2}
+.cr .grid-2 .span-2{grid-column:auto}
+.cr .q-row{grid-template-columns:12px 26px minmax(0,1fr) 108px}
+.cr .q-time, .cr .q-extra{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+.cr, .cr *{transition:none!important}
+}
+
+/* ---- إضافات خاصة بالربط مع React ---- */
+.cr .s-new{--bg-c:#EEF2F7;--fg-c:#4A5B70;--dot-c:#8797AC}
+.cr .err{margin:0;font-size:12px;color:var(--danger)}
+.cr fieldset.fs{border:0;margin:0;padding:0;min-width:0}
+.cr .ctl:disabled{background:var(--sky-2);color:var(--ink);-webkit-text-fill-color:var(--ink);cursor:default;opacity:1}
+.cr select.ctl:disabled{background-image:none}
+.cr .visit-actions{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.cr .visit-actions .field{flex:1;min-width:150px}
+.cr .a-visit .field.notes-full{grid-column:1 / -1}
+.cr .btn-primary,.cr .btn-ghost{
+  height:40px;padding:0 18px;border-radius:9px;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s,border-color .15s;
+}
+.cr .btn-primary{border:0;background:var(--blue);color:#fff}
+.cr .btn-primary:hover{background:var(--navy-2)}
+.cr .btn-ghost{border:1px solid var(--line);background:#fff;color:var(--navy)}
+.cr .btn-ghost:hover{background:var(--sky-2);border-color:#BFCFE3}
+.cr .btn-primary:focus-visible,.cr .btn-ghost:focus-visible{outline:3px solid rgba(37, 84, 199,.35);outline-offset:2px}
+.cr .q-empty{padding:40px 16px;text-align:center;color:var(--muted)}
+.cr .status-bar{display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:10px 12px;border-radius:10px;background:var(--sky-2);border:1px solid var(--line-2)}
+.cr .status-bar label{font-weight:600;color:var(--navy);white-space:nowrap}
+.cr .status-bar .ctl{height:36px;max-width:min(100%,260px)}
+
+/* أعمدة الطبيب والحالة بعرض ثابت ومحاذاة موحدة في كل الصفوف */
+.cr .q-extra{text-align:start}
+.cr .q-status-wrap{display:flex;width:100%}
+.cr .q-status-wrap .badge{width:100%;justify-content:center}
+
+/* ============================================
+   الوضع الليلي — استقبال العيادات
+   ============================================ */
+
+.dark .cr {
+  --navy: #e2e8f0;
+  --navy-2: #cbd5e1;
+  --blue: #38bdf8;
+  --sky: #1e293b;
+  --sky-2: #1e293b;
+  --line: #334155;
+  --line-2: #1e293b;
+  --bg: #0f172a;
+  --ink: #f1f5f9;
+  --muted: #94a3b8;
+  --danger: #f87171;
+}
+
+.dark .cr .card {
+  background: #0f172a;
+  border-color: #1e293b;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+.dark .cr .card-head {
+  border-bottom-color: #1e293b;
+}
+
+.dark .cr .card-head h2 {
+  color: #f1f5f9;
+}
+
+.dark .cr .card-head .ico {
+  background: rgba(37, 84, 199, 0.15);
+  color: #86A6F0;
+}
+
+.dark .cr .card-head .meta {
+  color: #94a3b8;
+}
+
+.dark .cr .field > label {
+  color: #cbd5e1;
+}
+
+.dark .cr .ctl {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+.dark .cr .ctl:hover {
+  border-color: #475569;
+}
+
+.dark .cr .ctl::placeholder {
+  color: #64748b;
+}
+
+/* القوائم المنسدلة: نخلي المتصفح يرسم السهم بلونه التلقائي */
+.dark .cr select.ctl {
+  appearance: auto;
+  -webkit-appearance: auto;
+  background-image: none;
+  padding-inline-end: 12px;
+}
+
+.dark .cr input.ctl {
+  background: #1e293b;
+  color: #f1f5f9;
+}
+
+.dark .cr datalist option {
+  background: #1e293b;
+  color: #f1f5f9;
+}
+
+.dark .cr .ctl:disabled {
+  background: #1e293b;
+  color: #cbd5e1;
+  -webkit-text-fill-color: #cbd5e1;
+}
+
+.dark .cr .q-row {
+  background: #1e293b;
+  color: #f1f5f9;
+}
+
+.dark .cr .q-row:hover {
+  background: #334155;
+}
+
+.dark .cr .q-row[aria-pressed="true"] {
+  background: rgba(37, 84, 199, 0.15);
+  border-color: #2554C7;
+}
+
+.dark .cr .q-name {
+  color: #f1f5f9;
+}
+
+.dark .cr .q-time,
+.dark .cr .q-extra {
+  color: #94a3b8;
+}
+
+.dark .cr .q-no {
+  background: #334155;
+  color: #cbd5e1;
+}
+
+.dark .cr .q-row[aria-pressed="true"] .q-no {
+  background: #2554C7;
+  color: #fff;
+}
+
+.dark .cr .fin-hero {
+  background: rgba(30, 64, 175, 0.25);
+  color: #93c5fd;
+}
+
+.dark .cr .fin-due {
+  background: #7f1d1d;
+  color: #fecaca;
+}
+
+.dark .cr .sub {
+  color: #64748b;
+}
+
+.dark .cr .sub::after {
+  background: #334155;
+}
+
+.dark .cr .a-services .services-tabs {
+  background: #1e293b;
+  border-bottom-color: #334155;
+}
+
+.dark .cr .a-services .service-tab {
+  color: #94a3b8;
+}
+
+.dark .cr .a-services .service-tab:hover {
+  color: #f1f5f9;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.dark .cr .a-services .service-tab.active {
+  color: #f1f5f9;
+  background: #0f172a;
+  border-bottom-color: #2554C7;
+}
+
+.dark .cr .a-services .count {
+  background: #334155;
+  color: #cbd5e1;
+}
+
+.dark .cr .a-services table thead th {
+  background: #1e293b;
+  color: #cbd5e1;
+  border-bottom-color: #334155;
+}
+
+.dark .cr .a-services table td {
+  background: #0f172a;
+  color: #e2e8f0;
+  border-bottom-color: #1e293b;
+}
+
+.dark .cr .a-services table tbody tr:hover td {
+  background: #1e293b;
+}
+
+.dark .cr .a-services .panel-foot {
+  background: #0f172a;
+  border-top-color: #1e293b;
+}
+
+.dark .cr .a-services .svc tfoot td {
+  background: #1e293b;
+  border-top-color: #334155;
+}
+
+.dark .cr .a-services .svc-input{background:#0f172a;border-color:#334155}
+.dark .cr .svc-picker{background:#1e293b;color:#e2e8f0}
+.dark .cr .svc-picker-head{color:#e2e8f0}
+.dark .cr .svc-picker-list button:hover,.dark .cr .svc-picker-list button:focus-visible{background:#334155}
+.dark .cr .fin-pay{background:#1e293b;border-color:#334155}
+.dark .cr .fin-pay label{color:#e2e8f0}
+.dark .cr .fin-pay-ok,.dark .cr .fin-pay-cancel{background:#0f172a;border-color:#334155;color:#e2e8f0}
+.dark .cr .fin-pay-ok{background:#1D6631;border-color:#1D6631}
+.dark .cr .a-services .pay-total {
+  background: rgba(22, 101, 52, 0.25);
+  color: #86efac;
+  border-top-color: #166534;
+}
+
+.dark .cr .a-services .chk {
+  background: #1e293b;
+  border-color: #475569;
+}
+
+.dark .cr .a-services .chk:checked {
+  background: #2554C7;
+  border-color: #2554C7;
+}
+
+.dark .cr .btn-ghost {
+  background: #1e293b;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+.dark .cr .btn-ghost:hover {
+  background: #334155;
+  border-color: #475569;
+}
+
+.dark .cr .q-empty,
+.dark .cr .a-services .none {
+  color: #64748b;
+}
+
+.dark .cr .status-bar {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+/* =====================================================================
+   تحسينات الاستجابة + حالة إخفاء قائمة «حجوزات اليوم»
+   (كتلة معزولة؛ لا تغيّر أي حقل أو نص أو سلوك، ولا تستخدم zoom/scale)
+   ===================================================================== */
+
+/* منع خروج أي قسم عن حدود الشاشة (الجداول العريضة تتمرر داخليًا فقط) */
+.cr .page > *{min-width:0}
+.cr .card-head h2{min-width:0}
+.cr .card-head .meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* الجداول: ارتفاعها يتبع ارتفاع الشاشة بدل قيم ثابتة (التمرير الداخلي باقٍ) */
+.cr .a-services .service-panel{min-height:clamp(240px,38dvh,520px)}
+.cr .a-services .tbl-scroll{max-height:clamp(240px,calc(100dvh - 300px),1100px)}
+
+/* ---- توزيع الشاشات الكبيرة: الأساسية | الزيارة في صف واحد (حقلان في كل منهما) ---- */
+@media (min-width:900px){
+.cr .page{grid-template-columns:repeat(12,minmax(0,1fr));
+      grid-template-areas:
+        "basic basic basic basic basic basic visit visit visit visit visit visit"
+        "queue queue queue queue queue queue queue fin fin fin fin fin"
+        "services services services services services services services services services services services services";}
+/* القائمة مخفية: الخدمات بجوار الحساب المالي */
+.cr .page.no-queue{
+      grid-template-areas:
+        "basic basic basic basic basic basic visit visit visit visit visit visit"
+        "services services services services services services services services fin fin fin fin";}
+.cr .queue-wrap{min-height:0;height:100%}
+.cr .a-basic .grid-3,.cr .a-visit .grid-2{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+/* الحساب المالي: بنود التعاقد/المريض/الخصم/المسدد في عمودين بدل صف لكل بند */
+.cr .fin-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cr .fin-list .fin-item .val{font-size:15px}
+}
+@media (max-width:899px){
+.cr .page.no-queue{grid-template-areas:"basic" "visit" "fin" "services"}
+}
+
+/* ---- ارتفاع محدود (حتى 1080p): مسافات أضغط بنفس أحجام الخطوط ---- */
+@media (min-width:900px) and (max-height:1100px){
+.cr .page{gap:14px;padding-bottom:16px}
+.cr .card-head{padding:10px 16px}
+.cr .card-head .ico{width:28px;height:28px}
+.cr .card-body{padding:14px 16px}
+.cr .grid-3,.cr .grid-2{gap:12px 14px}
+.cr .field{gap:4px}
+.cr .ctl{height:36px}
+.cr textarea.ctl{height:auto;min-height:56px}
+.cr .queue-wrap{min-height:300px}
+.cr .fin-item{padding:8px 12px}
+.cr .fin-hero{padding:10px 14px}
+.cr .fin-hero .val{font-size:26px}
+.cr .fin-due{margin-top:8px;padding:10px 14px}
+.cr .fin-due .val{font-size:22px}
+.cr .sub{margin:14px 0 8px}
+}
+
+
+/* =====================================================================
+   قائمة «حجوزات اليوم» عائمة: تظهر فوق الشاشة ولا تغيّر توزيع باقي الأقسام
+   تمتد من أعلى الشاشة حتى نهاية قسم الحساب المالي، وبخلفية شفافة مع تمرير داخلي
+   ===================================================================== */
+.cr .page{position:relative}
+.cr .queue-float{
+  position:absolute;top:0;inset-inline-end:0;z-index:30;
+  width:min(470px,100%);height:min(360px,70vh);
+}
+.cr .queue-float .queue-wrap{grid-area:auto;min-height:0;height:100%}
+.cr .queue-float .q-row{grid-template-columns:12px 26px 42px minmax(0,1.4fr) minmax(64px,1fr) 92px;gap:8px;padding:8px 10px}
+
+/* خلفية شفافة مع تغبيش خفيف (backdrop-filter يحتاج ألا يكون على الأب filter) */
+.cr .queue-float .card{
+  background:rgba(37, 84, 199,.24); /* أزرق الاستقبال (--blue) بشفافية */
+  -webkit-backdrop-filter:blur(8px) saturate(1.1);backdrop-filter:blur(8px) saturate(1.1);
+  box-shadow:0 12px 32px rgba(20,48,90,.28);
+}
+.cr .queue-float .card-head{background:transparent;border-bottom-color:rgba(37, 84, 199,.25)}
+.cr .queue-float .q-row{background:rgba(255,255,255,.55)}
+.cr .queue-float .q-row:hover{background:rgba(245,249,254,.9)}
+.cr .queue-float .q-row[aria-pressed="true"]{background:rgba(234,242,252,.9)}
+.dark .cr .queue-float .card{background:rgba(37, 84, 199,.32);box-shadow:0 12px 32px rgba(0,0,0,.6)}
+.dark .cr .queue-float .card-head{background:transparent;border-bottom-color:rgba(147,197,253,.25)}
+.dark .cr .queue-float .q-row{background:rgba(15,23,42,.6)}
+.dark .cr .queue-float .q-row:hover{background:rgba(51,65,85,.7)}
+
+/* الشاشات الكبيرة: امتداد كامل حتى نهاية الحساب المالي (يطابق padding أسفل الصفحة) */
+@media (min-width:900px){
+.cr .queue-float{bottom:24px;height:auto}
+}
+@media (min-width:900px) and (max-height:1100px){
+.cr .queue-float{bottom:16px}
+}
+
+/* =====================================================================
+   جداول الخدمات والسدادات: مسافات أضيق بين الأعمدة حتى تظهر كاملة بدون تمرير أفقي
+   (التمرير الأفقي الداخلي يبقى فقط لو العرض أقل من الحد الأدنى)
+   ===================================================================== */
+.cr .a-services .svc{min-width:780px}
+.cr .a-services .svc thead th{padding:10px 6px}
+.cr .a-services .svc td{padding:12px 6px}
+.cr .a-services table.pay{min-width:700px}
+.cr .a-services table.pay thead th{padding:10px 5px}
+.cr .a-services table.pay td{padding:10px 5px}
+
+/* =====================================================================
+   بحث/تصفية داخل «حجوزات اليوم» + تحسينات جداول الخدمات والحساب المالي
+   ===================================================================== */
+.cr .q-tools{display:flex;gap:8px;padding:10px 12px 0}
+.cr .q-search{position:relative;flex:1;min-width:0}
+.cr .q-search svg{position:absolute;inset-inline-start:10px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--muted);pointer-events:none}
+.cr .q-search .ctl{height:36px;padding-inline-start:32px}
+.cr .q-tools select.ctl{width:132px;flex:none;height:36px}
+.cr .queue-float .q-tools .ctl{background-color:rgba(255,255,255,.7)}
+.dark .cr .queue-float .q-tools .ctl{background-color:rgba(15,23,42,.6)}
+
+/* عمود اسم الخدمة: حد أدنى يمنع نزول الاسم على سطرين */
+.cr .a-services .svc .name{min-width:92px;white-space:nowrap}
+
+/* مساحة فارغة أقل: ارتفاع أدنى أصغر للوحة الخدمات + مسافات أضغط في الحساب المالي */
+.cr .a-services .service-panel{min-height:clamp(180px,28dvh,520px)}
+@media (min-width:900px){
+.cr .a-fin .fin-list{margin-top:6px;gap:5px}
+.cr .a-fin .fin-due{margin-top:6px}
+.cr .a-fin .sub{margin:10px 0 6px}
+}
+
+/* =====================================================================
+   تحسينات واجهة: المتبقي، الوضع الداكن للحساب المالي، تلميح الحالة، زر التسجيل العائم
+   ===================================================================== */
+/* «المتبقي» محايد/أخضر عند صفر، ويبقى أحمر فقط عند وجود مبلغ مستحق */
+.cr .fin-due.is-clear{background:#2E7D4F}
+.dark .cr .fin-due.is-clear{background:#14532d;color:#bbf7d0}
+
+/* بنود الحساب المالي في الوضع الداكن */
+.dark .cr .c-contract{--tint:rgba(124,92,214,.2);--fg:#c4b5fd}
+.dark .cr .c-patient{--tint:rgba(21,150,174,.2);--fg:#67e8f9}
+.dark .cr .c-discount{--tint:rgba(224,138,30,.2);--fg:#fdba74}
+.dark .cr .c-paid{--tint:rgba(52,168,83,.2);--fg:#86efac}
+
+/* تلميح تحت حقل حالة الاستقبال غير النشط */
+.cr .field .hint{display:block;margin-top:2px;font-size:12px;line-height:1.4;color:var(--muted)}
+.dark .cr .field .hint{color:#94a3b8}
+
+/* زر «تسجيل الاستقبال» العائم عند خروج الزر الأصلي من الشاشة */
+.cr .submit-dock{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:25;
+  border-radius:10px;box-shadow:0 8px 24px rgba(20,48,90,.35)}
+.dark .cr .submit-dock{box-shadow:0 8px 24px rgba(0,0,0,.55)}
+
+
+/* =====================================================================
+   توزيع حسب الدقة: 900–1199 حقلان في الصف، من 1200 ثلاثة حقول،
+   والحساب المالي دائماً أسفل يسار الشاشة بجوار الخدمات (لا يصعد للأعلى على أي عرض ≥900)
+   ===================================================================== */
+/* (أُزيلت قاعدة 1700px التي كانت ترفع الحساب المالي إلى الصف العلوي؛ التوزيع الثابت من 900px:
+   الأساسية | الزيارة في الأعلى، والخدمات (يمين) بجوار الحساب المالي (يسار) في الأسفل.) */
+
+/* =====================================================================
+   مستويات حسب حجم الشاشة (بدون zoom/scale — أحجام فعلية):
+   • شاشات قصيرة (ارتفاع متاح حتى 800px): كثافة أعلى لتقليل التمرير
+   • شاشات كبيرة جدًا (2K فما فوق): خطوط وحقول ومسافات أكبر لاستغلال المساحة
+   ===================================================================== */
+@media (min-width:900px) and (max-height:800px){
+.cr .page{gap:10px;padding-bottom:12px}
+.cr .card-head{padding:7px 14px}
+.cr .card-body{padding:10px 14px}
+.cr .grid-3,.cr .grid-2{gap:8px 12px}
+.cr .field{gap:3px}
+.cr .ctl{height:34px}
+.cr textarea.ctl{min-height:44px}
+.cr .fin-item{padding:6px 10px}
+.cr .fin-hero{padding:8px 12px}
+.cr .fin-hero .val{font-size:22px}
+.cr .fin-due{margin-top:6px;padding:8px 12px}
+.cr .fin-due .val{font-size:20px}
+.cr .sub{margin:8px 0 4px}
+.cr .queue-float{bottom:12px}
+}
+
+/* Expanded: على الشاشات الكبيرة لا تُكبَّر الخطوط؛ المساحة تُستغل في أعمدة أكثر وجداول أطول */
+@media (min-width:2200px){
+.cr .page{gap:20px}
+.cr .queue-float{width:min(620px,100%)}
+}
+
+/* =====================================================================
+   شريط المريض: بحث سريع + أرقام تلقائية + آخر زيارة
+   ===================================================================== */
+.cr .pbar{margin-bottom:12px;padding-bottom:12px;border-bottom:1px dashed var(--line)}
+.cr .name-search{position:relative}
+.cr .name-search > svg{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--blue);pointer-events:none;z-index:1}
+.cr .name-search .ctl{height:46px;font-size:15px;font-weight:500;padding-inline-start:46px;border-radius:12px;border:1.5px solid #C9D8EC;
+  background:linear-gradient(180deg,#fff 0%,#F5F9FE 100%);box-shadow:0 2px 8px rgba(20,48,90,.07);transition:border-color .15s,box-shadow .15s}
+.cr .name-search .ctl:hover{border-color:#9DBBE6}
+.cr .name-search .ctl:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 4px rgba(37, 84, 199,.14),0 8px 22px rgba(37, 84, 199,.14)}
+.cr .name-search .ctl:disabled{background:var(--sky-2);box-shadow:none}
+.cr .name-search .ctl::placeholder{font-weight:400}
+.cr .name-search .pbar-results{border-radius:14px;padding:6px}
+.cr .name-search .pbar-results button{justify-content:flex-start;gap:12px;padding:8px 10px}
+.cr .pbar-results .av{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--sky);color:var(--blue);font-style:normal;font-weight:700;font-size:15px}
+.cr .pbar-results .rt{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:start}
+.cr .name-search .pbar-results button span{white-space:normal;direction:rtl}
+.cr .pbar-results{position:absolute;z-index:40;top:calc(100% + 4px);inset-inline:0;margin:0;padding:4px;list-style:none;
+  background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 28px rgba(20,48,90,.22);max-height:260px;overflow:auto}
+.cr .pbar-results button{width:100%;display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 10px;border:0;background:transparent;border-radius:8px;cursor:pointer;font:inherit;color:var(--navy);text-align:start}
+.cr .pbar-results button:hover,.cr .pbar-results button:focus-visible,.cr .pbar-results button.active{background:var(--sky-2)}
+.cr .pbar-results button span{font-size:12px;color:var(--muted);white-space:nowrap}
+.cr .pbar-empty{padding:10px;font-size:13px;color:var(--muted)}
+.cr .pbar-info{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.cr .pbar-info .chip{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border-radius:999px;background:var(--sky-2);color:var(--navy);font-size:12.5px}
+.cr .pbar-info .chip b{font-weight:600;color:var(--muted)}
+.cr .pbar-info .chip bdi{font-weight:600;direction:ltr}
+.cr .pbar-info .chip bdi.auto{font-weight:500;opacity:.8}
+/* شرائح تعريفية مدمجة: كود الزيارة / رقم الملف / رقم الدور */
+.cr .id-chip{--ic-bg:#F3F8FF;--ic-bd:#CFE0F8;--ic-ico-bg:#DCEAFC;--ic-ico:#2554C7;--ic-val:#14305A;
+  display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 6px;min-height:40px;box-sizing:border-box;border-radius:12px;
+  background:var(--ic-bg);border:1px solid var(--ic-bd);box-shadow:0 1px 2px rgba(20,48,90,.05)}
+.cr .id-chip--file{--ic-bg:#F2FBF6;--ic-bd:#C9EBD7;--ic-ico-bg:#D7F2E2;--ic-ico:#1E8E56;--ic-val:#14532D}
+.cr .id-chip--queue{--ic-bg:#F8F5FE;--ic-bd:#DED5F6;--ic-ico-bg:#E9E0FB;--ic-ico:#6D44D0;--ic-val:#3B1F8A}
+.cr .id-chip--date{--ic-bg:#FDF4F8;--ic-bd:#F3D5E2;--ic-ico-bg:#FAE3EE;--ic-ico:#C0457A;--ic-val:#7A2450}
+.cr .id-chip--user{--ic-bg:#F6F4FF;--ic-bd:#D9D3F5;--ic-ico-bg:#E6E1FA;--ic-ico:#6D5BD0;--ic-val:#2D2566}
+.cr .id-chip__txt bdi.who{direction:rtl}
+.cr .id-chip__ico{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ic-ico-bg);color:var(--ic-ico)}
+.cr .id-chip__ico svg{width:15px;height:15px}
+.cr .id-chip__txt{display:flex;flex-direction:column;gap:1px;line-height:1.15;min-width:0}
+.cr .id-chip__txt b{font-size:10.5px;font-weight:500;color:var(--muted)}
+.cr .id-chip__txt bdi{font-size:14.5px;font-weight:700;color:var(--ic-val);direction:ltr;text-align:start;letter-spacing:.2px}
+.cr .id-chip__txt bdi.auto{font-size:13px;font-weight:600;opacity:.85}
+.cr .pbar-tools{display:inline-flex;gap:6px;margin-inline-start:auto}
+.cr .card-head .pbar-tools .icon-btn{width:28px;height:28px;border-radius:7px}
+.cr .card-head .pbar-tools .icon-btn svg{width:15px;height:15px}
+.cr .icon-btn{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--navy);cursor:pointer}
+.cr .icon-btn:hover{background:var(--sky-2)}
+.cr .icon-btn svg{width:17px;height:17px}
+.cr .icon-btn.accent{background:var(--sky);color:var(--blue);border-color:#BFD4F2}
+.cr .icon-btn.accent:hover:not(:disabled){background:var(--blue);color:#fff;border-color:var(--blue)}
+.cr .icon-btn:disabled{opacity:.4;cursor:not-allowed}
+.cr .icon-btn:focus-visible{outline:3px solid rgba(37, 84, 199,.35);outline-offset:2px}
+.cr .pbar-last{margin:8px 0 0;font-size:12.5px;color:var(--muted)}
+.dark .cr .pbar{border-bottom-color:#334155}
+.dark .cr .pbar-results{background:#0f172a;border-color:#334155;box-shadow:0 12px 28px rgba(0,0,0,.6)}
+.dark .cr .pbar-results button{color:#e2e8f0}
+.dark .cr .pbar-results button:hover,.dark .cr .pbar-results button:focus-visible,.dark .cr .pbar-results button.active{background:#1e293b}
+.dark .cr .pbar-info .chip{background:rgba(37, 84, 199,.2);color:#bfdbfe}
+.dark .cr .pbar-info .chip b{color:#94a3b8}
+.dark .cr .id-chip{--ic-bg:rgba(37, 84, 199,.12);--ic-bd:#1e3a8a;--ic-ico-bg:rgba(37, 84, 199,.28);--ic-ico:#93c5fd;--ic-val:#dbeafe;box-shadow:none}
+.dark .cr .id-chip--file{--ic-bg:rgba(30,142,86,.12);--ic-bd:#14532d;--ic-ico-bg:rgba(30,142,86,.28);--ic-ico:#86efac;--ic-val:#dcfce7}
+.dark .cr .id-chip--queue{--ic-bg:rgba(109,68,208,.14);--ic-bd:#4c1d95;--ic-ico-bg:rgba(109,68,208,.3);--ic-ico:#c4b5fd;--ic-val:#ede9fe}
+.dark .cr .id-chip--date{--ic-bg:rgba(192,69,122,.14);--ic-bd:#831843;--ic-ico-bg:rgba(192,69,122,.3);--ic-ico:#f9a8d4;--ic-val:#fce7f3}
+.dark .cr .id-chip--user{--ic-bg:rgba(109,91,208,.14);--ic-bd:#4C3FA0;--ic-ico-bg:rgba(109,91,208,.3);--ic-ico:#B9AEF0;--ic-val:#E6E1FA}
+.dark .cr .id-chip__txt b{color:#94a3b8}
+.dark .cr .icon-btn{background:#1e293b;border-color:#334155;color:#e2e8f0}
+.dark .cr .icon-btn:hover{background:#334155}
+.dark .cr .icon-btn.accent{background:rgba(37, 84, 199,.2);color:#93c5fd;border-color:#1e3a8a}
+.dark .cr .icon-btn.accent:hover:not(:disabled){background:var(--blue);color:#fff}
+.dark .cr .name-search .ctl{background:#0f172a;border-color:#334155;box-shadow:none}
+.dark .cr .name-search .ctl:focus{border-color:#60a5fa;box-shadow:0 0 0 4px rgba(96,165,250,.18)}
+.dark .cr .pbar-results .av{background:rgba(37, 84, 199,.25);color:#93c5fd}
+.dark .cr .pbar-last{color:#94a3b8}
+@media (max-height:800px) and (min-width:900px){
+.cr .pbar{margin-bottom:8px;padding-bottom:8px}
+.cr .pbar-info{margin-top:6px}
+.cr .id-chip{min-height:34px}
+.cr .id-chip__ico{width:24px;height:24px}
+.cr .name-search .ctl{height:40px}
+}
+
+/* =====================================================================
+   استغلال الارتفاع: منطقة الخدمات تمتد لتملأ ما تبقى من الشاشة (لا ارتفاع ثابت)،
+   فتظهر صفوف أكثر على الشاشات الطويلة وتقل الحاجة للتمرير.
+   ===================================================================== */
+@media (min-width:900px){
+.cr .page.no-queue{min-height:calc(100dvh - 150px);grid-template-rows:auto minmax(0,1fr)}
+.cr .a-services{min-height:0}
+.cr .a-services .service-panel{flex:1 1 auto;min-height:0}
+.cr .a-services .tbl-scroll{max-height:calc(100dvh - 260px)}
+}

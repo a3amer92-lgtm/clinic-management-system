@@ -1,0 +1,339 @@
+/*
+ * كارت الموظف — أنماط محلية متجاوبة تعتمد على توكنز التصميم الموحدة (--ui-*) بدون transform/zoom/cqw.
+ * تحافظ على نفس الهوية البصرية والألوان الدلالية للنظام في الوضعين الفاتح والليلي والطباعة.
+ */
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* ---------- لوحة الألوان الدلالية (نفس ألوان النظام Primary Blue + Slate) ---------- */
+  .ec-stage {
+    --ec-bg: var(--color-slate-50);
+    --ec-card: #ffffff;
+    --ec-border: var(--color-slate-200);
+    --ec-border-strong: var(--color-slate-300);
+    --ec-text: var(--color-slate-800);
+    --ec-label: var(--color-slate-700);
+    --ec-muted: var(--color-slate-500);
+    --ec-input: #ffffff;
+    --ec-primary: var(--color-primary-700);
+    --ec-primary-hover: var(--color-primary-800);
+    --ec-primary-soft: var(--color-primary-50);
+    --ec-primary-border: var(--color-primary-200);
+    --ec-primary-text: var(--color-primary-700);
+    --ec-focus: var(--color-primary-400);
+    --ec-focus-ring: var(--color-primary-100);
+    --ec-shadow: rgba(15, 23, 42, 0.05);
+    --ec-rose: var(--color-rose-50);
+    --ec-rose-b: var(--color-rose-200);
+    --ec-green: var(--color-emerald-50);
+    --ec-green-b: var(--color-emerald-200);
+    --ec-sky: var(--color-sky-50);
+    --ec-sky-b: var(--color-sky-200);
+    --ec-grey: var(--color-slate-100);
+    --ec-grey-b: var(--color-slate-200);
+
+    position: relative;
+    width: 100%;
+    max-width: 1520px;
+    margin-inline: auto;
+    direction: rtl;
+    color: var(--ec-text);
+    font-family: var(--font-sans);
+  }
+
+  .dark .ec-stage {
+    --ec-bg: var(--color-slate-950);
+    --ec-card: var(--color-slate-900);
+    --ec-border: var(--color-slate-700);
+    --ec-border-strong: var(--color-slate-600);
+    --ec-text: var(--color-slate-100);
+    --ec-label: var(--color-slate-200);
+    --ec-muted: var(--color-slate-400);
+    --ec-input: var(--color-slate-800);
+    --ec-primary: var(--color-primary-600);
+    --ec-primary-hover: var(--color-primary-700);
+    --ec-primary-soft: color-mix(in srgb, var(--color-primary-950) 45%, transparent);
+    --ec-primary-border: var(--color-primary-800);
+    --ec-primary-text: var(--color-primary-400);
+    --ec-focus: var(--color-primary-400);
+    --ec-focus-ring: color-mix(in srgb, var(--color-primary-900) 55%, transparent);
+    --ec-shadow: rgba(0, 0, 0, 0.35);
+    --ec-rose: color-mix(in srgb, var(--color-rose-950) 35%, transparent);
+    --ec-rose-b: var(--color-rose-900);
+    --ec-green: color-mix(in srgb, var(--color-emerald-950) 35%, transparent);
+    --ec-green-b: var(--color-emerald-900);
+    --ec-sky: color-mix(in srgb, var(--color-sky-950) 35%, transparent);
+    --ec-sky-b: var(--color-sky-900);
+    --ec-grey: var(--color-slate-800);
+    --ec-grey-b: var(--color-slate-700);
+  }
+
+  /* ---------- البطاقات ورؤوس الأقسام ---------- */
+  .ec-panel {
+    background: var(--ec-card);
+    border: 1px solid var(--ec-border);
+    border-radius: var(--ui-radius-lg);
+    box-shadow: 0 1px 3px var(--ec-shadow);
+    overflow: hidden;
+  }
+
+  .ec-panel-head {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    height: 34px;
+    padding-inline: var(--ui-space-3);
+    background: var(--ec-primary);
+    color: #ffffff;
+    font-size: var(--ui-font-size-subsection-title);
+    font-weight: var(--ui-font-weight-semibold);
+    line-height: var(--ui-line-height-tight);
+  }
+
+  /* ---------- العناوين ---------- */
+  .ec-lbl {
+    font-size: var(--ui-font-size-helper);
+    font-weight: var(--ui-font-weight-medium);
+    line-height: var(--ui-line-height-tight);
+    color: var(--ec-label);
+    white-space: nowrap;
+  }
+  .ec-lbl.blue {
+    color: var(--ec-primary-text);
+    font-weight: var(--ui-font-weight-semibold);
+  }
+  .ec-lbl.bold {
+    font-weight: var(--ui-font-weight-semibold);
+  }
+
+  /* ---------- الحقول (ارتفاع موحد 28px = --ui-inline-field-height وخط 13px) ---------- */
+  .ec-stage input[type="text"],
+  .ec-stage input[type="password"],
+  .ec-stage select,
+  .ec-stage textarea {
+    font-family: inherit;
+    font-size: var(--ui-font-size-control);
+    font-weight: var(--ui-font-weight-medium);
+    line-height: var(--ui-line-height-tight);
+    color: var(--ec-text) !important;
+    outline: none;
+    border-radius: var(--ui-radius-sm);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .ec-stage input[type="text"],
+  .ec-stage input[type="password"],
+  .ec-stage select {
+    height: var(--ui-inline-field-height);
+    width: 100%;
+    min-width: 0;
+    padding-inline: var(--ui-space-2);
+    margin: 0;
+  }
+
+  .ec-stage textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 6px var(--ui-space-2);
+    margin: 0;
+    line-height: 1.45;
+  }
+
+  .ec-stage input[type="text"]:focus,
+  .ec-stage input[type="password"]:focus,
+  .ec-stage select:focus,
+  .ec-stage textarea:focus {
+    border-color: var(--ec-focus) !important;
+    box-shadow: 0 0 0 2px var(--ec-focus-ring);
+  }
+
+  .ec-stage .ec-line {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--ec-border-strong) !important;
+    border-radius: 0 !important;
+  }
+  .ec-stage .ec-box,
+  .ec-stage .ec-yel {
+    background: var(--ec-input) !important;
+    border: 1px solid var(--ec-border-strong) !important;
+  }
+  .ec-stage .ec-ghost {
+    background: var(--ec-bg) !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--ec-border-strong) !important;
+    border-radius: var(--ui-radius-sm);
+  }
+  .ec-stage .ec-plain {
+    background: transparent !important;
+    border: 0 !important;
+  }
+  .ec-stage .ec-pink {
+    background: var(--ec-rose) !important;
+    border: 1px solid var(--ec-rose-b) !important;
+  }
+  .ec-stage .ec-sa,
+  .ec-stage .ec-cyan {
+    background: var(--ec-sky) !important;
+    border: 1px solid var(--ec-sky-b) !important;
+  }
+  .ec-stage .ec-sb {
+    background: var(--ec-green) !important;
+    border: 1px solid var(--ec-green-b) !important;
+  }
+  .ec-stage .ec-grey {
+    background: var(--ec-grey) !important;
+    border: 1px solid var(--ec-grey-b) !important;
+  }
+
+  /* حقل اسم الموظف الرئيسي */
+  .ec-stage input.ec-name {
+    height: var(--ui-button-height-sm) !important;
+    background: var(--ec-primary-soft) !important;
+    border: 1px solid var(--ec-primary-border) !important;
+    border-radius: var(--ui-radius-md) !important;
+    font-size: var(--ui-font-size-body) !important;
+    font-weight: var(--ui-font-weight-semibold) !important;
+    padding-inline: var(--ui-space-2) 28px !important;
+  }
+
+  /* حقل كود ZK المميز */
+  .ec-stage input.ec-zk {
+    height: var(--ui-inline-field-height) !important;
+    font-size: var(--ui-font-size-body) !important;
+    font-weight: var(--ui-font-weight-semibold) !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ec-stage select {
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-image: none;
+  }
+  .ec-stage select::-ms-expand {
+    display: none;
+  }
+  .ec-stage select option {
+    background: var(--ec-input);
+    color: var(--ec-text);
+  }
+
+  .ec-stage .ec-center {
+    text-align: center;
+  }
+  .ec-stage .ec-ltr {
+    direction: ltr;
+    text-align: left;
+  }
+  .ec-stage .ec-ltr.ec-center {
+    text-align: center;
+  }
+  .ec-stage input.ec-bold,
+  .ec-stage select.ec-bold,
+  .ec-stage textarea.ec-bold {
+    font-weight: var(--ui-font-weight-semibold);
+  }
+  .ec-stage .ec-err {
+    border-color: var(--color-rose-500) !important;
+    box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.22) !important;
+  }
+  .ec-stage .ec-locked {
+    cursor: default;
+    box-shadow: inset 0 0 0 1px var(--ec-primary-border);
+  }
+  .ec-stage input.ec-muted-val {
+    color: var(--ec-muted) !important;
+  }
+  .ec-stage ::placeholder {
+    color: var(--ec-muted) !important;
+  }
+  .ec-stage input::-webkit-calendar-picker-indicator {
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  /* ---------- مربعات الاختيار وأزرار الاختيار ---------- */
+  .ec-stage input[type="checkbox"],
+  .ec-stage input[type="radio"] {
+    width: var(--ui-checkbox-size);
+    height: var(--ui-checkbox-size);
+    margin: 0;
+    flex-shrink: 0;
+    accent-color: var(--ec-primary);
+    cursor: pointer;
+  }
+
+  /* ---------- الروابط الجانبية والتذييل ---------- */
+  .ec-stage .ec-link {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--ec-primary-text);
+    font-size: var(--ui-font-size-control);
+    font-weight: var(--ui-font-weight-medium);
+    line-height: var(--ui-line-height-tight);
+    cursor: pointer;
+    text-align: start;
+  }
+  .ec-stage .ec-link:hover {
+    color: var(--ec-primary-hover);
+    text-decoration: underline;
+  }
+  .dark .ec-stage .ec-link:hover {
+    color: var(--color-primary-300);
+  }
+
+  /* ---------- الطباعة: A4 أفقي بألوان فاتحة واضحة ---------- */
+  @media print {
+    @page {
+      size: A4 landscape;
+      margin: 8mm;
+    }
+    html,
+    body {
+      height: auto !important;
+      overflow: visible !important;
+    }
+    body * {
+      visibility: hidden !important;
+    }
+    .ec-stage,
+    .ec-stage * {
+      visibility: visible !important;
+    }
+    .ec-stage {
+      position: absolute !important;
+      inset-inline: 0;
+      top: 0;
+      max-width: none !important;
+      margin: 0 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .dark .ec-stage {
+      --ec-bg: var(--color-slate-50);
+      --ec-card: #ffffff;
+      --ec-border: var(--color-slate-200);
+      --ec-border-strong: var(--color-slate-300);
+      --ec-text: var(--color-slate-800);
+      --ec-label: var(--color-slate-700);
+      --ec-muted: var(--color-slate-500);
+      --ec-input: #ffffff;
+      --ec-primary: var(--color-primary-700);
+      --ec-primary-hover: var(--color-primary-800);
+      --ec-primary-soft: var(--color-primary-50);
+      --ec-primary-border: var(--color-primary-200);
+      --ec-primary-text: var(--color-primary-700);
+      --ec-rose: var(--color-rose-50);
+      --ec-rose-b: var(--color-rose-200);
+      --ec-green: var(--color-emerald-50);
+      --ec-green-b: var(--color-emerald-200);
+      --ec-sky: var(--color-sky-50);
+      --ec-sky-b: var(--color-sky-200);
+      --ec-grey: var(--color-slate-100);
+      --ec-grey-b: var(--color-slate-200);
+    }
+  }
+}
