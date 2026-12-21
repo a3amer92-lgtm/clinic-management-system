@@ -26,7 +26,9 @@ export class EnvVars {
   @Transform(({ value }) => value === 'true' || value === true)
   SWAGGER_ENABLED = false;
 
-  @IsOptional() @IsString()
+  /** Required in production; optional elsewhere so unit tests and tooling run without a database. */
+  @ValidateIf((o: EnvVars) => o.NODE_ENV === 'production')
+  @IsString() @MinLength(1)
   DATABASE_URL_PLATFORM?: string;
 
   @IsOptional() @IsString()

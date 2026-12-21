@@ -13,14 +13,16 @@ describe('validateEnv', () => {
   it('requires strong secrets in production', () => {
     assert.throws(() => validateEnv({ NODE_ENV: 'production' }), /SESSION_SECRET/);
     assert.throws(() => validateEnv({ NODE_ENV: 'production', SESSION_SECRET: 'short', TENANT_DB_ENCRYPTION_KEY: 'x'.repeat(32) }), /SESSION_SECRET/);
-    const ok = validateEnv({ NODE_ENV: 'production', SESSION_SECRET: 's'.repeat(32), TENANT_DB_ENCRYPTION_KEY: 'k'.repeat(32) });
+    const secrets = { SESSION_SECRET: 's'.repeat(32), TENANT_DB_ENCRYPTION_KEY: 'k'.repeat(32) };
+    assert.throws(() => validateEnv({ NODE_ENV: 'production', ...secrets }), /DATABASE_URL_PLATFORM/);
+    const ok = validateEnv({ NODE_ENV: 'production', ...secrets, DATABASE_URL_PLATFORM: 'postgresql://u:p@h:5432/d' });
     assert.equal(ok.NODE_ENV, 'production');
   });
 
   it('rejects invalid values and never echoes secret values in the message', () => {
     const secret = 'super-secret-value-that-is-too-short';
     try {
-      validateEnv({ NODE_ENV: 'production', SESSION_SECRET: secret.slice(0, 10), TENANT_DB_ENCRYPTION_KEY: 'k'.repeat(32), PORT: '99999' });
+      validateEnv({ NODE_ENV: 'production', SESSION_SECRET: secret.slice(0, 10), TENANT_DB_ENCRYPTION_KEY: 'k'.repeat(32), DATABASE_URL_PLATFORM: 'x', PORT: '99999' });
       assert.fail('should have thrown');
     } catch (e) {
       const msg = (e as Error).message;

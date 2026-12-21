@@ -6,7 +6,7 @@ Status values: **Pending · In Progress · Completed · Blocked · Not Verified*
 |---|---|
 | 1 Repository audit | **Completed** (documentation phase; see evidence below) |
 | 2 Backend foundation | **Completed** with one item **Not Verified**: Docker image build and `docker compose up` (no Docker in the sandbox) |
-| 3 Central platform database | Pending |
+| 3 Central platform database | **Completed** with two items **Blocked / Not Verified**: `prisma migrate deploy|dev` and the schema-vs-migrations drift check (Prisma schema-engine binary cannot be downloaded in the sandbox) |
 | 4 Tenant database | Pending |
 | 5 Tenant provisioning | Pending |
 | 6 Tenant connection manager | Pending |
@@ -104,4 +104,44 @@ Not added because compose does not read or forward them: `LOG_LEVEL`, `SWAGGER_E
 **Findings to be aware of**
 - Placeholder values pass the backend's length check, so someone who copies the example without editing it can start a production-mode stack with weak, public secrets. Backend validation was deliberately not changed (out of scope); a follow-up could reject values starting with `replace_with_`.
 - `TENANT_DB_ENCRYPTION_KEY` is validated for length only; its format will be fixed in Phase 6.
+
+## Phase 3 — Central platform database (2026-12-21)
+
+**Description:** Prisma platform schema (16 tables), initial migration applied to a real PostgreSQL 16, single platform Prisma client service, readiness probe, platform-admin API (login/logout/me, plans, tenants, audit log), seed CLI, DB-backed tests.
+
+**Files created/modified (all under `backend/` plus docs):** `prisma/platform/schema.prisma`, `prisma/platform/migrations/20261221000000_init/{migration.sql,…}` + `migration_lock.toml`, `prisma.platform.config.ts`, `src/platform/**` (prisma, audit, auth, plans, tenants), `src/cli/platform-seed.ts`, `src/core/health/health.controller.ts` (+`/health/ready`), `src/core/http/all-exceptions.filter.ts` (Prisma P2002/P2003/P2025 → 409/409/404), `src/core/config/env.validation.ts` (`DATABASE_URL_PLATFORM` now required in production), `test/schema.db-spec.ts`, `test/platform.db-spec.ts`, `test/helpers/*`, `Dockerfile` (generate step, ships migrations), `.gitignore` (generated client ignored), READMEs. Frontend files modified: **none**.
+**Migration created:** `20261221000000_init` — applied with `psql -1` to the dev database (`clinic_platform`) and to a fresh throwaway database by every DB test run.
+
+**Decisions**
+- Prisma pinned to **7.10.1** (newest stable; npm `latest` was `8.0.0-rc.45`) with `@prisma/adapter-pg` 7.10.1 and `pg`; `@node-rs/argon2` for Argon2id.
+- Added table `platform_sessions` (opaque token, only its SHA-256 stored) — not in the original list, needed for the platform admin login.
+- Audit foreign keys are `RESTRICT` (not `SET NULL`) so append-only audit rows are never rewritten.
+- Platform sessions use an httpOnly, SameSite=Strict cookie scoped to `/platform`; full CSRF token scheme arrives with tenant auth (Phase 7).
+- A tenant cannot be activated through the admin API unless it is `suspended` and has `provisioned_at` set, i.e. only the provisioning workflow can make a tenant active first.
+
+**Commands executed and actual results**
+| Command | Result |
+|---|---|
+| `apt-get install postgresql redis-server`; start; `SELECT version()` | PostgreSQL 16.16 running, Redis answers PONG |
+| `npm view` / install of Prisma 7.10.1 | success |
+| `prisma validate`, `prisma format`, `prisma generate` (with `PRISMA_SCHEMA_ENGINE_BINARY` pointed at a dummy executable) | all succeeded |
+| Apply migration SQL with `psql -1` | success: 16 tables, 16 foreign keys, 2 triggers |
+| `npm run typecheck`, clean `npm run build` | exit 0 |
+| `npm test` | 10 passed, 0 failed |
+| `npm run test:e2e` | 5 passed, 0 failed |
+| `npm run test:db` | **26 passed, 0 failed** (8 schema/constraint tests incl. Prisma-model drift check; 18 API tests incl. login, lockout, 429 throttle, permissions, plans, tenants, audit, logout/expiry, readiness up/503) |
+| Real server + curl against dev DB | readiness ok, unauthenticated 401, login → cookie (HttpOnly), `/me`, tenant created in `provisioning`, audit rows written, no secret in server log |
+| `NODE_ENV=production` without `DATABASE_URL_PLATFORM` | refuses to start (names the variable only) |
+| `npm audit --omit=dev` | **3 high** — see risks |
+
+**Bugs found by tests and fixed:** append-only trigger used SQLSTATE `restrict_violation`, which Prisma reports as a misleading "foreign key" error → now a plain exception with a clear message (migration edited before any release and re-applied).
+
+**Blocked / Not Verified**
+- `prisma migrate deploy` / `migrate dev` / `migrate diff`: the schema engine binary is downloaded from `binaries.prisma.sh`, which the sandbox network blocks. The migration SQL was therefore **generated from schema.prisma by a script and extended by hand** (CHECKs, partial unique indexes, triggers). The model-drift test proves every Prisma model/column exists in the migrated DB, but **index/constraint naming parity and drift were not verified by Prisma itself**. Required follow-up on a networked machine: `npx prisma migrate diff --from-migrations prisma/platform/migrations --to-schema prisma/platform/schema.prisma --exit-code`, then `migrate deploy` on an empty database.
+- Redis was started but is not used yet (Phase 5). Docker image build and compose run: still not verified.
+
+**Known risks**
+- `npm audit`: 3 high findings, all one chain — `effect` (ReDoS in `Schema.TemplateLiteral`) pulled in by `@prisma/config` ← `prisma` ← `@prisma/client`. It lives in Prisma's CLI/config tooling, not in request handling. npm's suggested fix downgrades Prisma to 6.12 (breaking); no stable 7.x fix existed on 2026-12-21. Re-check on each Prisma bump.
+- Partial unique indexes and triggers are outside what Prisma models; future `migrate dev` runs must not drop them (review generated SQL).
+- Platform seed password comes from an env var; use a shell that does not record history.
 

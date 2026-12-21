@@ -3,7 +3,9 @@ FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
-COPY tsconfig.json tsconfig.build.json ./
+COPY tsconfig.json tsconfig.build.json prisma.platform.config.ts ./
+COPY prisma ./prisma
+RUN npm run prisma:generate
 COPY src ./src
 RUN npm run build && npm prune --omit=dev
 
@@ -13,6 +15,9 @@ WORKDIR /app
 RUN addgroup -S app && adduser -S app -G app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+# Migration files + config are shipped so `prisma migrate deploy` can run inside the image (see backend/README.md).
+COPY --from=build /app/prisma ./prisma
+COPY --from=build /app/prisma.platform.config.ts ./
 COPY package.json ./
 USER app
 EXPOSE 3000

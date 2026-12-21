@@ -5,3 +5,4 @@ dist-test
 .env.*
 !.env.example
 test
+src/generated
