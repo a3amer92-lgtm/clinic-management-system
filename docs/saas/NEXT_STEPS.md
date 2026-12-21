@@ -12,4 +12,6 @@
 6. Tests: connectivity, unique/FK constraints, append-only tables, e2e for platform endpoints. Gate and update `IMPLEMENTATION_PROGRESS.md`.
 
 ## Owner decisions still open
-Q1 permission-action matrix (before Phase 8) · Q4 ZK bridge push model · Q5 requirements for inventory/cashier/CRM/lab/operations · Q6 payment gateway · Q-DB1…Q-DB4. Also: please run `docker compose up --build` once on your machine and report the result (not verified here).
+Q1 permission-action matrix (before Phase 8) · Q4 ZK bridge push model · Q5 requirements for inventory/cashier/CRM/lab/operations · Q6 payment gateway · Q-DB1…Q-DB4. Also: on a machine with Docker run `cp .env.example .env`, edit the values, then `docker compose config` and `docker compose up --build`, and report the results (both are **Not Verified** — Docker was unavailable in the authoring sandbox).
+
+Optional follow-up (needs approval, touches backend validation): reject `replace_with_*` placeholder secrets in production.

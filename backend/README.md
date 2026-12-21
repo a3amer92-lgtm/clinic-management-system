@@ -15,3 +15,4 @@ Notes
 - Nest 12 packages are ESM-only, so the backend is `"type": "module"` with `.js` suffixes on relative imports. Tests are compiled by `tsc` (`dist-test/`) and run with `node --test` because esbuild-style transpilers do not emit the decorator metadata Nest's DI needs.
 - Versions are pinned exactly in `package.json`. Prisma is intentionally not installed yet: its npm `latest` tag pointed to a release candidate on 2026-12-21; Phase 3 pins the newest stable line after verification.
 - Production refuses to start unless `SESSION_SECRET` and `TENANT_DB_ENCRYPTION_KEY` (>= 32 chars) are set; Swagger is off in production unless `SWAGGER_ENABLED=true`.
+- Docker Compose uses the **root** `.env` (copy `../.env.example`), not `backend/.env`; `backend/.env.example` is for running the backend directly with Node.

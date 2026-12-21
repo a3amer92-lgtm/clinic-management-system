@@ -77,3 +77,18 @@ src/
 - لا يوجد Backend حقيقي أو قاعدة بيانات — التوثيق (Auth) بالكامل Mock ويُخزَّن فقط في `sessionStorage` أثناء الجلسة.
 - كل بيانات الـ Dashboard (Cards + Charts) بيانات وهمية في `src/modules/dashboard/data/mockData.ts`.
 - لا توجد استدعاءات API خارجية في أي مكان بالمشروع.
+
+## تشغيل الـ Backend بـ Docker Compose
+
+```bash
+cp .env.example .env     # ملف الجذر (بجوار docker-compose.yml) — Compose يقرأ .env من هنا فقط
+# عدّل القيم التجريبية داخل .env بقيم قوية وحقيقية
+docker compose config    # تحقق من الإعدادات والمتغيرات الإلزامية
+docker compose up --build
+```
+
+- المتغيرات الإلزامية: `POSTGRES_PASSWORD` و`SESSION_SECRET` و`TENANT_DB_ENCRYPTION_KEY` (الأخيران 32 حرفاً على الأقل). `CORS_ORIGINS` اختياري.
+- كلمة سر PostgreSQL تُدمج داخل رابط الاتصال، فاستخدم حروفاً وأرقاماً و`-_.~` فقط.
+- **لا تشارك ملف `.env` ولا ترفعه إلى Git** (مُتجاهَل في `.gitignore`)؛ الملف المُرفوع هو `.env.example` فقط.
+- ملف `backend/.env.example` مخصّص لتشغيل الـ backend خارج Docker (`cd backend && npm start`)، وCompose لا يقرأ `backend/.env`.
+

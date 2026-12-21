@@ -25,3 +25,8 @@ dist-ssr
 .tmp.driveupload/
 # النسخ الاحتياطية الحقيقية لا تُرفع أبداً
 clinic-backup-*.json
+
+# متغيرات البيئة الحقيقية (أسرار) لا تُرفع أبداً؛ القالب .env.example يُرفع
+.env
+.env.*
+!.env.example

@@ -76,3 +76,32 @@ Status values: **Pending · In Progress · Completed · Blocked · Not Verified*
 **Bug found by the tests and fixed in-phase:** the unexpected-error log line contained a connection string with credentials; `scrubSecrets` now sanitises message and stack before logging (covered by unit tests).
 
 **Not verified / remaining:** Docker build and compose run; throttler behaviour under load (only wired globally); no database/Redis connectivity yet (Phases 3 and 5); security review limited to the HTTP surface that exists.
+
+## Extra task — root `.env.example` for Docker Compose (2026-12-21)
+
+**Scope:** configuration and documentation only. No Backend logic, Frontend, schema, package versions, Prisma or Phase 3 work.
+**Files created:** `.env.example` (project root). **Modified:** `.gitignore` (now ignores `.env`, `.env.*`, keeps `!.env.example`; previously the root `.gitignore` did **not** ignore `.env`), `README.md` (Compose run section, Arabic), `backend/README.md` (note that Compose reads the root `.env`). No existing `.env` was present or touched.
+
+**Variables in the root file and why**
+| Variable | Needed by | Required |
+|---|---|---|
+| `POSTGRES_PASSWORD` | `docker-compose.yml` (postgres service and the backend's `DATABASE_URL_PLATFORM`) | yes (`:?`) |
+| `SESSION_SECRET` | compose → backend `EnvVars` (>= 32 chars when `NODE_ENV=production`, which compose sets) | yes (`:?`) |
+| `TENANT_DB_ENCRYPTION_KEY` | same as above | yes (`:?`) |
+| `CORS_ORIGINS` | compose → backend `EnvVars` | no (default `http://localhost:5173`) |
+Not added because compose does not read or forward them: `LOG_LEVEL`, `SWAGGER_ENABLED`, `PORT`, `NODE_ENV`, `REDIS_URL`, `DATABASE_URL_PLATFORM` (the last four are set inside `docker-compose.yml`).
+
+**Checks executed and actual results**
+| Check | Result |
+|---|---|
+| `.env` absent before the task | confirmed, nothing overwritten |
+| Static name consistency script (example vs compose vs backend `EnvVars`) | passed: no compose variable missing from the example, no unused example key, the 3 required names exist in the backend validator |
+| Real `validateEnv` (built `dist`) on the example's placeholder values with `NODE_ENV=production` | accepted (lengths 33 and 35) |
+| `git check-ignore`: `.env`, `.env.local`, `backend/.env` ignored; `.env.example` not ignored (exit 1) and visible to `git add` | passed |
+| `git status` after the task | only the 4 files above; no change under `src/`, `backend/src/`, `backend/package*.json` |
+| **`docker compose config`** | **Blocked — Docker is not available in this sandbox. Not run; the file has not been validated by Compose and no container has been started.** |
+
+**Findings to be aware of**
+- Placeholder values pass the backend's length check, so someone who copies the example without editing it can start a production-mode stack with weak, public secrets. Backend validation was deliberately not changed (out of scope); a follow-up could reject values starting with `replace_with_`.
+- `TENANT_DB_ENCRYPTION_KEY` is validated for length only; its format will be fixed in Phase 6.
+
