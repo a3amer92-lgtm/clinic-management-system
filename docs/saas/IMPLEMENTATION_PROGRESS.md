@@ -5,7 +5,7 @@ Status values: **Pending · In Progress · Completed · Blocked · Not Verified*
 | Phase | Status |
 |---|---|
 | 1 Repository audit | **Completed** (documentation phase; see evidence below) |
-| 2 Backend foundation | Pending |
+| 2 Backend foundation | **Completed** with one item **Not Verified**: Docker image build and `docker compose up` (no Docker in the sandbox) |
 | 3 Central platform database | Pending |
 | 4 Tenant database | Pending |
 | 5 Tenant provisioning | Pending |
@@ -47,3 +47,32 @@ Status values: **Pending · In Progress · Completed · Blocked · Not Verified*
 - The audit is static: the application was built and its unit tests run, but it was **not exercised in a browser**.
 - Counts/claims in the docs come from reading the source; payroll/leave formulas were summarised from file headers and the first part of each store — `EXISTING_BUSINESS_LOGIC.md` flags the places where the source must be read in full before porting.
 - 14 pre-existing test typing errors; CI runs neither tests nor lint; CI Node 20 vs local Node 22.
+
+## Phase 2 — Backend foundation: detail (2026-12-21)
+
+**Description:** `backend/` NestJS app: validated env config, pino logging with redaction and request ids, global validation (whitelist + forbid unknown), uniform exception filter with credential scrubbing, helmet/CORS allow-list/cookie parser, global throttler, Swagger (`/docs`, off in production by default), `/health`, Dockerfile, `docker-compose.yml`, `.env.example`.
+
+**Files created:** `backend/` (`package.json`, `package-lock.json`, `tsconfig*.json`, `src/main.ts`, `src/app.module.ts`, `src/setup-app.ts`, `src/core/{config,http,health,logging}/*`, `test/app.e2e-spec.ts`, `Dockerfile`, `.dockerignore`, `.gitignore`, `.env.example`, `README.md`), `docker-compose.yml`. Existing frontend files modified: **none**.
+**Migrations:** none (no database yet).
+
+**Decisions made during the phase**
+- Pinned (exact): @nestjs/* 12.7.3 (config 12.1.1, swagger 12.1.3), throttler 6.8.0, nestjs-pino 5.3.2, pino 10.4.0, helmet 9.0.0, class-validator 0.15.1, TypeScript 6.0.2 (same as frontend), @types/node 22. TypeScript 7.x exists on npm but was not adopted (matches the frontend, avoids an unverified major).
+- **Nest 12 is ESM-only** → backend is ESM; jest/ts-jest and tsx were removed (esbuild-style transforms don't emit decorator metadata) in favour of `tsc` + `node --test`.
+
+**Commands executed and actual results**
+| Command | Result |
+|---|---|
+| `npm run typecheck` | exit 0 |
+| `npm run build` | exit 0 |
+| `npm test` (unit) | **10 passed, 0 failed** (env validation, exception filter, secret scrubbing) |
+| `npm run test:e2e` | **5 passed, 0 failed** (health + security headers + request id, Swagger, body whitelist/forbid, no error-detail leakage, CORS allow-list) |
+| `node dist/main.js` (dev) | `/health` 200, `/docs` 200 |
+| `NODE_ENV=production node dist/main.js` without secrets | exits 1, message lists variable names only |
+| production with 32-char secrets | `/health` 200, `/docs` 404 |
+| `npm audit --omit=dev` | 0 vulnerabilities |
+| root `npm run build` / `npm test` | exit 0 / 70 passed (frontend unaffected) |
+| `docker-compose.yml` | YAML parses; **not executed** |
+
+**Bug found by the tests and fixed in-phase:** the unexpected-error log line contained a connection string with credentials; `scrubSecrets` now sanitises message and stack before logging (covered by unit tests).
+
+**Not verified / remaining:** Docker build and compose run; throttler behaviour under load (only wired globally); no database/Redis connectivity yet (Phases 3 and 5); security review limited to the HTTP surface that exists.

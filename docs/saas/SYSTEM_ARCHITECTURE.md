@@ -19,7 +19,7 @@ One NestJS deployable (modular monolith) at first. Platform and tenant code are 
 |---|---|---|
 | Tenancy | Database-per-tenant, one central platform DB | mandatory |
 | Stack | NestJS, TypeScript, PostgreSQL, Prisma, REST + OpenAPI, Docker/Compose, Redis + BullMQ when needed | mandatory |
-| Versions | Pinned in Phase 2 after checking what the registry offers; **not verified yet**. Targets: Node 22 LTS, PostgreSQL 16, Redis 7, current stable NestJS and Prisma majors | default |
+| Versions | Pinned exactly in `backend/package.json` (Phase 2, built and tested): NestJS 12.7.3 (**ESM-only → backend is ESM**), TypeScript 6.0.2, Node ≥ 22. Prisma pinned in Phase 3 (npm `latest` was an RC). PostgreSQL 16, Redis 7 targeted | verified in Phase 2 |
 | Prisma layout | Two schema projects: `prisma/platform/schema.prisma` (generates `@prisma/platform-client`) and `prisma/tenant/schema.prisma` (generates `@prisma/tenant-client`), each with its own migrations folder | default |
 | Session model | Server-side sessions: opaque random token in an **httpOnly, Secure, SameSite=Lax cookie**, stored hashed in the tenant DB (`sessions`) with absolute + idle expiry; CSRF double-submit token for state-changing requests. No JWT in `localStorage` | default (needed to satisfy "secure sessions", "logout", revocation) |
 | Password hashing | Argon2id (bcrypt fallback if native build is a problem) | default |

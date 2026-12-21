@@ -1,25 +1,15 @@
 # NEXT_STEPS.md
 
-**Current phase:** 1 complete → start **Phase 2 — Backend foundation**.
-**Repository state:** baseline commit `fbc415d` (unmodified upload) + docs commit. Re-check `git status` and re-run `npm ci && npm run build && npm test` before continuing; do not assume the previous session's results.
+**Current phase:** 2 complete → start **Phase 3 — Central platform database**.
+**Repository:** commits `fbc415d` (untouched upload), docs commit, then Phase 2 commit. Re-run `git status`, `cd backend && npm ci && npm run build && npm test && npm run test:e2e` before continuing — do not assume prior results.
 
-## Exact tasks for Phase 2
-1. Create `backend/` (NestJS, TypeScript strict). Choose and **pin exact stable versions** after `npm view` checks — Prisma: use the newest *stable* line (not the `latest` tag, which currently points to an RC); confirm NestJS ↔ Prisma ↔ Node 22 compatibility by actually building.
-2. Config module with schema-validated env (`DATABASE_URL_PLATFORM`, `TENANT_DB_ENCRYPTION_KEY`, `SESSION_SECRET`, `REDIS_URL`, `CORS_ORIGINS`, …) + `.env.example` (no secrets committed).
-3. pino logger with redaction (`password`, `authorization`, `cookie`, `*.databaseUrl`), request-id middleware.
-4. Global `ValidationPipe` (whitelist + forbidNonWhitelisted), global exception filter (no stack/SQL/credentials in responses), helmet, CORS allow-list, throttler.
-5. Swagger at `/docs`, `GET /health`.
-6. `Dockerfile` (multi-stage) and `docker-compose.yml` (postgres, redis, backend).
-7. Tests: unit test for the exception filter (no leakage) and config validation; e2e test booting the app and hitting `/health`.
-8. Gate: `npm run build`, `npm test`, `tsc --noEmit` in `backend/`; record results in `IMPLEMENTATION_PROGRESS.md`.
+## Phase 3 tasks
+1. Install PostgreSQL 16 (+ Redis 7) in the sandbox: `apt-get update && apt-get install -y postgresql redis-server`; start them; create role/db `clinic_platform`. If impossible, mark DB checks **Blocked**.
+2. Add Prisma at the newest **stable** version (check `npm view prisma dist-tags`; `latest` was an RC on 2026-12-21; `prev` = 7.10.1). Verify it works with ESM + Node 22 by building.
+3. `backend/prisma/platform/schema.prisma` for the tables in `DATABASE_SCHEMA.md` §A (tenants, tenant_database_connections, subscription_plans, plan_features, subscriptions, subscription_events, subscription_invoices, subscription_payments, platform_users/roles/permissions, tenant_provisioning_jobs, platform_audit_logs); first migration; `prisma validate` and `migrate deploy` against the real DB.
+4. `PlatformPrismaService` (single client, lifecycle hooks) and a readiness endpoint `/health/ready` that checks the DB.
+5. Platform admin module: plans + tenants CRUD behind a platform-user login (Argon2id) — keep tenant operational data out.
+6. Tests: connectivity, unique/FK constraints, append-only tables, e2e for platform endpoints. Gate and update `IMPLEMENTATION_PROGRESS.md`.
 
-## Commands to continue
-```bash
-git status && git log --oneline
-npm ci && npm run build && npm test          # frontend baseline (expect 70 pass; 14 known test typing errors in typecheck:test)
-mkdir backend && cd backend                   # Phase 2 starts here
-```
-Optional for Phase 3 (PostgreSQL in the sandbox): `apt-get update && apt-get install -y postgresql redis-server`.
-
-## Owner decisions that unblock later phases
-Q1 permission-action matrix (before Phase 8) · Q4 ZK bridge push model · Q5 requirements for inventory/cashier/CRM/lab/operations · Q6 payment gateway · Q-DB1…Q-DB4.
+## Owner decisions still open
+Q1 permission-action matrix (before Phase 8) · Q4 ZK bridge push model · Q5 requirements for inventory/cashier/CRM/lab/operations · Q6 payment gateway · Q-DB1…Q-DB4. Also: please run `docker compose up --build` once on your machine and report the result (not verified here).
