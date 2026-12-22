@@ -9,12 +9,14 @@ import { PlatformSeedService } from './auth/platform-seed.service.js';
 import { PlansController } from './plans/plans.controller.js';
 import { PlansService } from './plans/plans.service.js';
 import { PlatformPrismaModule } from './prisma/platform-prisma.module.js';
+import { ProvisioningModule } from '../provisioning/provisioning.module.js';
+import { ProvisioningController } from './tenants/provisioning.controller.js';
 import { TenantsController } from './tenants/tenants.controller.js';
 import { TenantsService } from './tenants/tenants.service.js';
 
 @Module({
-  imports: [PlatformPrismaModule],
-  controllers: [PlatformAuthController, PlansController, TenantsController, PlatformAuditController],
+  imports: [PlatformPrismaModule, ProvisioningModule],
+  controllers: [PlatformAuthController, PlansController, TenantsController, ProvisioningController, PlatformAuditController],
   providers: [PasswordService, PlatformAuditService, PlatformAuthService, PlatformAuthGuard, PlatformSeedService, PlansService, TenantsService],
   exports: [PlatformPrismaModule, PlatformSeedService, PasswordService],
 })

@@ -1,14 +1,14 @@
 # IMPLEMENTATION_PROGRESS.md
 
-Status values: **Pending · In Progress · Completed · Blocked · Not Verified**. A phase is Completed only after the gate in `IMPLEMENTATION_PLAN.md`. Last updated: 2026-12-21.
+Status values: **Pending · In Progress · Completed · Blocked · Not Verified**. A phase is Completed only after the gate in `IMPLEMENTATION_PLAN.md`. Last updated: 2026-12-22.
 
 | Phase | Status |
 |---|---|
 | 1 Repository audit | **Completed** (documentation phase; see evidence below) |
 | 2 Backend foundation | **Completed** with one item **Not Verified**: Docker image build and `docker compose up` (no Docker in the sandbox) |
 | 3 Central platform database | **Completed** with two items **Blocked / Not Verified**: `prisma migrate deploy|dev` and the schema-vs-migrations drift check (Prisma schema-engine binary cannot be downloaded in the sandbox) |
-| 4 Tenant database | Pending |
-| 5 Tenant provisioning | Pending |
+| 4 Tenant database | **Completed** with open items **Blocked / Not Verified**: `prisma migrate deploy` and `prisma migrate diff` for both schemas (Prisma schema engine unavailable) |
+| 5 Tenant provisioning | **Implemented; NOT fully approved** — existing-database hardening, Prisma engine and Docker checks outstanding; approval document not received (audit section below) |
 | 6 Tenant connection manager | Pending |
 | 7 Authentication | Pending |
 | 8 Authorization & branches | Pending (needs owner answer Q1) |
@@ -137,7 +137,7 @@ Not added because compose does not read or forward them: `LOG_LEVEL`, `SWAGGER_E
 **Bugs found by tests and fixed:** append-only trigger used SQLSTATE `restrict_violation`, which Prisma reports as a misleading "foreign key" error → now a plain exception with a clear message (migration edited before any release and re-applied).
 
 **Blocked / Not Verified**
-- `prisma migrate deploy` / `migrate dev` / `migrate diff`: the schema engine binary is downloaded from `binaries.prisma.sh`, which the sandbox network blocks. The migration SQL was therefore **generated from schema.prisma by a script and extended by hand** (CHECKs, partial unique indexes, triggers). The model-drift test proves every Prisma model/column exists in the migrated DB, but **index/constraint naming parity and drift were not verified by Prisma itself**. Required follow-up on a networked machine: `npx prisma migrate diff --from-migrations prisma/platform/migrations --to-schema prisma/platform/schema.prisma --exit-code`, then `migrate deploy` on an empty database.
+- `prisma migrate deploy` / `migrate dev` / `migrate diff`: the schema engine binary is downloaded from `binaries.prisma.sh`, which the sandbox network blocks. The migration SQL was therefore **generated from schema.prisma by a script and extended by hand** (CHECKs, partial unique indexes, triggers). (Correction made in Phase 4: the original "model count()" test only proved each model is queryable. It is now named a smoke test, and a real parity checker was added — see Phase 4. Neither is `prisma migrate diff`; **drift verification by Prisma itself remains Not Verified**.) Required follow-up on a networked machine: `npx prisma migrate diff --from-migrations prisma/platform/migrations --to-schema prisma/platform/schema.prisma --exit-code`, then `migrate deploy` on an empty database.
 - Redis was started but is not used yet (Phase 5). Docker image build and compose run: still not verified.
 
 **Known risks**
@@ -145,3 +145,160 @@ Not added because compose does not read or forward them: `LOG_LEVEL`, `SWAGGER_E
 - Partial unique indexes and triggers are outside what Prisma models; future `migrate dev` runs must not drop them (review generated SQL).
 - Platform seed password comes from an env var; use a shell that does not record history.
 
+## Phase 3 follow-ups handled at the start of Phase 4 (2026-12-21)
+1. **Schema parity**: `schema.db-spec.ts` test 2 renamed *smoke* (it never proved parity). Added `test/helpers/schema-parity.ts`, which compares a live database with `schema.prisma`: table/column names against **Prisma's own runtime data model** (from the generated client), and types, nullability, defaults, primary/unique/plain indexes (names + columns), foreign keys (columns, targets, ON DELETE/UPDATE) and enum values against a text parser (stand-in, not Prisma's engine). It has a self-test proving it detects a dropped column, a changed type and a missing index. Result on the platform database: **no differences**. `prisma migrate diff` = **Not Verified** (open test `prisma-migrate.engine-spec.ts`).
+2. **`_prisma_migrations`**: read-only check on the dev database — table **absent** (`to_regclass` NULL; 16 tables present). Therefore the migration is not in Prisma's history. Procedure documented in `PRISMA_MIGRATION_BASELINE.md` (verify with `migrate diff`, then `migrate resolve --applied`; never re-apply on a populated database). No change was made to the existing database. A test asserts the state.
+3. **`migrate deploy` on a fresh database** kept as an independent open test (`npm run test:engine`): 4 tests, **0 passed, 4 skipped — BLOCKED** (platform/tenant × deploy/diff). They fail loudly if the engine IS available and the result is wrong.
+
+## Phase 4 — Tenant database (2026-12-21)
+
+**Description:** independent tenant Prisma schema (B1), one PostgreSQL database per organisation with separate owner/app roles, ordered re-runnable tenant migrations, database administration primitives, DB-enforced branch-access rule and safe numbering. Design: `TENANT_DATABASE_DESIGN.md`.
+
+**Files created:** `backend/prisma/tenant/schema.prisma`, `prisma/tenant/migrations/20261221120000_b1_identity_org_settings/migration.sql` + `migration_lock.toml`, `prisma.tenant.config.ts`, `src/tenant-database/{tenant-migrator.ts,tenant-database-admin.service.ts,tenant-database.module.ts}`, `src/core/text/normalize.ts` (+spec), `tools/{prisma-schema-parser.ts,schema-to-sql.ts}`, `test/helpers/{schema-parity.ts,tenant-env.ts}` (+`createEmptyDb` in `test-db.ts`), `test/{tenant-database,tenant-constraints}.db-spec.ts`, `test/prisma-migrate.engine-spec.ts`, docs `TENANT_DATABASE_DESIGN.md`, `PRISMA_MIGRATION_BASELINE.md`.
+**Modified:** `package.json` scripts (`prisma:generate/validate` now cover both schemas, `test:engine`, `schema:sql:*`), `tsconfig*.json` (include `tools/`), `Dockerfile` (tenant config), `src/core/config/env.validation.ts` (+optional `TENANT_DB_ADMIN_URL`), `.env.example`, `README.md`, `schema.db-spec.ts`, prisma.platform.config.ts (shadowDatabaseUrl). Frontend modified: **none**. Phase 5 (provisioning, BullMQ) **not started**.
+**Migrations created:** tenant `20261221120000_b1_identity_org_settings` (13 tables). Applied by `TenantMigrator` to throwaway tenant databases in every test run. No change to the platform migration or the dev database.
+
+**Commands executed and actual results (clean rebuild from scratch)**
+| Command | Result |
+|---|---|
+| `npm run prisma:validate` (platform + tenant) | both valid (with dummy `PRISMA_SCHEMA_ENGINE_BINARY`; validate/generate do not need the real engine) |
+| `npm run prisma:generate` | both clients generated |
+| `npm run typecheck`, `npm run build` | exit 0 |
+| `npm test` | 13 passed, 0 failed |
+| `npm run test:e2e` | 5 passed, 0 failed |
+| `npm run test:db` (real PostgreSQL 16) | **58 passed, 0 failed, 0 skipped** = schema 12 + platform API 18 + tenant 28 (isolation/roles 7, migrations 6, administration 3, constraints 8, counters 5 — among them) |
+| `npm run test:engine` | **0 passed, 4 skipped — BLOCKED** |
+| tenant-vs-schema parity checker | no differences; generated SQL equals generator output |
+
+**Real defect found by the new tests and fixed in-phase:** `TenantDatabaseAdminService` ran `REVOKE … FROM PUBLIC` / `GRANT CONNECT` as the provisioning administrator. The administrator is not the database owner, so PostgreSQL silently ignored them and **any tenant role could connect to any other tenant database**. The cross-tenant connection test failed, the statements now run as the owner, creation verifies the ACL afterwards, and `drop` uses `SET ROLE <owner>` (+ owner inherits the app role to terminate its sessions). Also fixed: parity checker array typing, test transaction wrappers (the deferred trigger correctly rejected non-transactional user creation).
+
+**Security tests of the master prompt covered so far:** #1/#2 (tenant A cannot reach B — at database-role level; HTTP-level resolution is Phase 6), #5 (parallel numbers — at counter level; business-level in Phase 11). #3, #4, #6, #7 belong to later phases.
+
+**Not verified / open**
+- `prisma migrate deploy` and `prisma migrate diff` (both schemas): Blocked.
+- Docker image build/compose: not verified (no Docker). `Dockerfile` now also ships the tenant config.
+- Parity checker uses a text parser, so its type/index/FK expectations are not independent of the SQL generator that shares that parser (names/columns are independently checked against Prisma's runtime model).
+- Hardening backlog in `TENANT_DATABASE_DESIGN.md` §7 (PUBLIC CONNECT on the platform DB, protection of the provisioning credentials, credential storage/rotation).
+- `npm audit` unchanged from Phase 3 (3 high via Prisma's `effect` dependency).
+
+
+## Phase 5 — Tenant provisioning (2026-12-22)
+
+**Description:** registration, persistent state machine, BullMQ worker and reconciler, AES-256-GCM credential storage, admin APIs, guarded cleanup CLI. Design and operations: `TENANT_PROVISIONING.md`.
+
+**Migration created:** platform `20261222000000_tenant_provisioning` (additive: owner credential columns, job progress columns, `tenant_provisioning_events`, CHECKs, append-only trigger). Applied with plain SQL to throwaway databases only. No tenant migration.
+
+**Files** (A = created, M = modified):
+```
+M	.env.example
+M	README.md
+M	backend/.env.example
+M	backend/Dockerfile
+M	backend/README.md
+M	backend/package-lock.json
+M	backend/package.json
+A	backend/prisma/platform/migrations/20261222000000_tenant_provisioning/migration.sql
+M	backend/prisma/platform/schema.prisma
+A	backend/src/cli/provisioning-cleanup.ts
+M	backend/src/core/config/env.validation.spec.ts
+M	backend/src/core/config/env.validation.ts
+M	backend/src/core/logging/logger.config.ts
+M	backend/src/main.ts
+M	backend/src/platform/platform.module.ts
+A	backend/src/platform/tenants/provisioning.controller.ts
+M	backend/src/platform/tenants/tenants.dto.ts
+M	backend/src/platform/tenants/tenants.service.ts
+A	backend/src/provisioning/credential-cipher.spec.ts
+A	backend/src/provisioning/credential-cipher.ts
+A	backend/src/provisioning/provisioning-errors.ts
+A	backend/src/provisioning/provisioning-queue.service.ts
+A	backend/src/provisioning/provisioning-runner.ts
+A	backend/src/provisioning/provisioning-states.ts
+A	backend/src/provisioning/provisioning.module.ts
+A	backend/src/provisioning/provisioning.service.spec.ts
+A	backend/src/provisioning/provisioning.service.ts
+A	backend/src/provisioning/registration.dto.ts
+A	backend/src/tenant-database/scram.ts
+M	backend/src/tenant-database/tenant-database-admin.service.ts
+M	backend/src/tenant-database/tenant-database.module.ts
+A	backend/src/tenant-database/tenant-defaults.ts
+M	backend/src/tenant-database/tenant-migrator.ts
+A	backend/src/tenant-database/tenant-schema-verification.ts
+A	backend/src/tenant-database/tenant-seed.ts
+A	backend/test/fixtures/platform-init.schema.prisma
+A	backend/test/helpers/crash-worker.ts
+A	backend/test/helpers/provisioning-env.ts
+A	backend/test/provisioning-queue.db-spec.ts
+A	backend/test/provisioning.db-spec.ts
+M	backend/test/schema.db-spec.ts
+M	docker-compose.yml
+A	docker/postgres-init/10-provisioner.sh
+M	docs/saas/IMPLEMENTATION_PROGRESS.md
+M	docs/saas/NEXT_STEPS.md
+M	docs/saas/PRISMA_MIGRATION_BASELINE.md
+M	docs/saas/TENANT_DATABASE_DESIGN.md
+A	docs/saas/TENANT_PROVISIONING.md
+```
+
+**Commands after a clean `npm ci` (Node 22.24, PostgreSQL 16, Redis 7.0.15)**
+| Command | Result |
+|---|---|
+| Baseline before any change: `test` / `test:e2e` / `test:db` / `test:engine` | 13 / 5 / 58 passed; 4 skipped |
+| `prisma:validate`, `prisma:generate`, `typecheck`, `build` | exit 0 (dummy schema-engine binary for validate/generate) |
+| `npm test` | 20 passed, 0 failed |
+| `npm run test:e2e` | 5 passed, 0 failed |
+| `npm run test:db` (run 3 times at the end) | 103 passed, 0 failed, 0 skipped |
+| `npm run test:engine` | 0 passed, 4 skipped — **BLOCKED** |
+| Built server, manual run (trace logging, PostgreSQL `log_statement=all`) | success and failure paths as expected; initial-admin, platform-admin passwords and encryption key absent from both logs; new role statements carry SCRAM verifiers only; cleanup CLI refused without `--confirm`, worked with it |
+| `docker compose config` | exit 0 |
+| `docker compose up --build` | **Not Verified** (no Docker daemon) |
+| Init script against local PostgreSQL | exit 0 |
+
+**Existing tests changed, and why:** platform table count 16 → 17; the init-migration generator check now compares with a Phase 4 schema snapshot (`test/fixtures`), live parity still uses the current schema; the env test uses a valid 32-byte key.
+
+**Behaviour changes:** `TENANT_DB_ENCRYPTION_KEY` must now be base64 of 32 bytes (the old `-base64 48` advice is rejected); the slug is trimmed and lower-cased; `test:db` needs Redis.
+
+**Defects found and fixed**
+1. Phase 4: `CREATE ROLE` sent plaintext passwords, which a failed statement wrote to the PostgreSQL log (observed in the baseline run). Now SCRAM verifiers.
+2. Found by a new test: a first attempt with a wrong admin URL froze that host/port in the stored connection, so retries could never succeed. The location now follows current configuration until the database is confirmed.
+
+**Not covered / open:** default roles beyond administrator (Q1); no public self-registration; no key re-encryption command; job timeout is cooperative; the advisory lock needs a direct or session-pooled platform connection. `npm audit --omit=dev`: 4 high (`effect`, `mysql2`, via Prisma CLI packages; was 3).
+
+## Phase 5 compliance audit (2026-12-22)
+
+Audited against the Phase 5 continuation prompt and the follow-up review instructions. **The separate "approval document" mentioned there was not received**, so nothing is verified against it.
+
+| Requirement | Status | Evidence / remaining |
+|---|---|---|
+| State machine, persistence, resume, safe errors | PASS | `provisioning-runner.ts`; failure before/after every step |
+| Registration API and duplicate prevention | PASS | `platform/tenants/*`; concurrent slug test |
+| Default roles and permission catalogue | PARTIAL | administrator role only; catalogue provisional (Q1) |
+| Physical database, role separation, migrations | PASS | role attribute, ownership, cross-tenant tests |
+| AES-256-GCM credential storage | PASS | `credential-cipher.ts` + spec; table dump test. No re-encrypt command |
+| `TENANT_DB_ADMIN_URL` isolation | PARTIAL | not used by request handling; superuser now refused (tested). Same process/env as API; Compose API uses a superuser on the platform DB |
+| BullMQ retries, timeouts, duplicates, restart | PASS | `provisioning-queue.db-spec.ts`. Job timeout is cooperative |
+| Concurrency | PASS | parallel runners, stale version, retry/cleanup races |
+| Failure recovery and cleanup | PASS | one defect found and fixed (below) |
+| PUBLIC CONNECT, new volumes | NOT VERIFIED | in init script; not run in Docker |
+| PUBLIC CONNECT, existing database | BLOCKED | procedure rehearsed (`DATABASE_HARDENING.md`); not applied to or verified on the owner's database |
+| Platform administration APIs | PASS | authorization tests |
+| Migrations (Prisma engine) | BLOCKED | `test:engine` 4 skipped |
+| Environment / Docker | NOT VERIFIED | `compose config` passed earlier; no daemon for build/up |
+| Tests, typecheck, build | PASS | 20 unit, 5 e2e, 108 database (twice), 0 failed |
+| Documentation | PASS | this file, `NEXT_STEPS.md`, `TENANT_PROVISIONING.md`, `DATABASE_HARDENING.md` |
+
+**Defect fixed in the audit:** a manual retry during cleanup (reproduced), or a crash mid-cleanup, could drop the database but keep the resume point, so every later run failed. Cleanup now records the reset before dropping.
+**Added:** superuser refusal; `docker/postgres-hardening/harden-connect.sql`; 5 tests (the superuser one is skipped unless `TEST_SUPERUSER_URL` is set).
+
+## Phase 5 blockers closure, part 1 (2026-12-23)
+
+**Task 1, PUBLIC CONNECT on the existing database: BLOCKED.** No database access, connection settings or Docker daemon. Nothing was applied to or verified on it.
+
+**Task 2, API permissions: PASS for code and local verification; Docker NOT VERIFIED; existing deployment not yet switched.**
+- Roles split: `clinic_api` (data only), `clinic_migrator` (owner), `clinic_provisioner`; superuser `clinic_admin` used by no service.
+- `DATABASE_URL_PLATFORM_MIGRATE` added; production start-up refuses an over-privileged or owning role.
+- Added `runtime-grants.sql`, `apply-runtime-grants.mjs`, `split-platform-roles.sql`, `least-privilege.ts`, `test/runtime-role.db-spec.ts` (4 tests). The engine test now blanks the migrate variable so it cannot reach a real database.
+- Evidence: `npm run test:db` 112 passed (superuser test included); existing platform API suite run once as the API role, 18 passed; rehearsals in `DATABASE_HARDENING.md`.
+- The finding in the audit above ("Compose API uses a superuser") is closed in the files; it stays open on any deployment not yet upgraded.
+
+No Phase 6 work, no frontend change, no migration added or edited.

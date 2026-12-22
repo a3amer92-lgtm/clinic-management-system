@@ -1,0 +1,322 @@
+// Central platform database. Platform-level data ONLY — never tenant operational data.
+generator client {
+  provider     = "prisma-client"
+  output       = "../../src/generated/platform"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TenantStatus {
+  provisioning
+  trial
+  active
+  grace
+  suspended
+  expired
+  failed
+}
+
+enum BillingInterval {
+  month
+  year
+}
+
+enum SubscriptionStatus {
+  trialing
+  active
+  past_due
+  suspended
+  expired
+  cancelled
+}
+
+enum InvoiceStatus {
+  draft
+  open
+  paid
+  void
+}
+
+enum PaymentStatus {
+  pending
+  succeeded
+  failed
+  refunded
+}
+
+enum ProvisioningState {
+  pending
+  db_created
+  migrated
+  seeded
+  admin_created
+  activated
+  failed
+}
+
+enum PlatformUserStatus {
+  active
+  disabled
+}
+
+model Tenant {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  slug          String       @unique @db.VarChar(63)
+  name          String       @db.VarChar(200)
+  status        TenantStatus @default(provisioning)
+  country       String?      @db.VarChar(2)
+  timezone      String       @default("UTC") @db.VarChar(64)
+  locale        String       @default("ar") @db.VarChar(16)
+  ownerEmail    String       @map("owner_email") @db.VarChar(254)
+  schemaVersion String?      @map("schema_version") @db.VarChar(64)
+  provisionedAt DateTime?    @map("provisioned_at") @db.Timestamptz(6)
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  connection       TenantDatabaseConnection?
+  subscriptions    Subscription[]
+  provisioningJobs TenantProvisioningJob[]
+  auditLogs        PlatformAuditLog[]
+
+  @@map("tenants")
+}
+
+model TenantDatabaseConnection {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  tenantId     String   @unique @map("tenant_id") @db.Uuid
+  host         String   @db.VarChar(255)
+  port         Int      @default(5432)
+  databaseName String   @unique @map("database_name") @db.VarChar(63)
+  dbUser       String   @map("db_user") @db.VarChar(63)
+  // AES-GCM ciphertext produced by the application; the key never lives in the database.
+  passwordEnc  String   @map("password_enc")
+  poolMax      Int      @default(5) @map("pool_max")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@map("tenant_database_connections")
+}
+
+model SubscriptionPlan {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  code        String          @unique @db.VarChar(64)
+  name        String          @db.VarChar(200)
+  interval    BillingInterval
+  price       Decimal         @db.Decimal(14, 2)
+  currency    String          @default("EGP") @db.VarChar(3)
+  trialDays   Int             @default(0) @map("trial_days")
+  maxUsers    Int?            @map("max_users")
+  maxBranches Int?            @map("max_branches")
+  isActive    Boolean         @default(true) @map("is_active")
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  features             PlanFeature[]
+  subscriptions        Subscription[] @relation("SubscriptionPlan")
+  pendingSubscriptions Subscription[] @relation("SubscriptionPendingPlan")
+
+  @@map("subscription_plans")
+}
+
+model PlanFeature {
+  id         String @id @default(uuid(7)) @db.Uuid
+  planId     String @map("plan_id") @db.Uuid
+  featureKey String @map("feature_key") @db.VarChar(64)
+  limitValue Int?   @map("limit_value")
+
+  plan SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, featureKey])
+  @@map("plan_features")
+}
+
+model Subscription {
+  id                String             @id @default(uuid(7)) @db.Uuid
+  tenantId          String             @map("tenant_id") @db.Uuid
+  planId            String             @map("plan_id") @db.Uuid
+  pendingPlanId     String?            @map("pending_plan_id") @db.Uuid
+  status            SubscriptionStatus
+  periodStart       DateTime           @map("period_start") @db.Timestamptz(6)
+  periodEnd         DateTime           @map("period_end") @db.Timestamptz(6)
+  trialEndsAt       DateTime?          @map("trial_ends_at") @db.Timestamptz(6)
+  graceEndsAt       DateTime?          @map("grace_ends_at") @db.Timestamptz(6)
+  cancelAtPeriodEnd Boolean            @default(false) @map("cancel_at_period_end")
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant      Tenant                @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  plan        SubscriptionPlan      @relation("SubscriptionPlan", fields: [planId], references: [id], onDelete: Restrict)
+  pendingPlan SubscriptionPlan?     @relation("SubscriptionPendingPlan", fields: [pendingPlanId], references: [id], onDelete: Restrict)
+  events      SubscriptionEvent[]
+  invoices    SubscriptionInvoice[]
+
+  @@index([tenantId])
+  @@map("subscriptions")
+}
+
+model SubscriptionEvent {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  subscriptionId String   @map("subscription_id") @db.Uuid
+  type           String   @db.VarChar(64)
+  payload        Json     @default("{}")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+
+  @@index([subscriptionId, createdAt])
+  @@map("subscription_events")
+}
+
+model SubscriptionInvoice {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  subscriptionId String        @map("subscription_id") @db.Uuid
+  number         String        @unique @db.VarChar(64)
+  amount         Decimal       @db.Decimal(14, 2)
+  currency       String        @db.VarChar(3)
+  periodStart    DateTime      @map("period_start") @db.Timestamptz(6)
+  periodEnd      DateTime      @map("period_end") @db.Timestamptz(6)
+  status         InvoiceStatus @default(draft)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  subscription Subscription          @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  payments     SubscriptionPayment[]
+
+  @@index([subscriptionId])
+  @@map("subscription_invoices")
+}
+
+model SubscriptionPayment {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  invoiceId      String        @map("invoice_id") @db.Uuid
+  provider       String        @db.VarChar(32)
+  providerRef    String        @map("provider_ref") @db.VarChar(128)
+  amount         Decimal       @db.Decimal(14, 2)
+  status         PaymentStatus @default(pending)
+  paidAt         DateTime?     @map("paid_at") @db.Timestamptz(6)
+  idempotencyKey String        @unique @map("idempotency_key") @db.VarChar(128)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  invoice SubscriptionInvoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@unique([provider, providerRef])
+  @@index([invoiceId])
+  @@map("subscription_payments")
+}
+
+model PlatformUser {
+  id             String             @id @default(uuid(7)) @db.Uuid
+  email          String             @unique @db.VarChar(254)
+  name           String             @db.VarChar(200)
+  passwordHash   String             @map("password_hash")
+  status         PlatformUserStatus @default(active)
+  failedAttempts Int                @default(0) @map("failed_attempts")
+  lockedUntil    DateTime?          @map("locked_until") @db.Timestamptz(6)
+  lastLoginAt    DateTime?          @map("last_login_at") @db.Timestamptz(6)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  roles     PlatformUserRole[]
+  auditLogs PlatformAuditLog[]
+  sessions  PlatformSession[]
+
+  @@map("platform_users")
+}
+
+model PlatformRole {
+  id          String  @id @default(uuid(7)) @db.Uuid
+  name        String  @unique @db.VarChar(64)
+  description String? @db.VarChar(255)
+
+  permissions PlatformRolePermission[]
+  users       PlatformUserRole[]
+
+  @@map("platform_roles")
+}
+
+model PlatformPermission {
+  id  String @id @default(uuid(7)) @db.Uuid
+  key String @unique @db.VarChar(64)
+
+  roles PlatformRolePermission[]
+
+  @@map("platform_permissions")
+}
+
+model PlatformRolePermission {
+  roleId       String @map("role_id") @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid
+
+  role       PlatformRole       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission PlatformPermission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("platform_role_permissions")
+}
+
+model PlatformUserRole {
+  userId String @map("user_id") @db.Uuid
+  roleId String @map("role_id") @db.Uuid
+
+  user PlatformUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role PlatformRole @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([userId, roleId])
+  @@map("platform_user_roles")
+}
+
+model TenantProvisioningJob {
+  id         String            @id @default(uuid(7)) @db.Uuid
+  tenantId   String            @map("tenant_id") @db.Uuid
+  state      ProvisioningState @default(pending)
+  attempt    Int               @default(0)
+  lastError  String?           @map("last_error")
+  startedAt  DateTime?         @map("started_at") @db.Timestamptz(6)
+  finishedAt DateTime?         @map("finished_at") @db.Timestamptz(6)
+  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId])
+  @@map("tenant_provisioning_jobs")
+}
+
+model PlatformAuditLog {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  actorId   String?  @map("actor_id") @db.Uuid
+  action    String   @db.VarChar(96)
+  tenantId  String?  @map("tenant_id") @db.Uuid
+  detail    Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // Restrict (not SetNull): audit rows are append-only, so a referenced user/tenant can never be removed.
+  actor  PlatformUser? @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  tenant Tenant?       @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+
+  @@index([tenantId, createdAt])
+  @@index([actorId, createdAt])
+  @@map("platform_audit_logs")
+}
+
+model PlatformSession {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  // SHA-256 of the opaque cookie token; the raw token is never stored.
+  tokenHash String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  ip        String?   @db.VarChar(64)
+  userAgent String?   @map("user_agent") @db.VarChar(255)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user PlatformUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("platform_sessions")
+}

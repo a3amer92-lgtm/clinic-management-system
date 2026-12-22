@@ -93,6 +93,9 @@ model TenantDatabaseConnection {
   dbUser       String   @map("db_user") @db.VarChar(63)
   // AES-GCM ciphertext produced by the application; the key never lives in the database.
   passwordEnc  String   @map("password_enc")
+  // Owner role (migrations only). Nullable so the column addition is non-destructive; a CHECK keeps the pair consistent.
+  ownerUser        String? @map("owner_user") @db.VarChar(63)
+  ownerPasswordEnc String? @map("owner_password_enc")
   poolMax      Int      @default(5) @map("pool_max")
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -281,10 +284,39 @@ model TenantProvisioningJob {
   createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt  DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  // Resume point: the last step that committed. `state` equals it, except when `state` is `failed`.
+  completedStep ProvisioningState  @default(pending) @map("completed_step")
+  failedStep    ProvisioningState? @map("failed_step")
+  maxAttempts   Int                @default(5) @map("max_attempts")
+  nextAttemptAt DateTime?          @map("next_attempt_at") @db.Timestamptz(6)
+  // Optimistic lock: every write names the version it read.
+  version       Int                @default(1)
+  // First branch and initial administrator (Argon2id hash only). Cleared on activation.
+  payload       Json               @default("{}")
+
+  tenant Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Restrict)
+  events TenantProvisioningEvent[]
 
   @@index([tenantId])
   @@map("tenant_provisioning_jobs")
+}
+
+// Append-only history of every state transition and failed attempt.
+model TenantProvisioningEvent {
+  id        String             @id @default(uuid(7)) @db.Uuid
+  jobId     String             @map("job_id") @db.Uuid
+  type      String             @db.VarChar(32)
+  fromState ProvisioningState? @map("from_state")
+  toState   ProvisioningState  @map("to_state")
+  step      ProvisioningState?
+  attempt   Int
+  errorCode String?            @map("error_code") @db.VarChar(96)
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  job TenantProvisioningJob @relation(fields: [jobId], references: [id], onDelete: Restrict)
+
+  @@index([jobId, createdAt])
+  @@map("tenant_provisioning_events")
 }
 
 model PlatformAuditLog {

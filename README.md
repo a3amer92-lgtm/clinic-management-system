@@ -85,6 +85,8 @@ cp .env.example .env     # ملف الجذر (بجوار docker-compose.yml) —
 # عدّل القيم التجريبية داخل .env بقيم قوية وحقيقية
 docker compose config    # تحقق من الإعدادات والمتغيرات الإلزامية
 docker compose up --build
+# إنشاء أول مدير للمنصة (مرة واحدة):
+#   docker compose exec -e PLATFORM_ADMIN_EMAIL=... -e PLATFORM_ADMIN_PASSWORD=... backend node dist/cli/platform-seed.js
 ```
 
 - المتغيرات الإلزامية: `POSTGRES_PASSWORD` و`SESSION_SECRET` و`TENANT_DB_ENCRYPTION_KEY` (الأخيران 32 حرفاً على الأقل). `CORS_ORIGINS` اختياري.
@@ -92,3 +94,10 @@ docker compose up --build
 - **لا تشارك ملف `.env` ولا ترفعه إلى Git** (مُتجاهَل في `.gitignore`)؛ الملف المُرفوع هو `.env.example` فقط.
 - ملف `backend/.env.example` مخصّص لتشغيل الـ backend خارج Docker (`cd backend && npm start`)، وCompose لا يقرأ `backend/.env`.
 
+
+### تجهيز المنشآت (Phase 5)
+- `TENANT_DB_ENCRYPTION_KEY` يجب أن يكون ناتج `openssl rand -base64 32`، ومتغير `TENANT_PROVISIONER_PASSWORD` مطلوب.
+- سكربت `docker/postgres-init` يعمل فقط عند إنشاء قاعدة البيانات لأول مرة؛ مع volume قديم أنشئ دور `clinic_provisioner` يدويًا بنفس أوامر السكربت.
+- التفاصيل: `docs/saas/TENANT_PROVISIONING.md`.
+- قاعدة بيانات موجودة مسبقًا: طبّق خطوات `docs/saas/DATABASE_HARDENING.md` يدويًا.
+- كلمات مرور قاعدة البيانات في `.env`: `PLATFORM_MIGRATOR_PASSWORD` و`PLATFORM_API_PASSWORD` مطلوبة، ولا تعمل أي خدمة بحساب superuser.

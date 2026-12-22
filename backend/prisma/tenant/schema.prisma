@@ -1,0 +1,217 @@
+// Tenant database (one PostgreSQL database per medical organisation). Scope of this file: B1 only —
+// identity, users, roles, permissions, branches, organisation settings, audit and counters.
+// Patients, employees, payroll and other domains arrive with their own phases and migrations.
+generator client {
+  provider     = "prisma-client"
+  output       = "../../src/generated/tenant"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Branch {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  code      String   @db.VarChar(32)
+  // *_norm columns hold the normalised comparison form (see src/core/text/normalize.ts) and carry the uniqueness rules.
+  codeNorm  String   @unique @map("code_norm") @db.VarChar(32)
+  name      String   @db.VarChar(200)
+  nameNorm  String   @unique @map("name_norm") @db.VarChar(200)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  mainBranchUsers User[]             @relation("UserMainBranch")
+  userAccess      UserBranchAccess[]
+  auditLogs       AuditLog[]
+  counters        DocumentCounter[]
+
+  @@map("branches")
+}
+
+model User {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  username           String    @db.VarChar(64)
+  usernameNorm       String    @unique @map("username_norm") @db.VarChar(64)
+  displayName        String    @map("display_name") @db.VarChar(200)
+  passwordHash       String    @map("password_hash")
+  // Link to the HR employee record. No foreign key yet: employees arrive in Phase 12 (the FK is added there).
+  employeeId         String?   @unique @map("employee_id") @db.Uuid
+  mainBranchId       String    @map("main_branch_id") @db.Uuid
+  allBranches        Boolean   @default(false) @map("all_branches")
+  loginAllowed       Boolean   @default(true) @map("login_allowed")
+  active             Boolean   @default(true)
+  maxDiscount        Decimal   @default(0) @map("max_discount") @db.Decimal(5, 2)
+  mustChangePassword Boolean   @default(false) @map("must_change_password")
+  failedAttempts     Int       @default(0) @map("failed_attempts")
+  lockedUntil        DateTime? @map("locked_until") @db.Timestamptz(6)
+  lastLoginAt        DateTime? @map("last_login_at") @db.Timestamptz(6)
+  version            Int       @default(1)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  mainBranch     Branch               @relation("UserMainBranch", fields: [mainBranchId], references: [id], onDelete: Restrict)
+  branchAccess   UserBranchAccess[]
+  roles          UserRole[]
+  sessions       Session[]
+  resetTokens    PasswordResetToken[]
+  auditLogs      AuditLog[]
+  settingsEdited Setting[]
+
+  @@index([mainBranchId])
+  @@map("users")
+}
+
+model UserBranchAccess {
+  userId    String   @map("user_id") @db.Uuid
+  branchId  String   @map("branch_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@id([userId, branchId])
+  @@index([branchId])
+  @@map("user_branch_access")
+}
+
+model Role {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  name        String   @db.VarChar(100)
+  nameNorm    String   @unique @map("name_norm") @db.VarChar(100)
+  description String?  @db.VarChar(255)
+  isSystem    Boolean  @default(false) @map("is_system")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  permissions RolePermission[]
+  users       UserRole[]
+  screens     RoleScreen[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String  @id @default(uuid(7)) @db.Uuid
+  key         String  @unique @db.VarChar(64)
+  description String? @db.VarChar(255)
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String @map("role_id") @db.Uuid
+  permissionId String @map("permission_id") @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Restrict)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  userId String @map("user_id") @db.Uuid
+  roleId String @map("role_id") @db.Uuid
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+  @@map("user_roles")
+}
+
+// Bridge to the existing frontend: today's "permission groups" grant screen paths.
+model RoleScreen {
+  roleId     String @map("role_id") @db.Uuid
+  screenPath String @map("screen_path") @db.VarChar(255)
+
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, screenPath])
+  @@map("role_screens")
+}
+
+model Session {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  // SHA-256 (hex) of the opaque cookie token; the raw token is never stored.
+  tokenHash     String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(6)
+  idleExpiresAt DateTime  @map("idle_expires_at") @db.Timestamptz(6)
+  lastSeenAt    DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  ip            String?   @db.VarChar(64)
+  userAgent     String?   @map("user_agent") @db.VarChar(255)
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  at          DateTime @default(now()) @db.Timestamptz(6)
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  action      String   @db.VarChar(96)
+  entity      String?  @db.VarChar(64)
+  entityId    String?  @map("entity_id") @db.VarChar(64)
+  branchId    String?  @map("branch_id") @db.Uuid
+  detail      Json     @default("{}")
+
+  // Restrict: audit rows are append-only, so a referenced user/branch can never be removed.
+  actor  User?   @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@index([at])
+  @@index([actorUserId, at])
+  @@index([entity, entityId])
+  @@map("audit_logs")
+}
+
+model Setting {
+  key       String   @id @db.VarChar(128)
+  value     Json
+  version   Int      @default(1)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedBy String?  @map("updated_by") @db.Uuid
+
+  editor User? @relation(fields: [updatedBy], references: [id], onDelete: Restrict)
+
+  @@map("settings")
+}
+
+// Gap-free business numbers. Increment ONLY through the SQL function next_document_number(key, branch_id).
+model DocumentCounter {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  key       String   @db.VarChar(64)
+  branchId  String?  @map("branch_id") @db.Uuid
+  lastValue BigInt   @default(0) @map("last_value")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  branch Branch? @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  @@unique([key, branchId])
+  @@map("document_counters")
+}

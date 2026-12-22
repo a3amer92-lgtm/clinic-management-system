@@ -23,6 +23,8 @@ Legend: PK = primary key, FK = foreign key, UQ = unique, `★` = snapshot/immuta
 # B. Tenant database
 
 ## B1. Identity, access, organisation
+
+> **Implemented in Phase 4** (see `TENANT_DATABASE_DESIGN.md`): `branches, users, user_branch_access, roles, permissions, role_permissions, user_roles, role_screens, sessions, password_reset_tokens, audit_logs, settings, document_counters`. Differences from the proposal: no `departments/job_titles/units/rooms/governorates/areas/nationalities` (organisation master data arrive with their consumers, Phase 10–12); `users.main_branch_id` is NOT NULL; `role_screens` and `is_system` added; counters are keyed by `(key, branch_id)` with a global partial index.
 | Table | Notes |
 |---|---|
 | `branches` | id; `code` UQ; `name`; `active`. (from `clinic.org.branches.v1` / master "branches") |

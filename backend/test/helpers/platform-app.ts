@@ -5,8 +5,8 @@ import { createTestDb, type TestDb } from './test-db.js';
 export interface PlatformTestApp { app: INestApplication; db: TestDb; close(): Promise<void> }
 
 /** Boots the real application (full pipeline) against a freshly migrated throwaway database. */
-export async function bootPlatformApp(overrides: Record<string, string> = {}): Promise<PlatformTestApp> {
-  const db = await createTestDb();
+export async function bootPlatformApp(overrides: Record<string, string> = {}, createDb: () => Promise<TestDb> = createTestDb): Promise<PlatformTestApp> {
+  const db = await createDb();
   Object.assign(process.env, { NODE_ENV: 'test', LOG_LEVEL: 'silent', CORS_ORIGINS: '', DATABASE_URL_PLATFORM: db.url, ...overrides });
   // Imported after env is set: ConfigModule.forRoot reads process.env when AppModule is evaluated.
   const { AppModule } = await import(`../../src/app.module.js?${Date.now()}${Math.random()}`);

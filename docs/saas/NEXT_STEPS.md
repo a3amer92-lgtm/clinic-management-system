@@ -1,16 +1,23 @@
 # NEXT_STEPS.md
 
-**Current phase:** 3 complete → start **Phase 4 — Tenant database**.
-**Before continuing:** `git status`, then in `backend/`: start PostgreSQL/Redis if the sandbox was reset (`pg_ctlcluster 16 main start`, `redis-server --daemonize yes`; role `clinic_platform` / db `clinic_platform`), `export DATABASE_URL_PLATFORM=...`, `PRISMA_SCHEMA_ENGINE_BINARY=/tmp/fake-schema-engine` (any executable; only for generate/validate offline), `npm ci && npm run prisma:generate && npm run build && npm test && npm run test:e2e && npm run test:db`. Do not trust earlier results.
+**Current phase:** 5 implemented, **not fully approved** → **Phase 6 is NOT started**.
 
-## Phase 4 tasks
-1. `backend/prisma/tenant/schema.prisma` + `prisma.tenant.config.ts`; generator output `src/generated/tenant`. Start with B1 identity/organisation/settings/counters (branches, users, user_branch_access, roles, permissions, role_permissions, user_roles, sessions, password_reset_tokens, audit_logs, settings, document_counters) from `DATABASE_SCHEMA.md` §B1; HR/reception tables are added by their own phases via new migrations.
-2. Tenant migration strategy: ordered SQL migration folders applied by a `TenantMigrator` service (plain SQL runner with a `_tenant_migrations` table + checksum, usable both at provisioning and for a fleet migrator), because the Prisma schema engine is unavailable offline; keep the layout compatible with `prisma migrate deploy` for networked environments.
-3. `TenantDatabaseAdminService`: create/drop a PostgreSQL database and a dedicated role per tenant using the platform provisioning role; name generation; no credentials in logs.
-4. Tests: create two tenant databases, apply migrations, prove independence (write in A not visible in B), idempotent re-run, constraints (unique usernames, branch access, append-only audit).
-5. Gate and update `IMPLEMENTATION_PROGRESS.md`. **Do not start Phase 5 (provisioning workflow) in the same step.**
+## To close Phase 5 (owner)
+1. **Upgrade and harden the existing database** with `DATABASE_HARDENING.md` (backup first); record the step 4 output.
+2. Set the new variables (`PLATFORM_MIGRATOR_PASSWORD`, `PLATFORM_API_PASSWORD`); production will not start on an owner or superuser role.
+3. Part 2 of the blocker closure (not started; awaiting instructions).
+4. Still open from the audit: Prisma engine run, Docker build/up, Q1 default roles, approval document.
 
-## Open items
-- **Needs a networked machine:** run `prisma migrate diff --from-migrations prisma/platform/migrations --to-schema prisma/platform/schema.prisma --exit-code` and `prisma migrate deploy` on an empty DB; run `docker compose config` and `docker compose up --build`, then the seed (`docker compose run --rm -e PLATFORM_ADMIN_EMAIL=... -e PLATFORM_ADMIN_PASSWORD=... backend node dist/cli/platform-seed.js`). All are Not Verified.
-- Owner decisions: Q1 permission-action matrix (before Phase 8), Q4 ZK bridge push model, Q5 requirements for inventory/cashier/CRM/lab/operations, Q6 payment gateway, Q-DB1…Q-DB4.
-- Optional (needs approval): reject `replace_with_*` placeholder secrets in production.
+## Phase 6 tasks (when approved)
+1. Connection manager: resolve tenant from a trusted source, load `tenant_database_connections`, decrypt with `CredentialCipher`, build a Prisma tenant client with the **app** role only.
+2. Allow only `active` / `trial` / `grace`; reject `provisioning`, `suspended`, `expired`, `failed`.
+3. Bounded LRU of clients honouring `pool_max`; idle eviction; invalidate on suspension and credential change.
+4. Cross-tenant tests at HTTP level (swapped ids, headers, cookies).
+5. Decide how existing tenants receive new tenant migrations (fleet migrator using owner credentials, updating `tenants.schema_version`).
+
+## Open items needing a networked machine / owner
+- `npm run test:engine` where `binaries.prisma.sh` is reachable; then baseline per `PRISMA_MIGRATION_BASELINE.md` (both platform migrations).
+- `docker compose up --build`, including the new `migrate` service and `docker/postgres-init`.
+- Owner decisions: **Q1** permission matrix and default roles (before Phase 8), public self-service registration (yes/no), Q4, Q5, Q6, Q-DB1…Q-DB4.
+- Before production: back up `TENANT_DB_ENCRYPTION_KEY` separately; add a re-encrypt command for key rotation (Phase 14).
+- `npm audit --omit=dev`: 4 high (`effect`, `mysql2`), all through the Prisma CLI packages. Re-check on each Prisma update.

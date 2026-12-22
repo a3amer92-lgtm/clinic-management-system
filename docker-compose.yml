@@ -3,35 +3,59 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
+      # clinic_admin is the bootstrap SUPERUSER the image requires: for initialisation and manual maintenance
+      # only. No service connects with it.
       POSTGRES_USER: clinic_admin
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in your shell or .env}
       POSTGRES_DB: clinic_platform
+      PLATFORM_MIGRATOR_PASSWORD: ${PLATFORM_MIGRATOR_PASSWORD:?set PLATFORM_MIGRATOR_PASSWORD}
+      PLATFORM_API_PASSWORD: ${PLATFORM_API_PASSWORD:?set PLATFORM_API_PASSWORD}
+      TENANT_PROVISIONER_PASSWORD: ${TENANT_PROVISIONER_PASSWORD:?set TENANT_PROVISIONER_PASSWORD}
     ports: ["127.0.0.1:5432:5432"]
-    volumes: [pgdata:/var/lib/postgresql/data]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U clinic_admin -d clinic_platform"]
+      # -h forces TCP: the temporary server that runs the init scripts listens on the socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U clinic_admin -d clinic_platform"]
       interval: 5s
       retries: 10
   redis:
     image: redis:7-alpine
+    # BullMQ requires noeviction. Redis is only the dispatcher; the platform database is authoritative.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: [redisdata:/data]
     ports: ["127.0.0.1:6379:6379"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       retries: 10
+  # One-shot: applies platform migrations. For a database previously built with psql, baseline it first
+  # (docs/saas/PRISMA_MIGRATION_BASELINE.md); this step then fails safely until you do.
+  migrate:
+    build: { context: ./backend, target: migrate }
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      DATABASE_URL_PLATFORM_MIGRATE: postgresql://clinic_migrator:${PLATFORM_MIGRATOR_PASSWORD}@postgres:5432/clinic_platform
+      PLATFORM_RUNTIME_ROLE: clinic_api
   backend:
     build: ./backend
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
     environment:
       NODE_ENV: production
       PORT: 3000
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
-      DATABASE_URL_PLATFORM: postgresql://clinic_admin:${POSTGRES_PASSWORD}@postgres:5432/clinic_platform
+      DATABASE_URL_PLATFORM: postgresql://clinic_api:${PLATFORM_API_PASSWORD}@postgres:5432/clinic_platform
       REDIS_URL: redis://redis:6379
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET (>=32 chars)}
-      TENANT_DB_ENCRYPTION_KEY: ${TENANT_DB_ENCRYPTION_KEY:?set TENANT_DB_ENCRYPTION_KEY (>=32 chars)}
+      TENANT_DB_ENCRYPTION_KEY: ${TENANT_DB_ENCRYPTION_KEY:?set TENANT_DB_ENCRYPTION_KEY (openssl rand -base64 32)}
+      TENANT_DB_ENCRYPTION_KEYS_PREVIOUS: ${TENANT_DB_ENCRYPTION_KEYS_PREVIOUS:-}
+      TENANT_DB_ADMIN_URL: postgresql://clinic_provisioner:${TENANT_PROVISIONER_PASSWORD}@postgres:5432/postgres
     ports: ["127.0.0.1:3000:3000"]
 volumes:
   pgdata:
+  redisdata:

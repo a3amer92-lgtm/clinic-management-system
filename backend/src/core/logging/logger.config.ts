@@ -13,6 +13,13 @@ export const REDACT_PATHS = [
   '*.token',
   '*.databaseUrl',
   '*.password_enc',
+  '*.passwordEnc',
+  '*.passwordHash',
+  '*.ownerPassword',
+  '*.appPassword',
+  '*.ownerPasswordEnc',
+  'req.body.registration.admin.password',
+  'req.body.admin.password',
   'password',
   'databaseUrl',
 ];

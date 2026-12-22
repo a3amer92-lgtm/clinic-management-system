@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/platform/client.js';
+import { readFileSync } from 'node:fs';
 import { createTestDb, withClient, type TestDb } from './helpers/test-db.js';
+import { generatedSectionDiffers, schemaParityProblems, type RuntimeDataModel } from './helpers/schema-parity.js';
 
 describe('platform schema (real PostgreSQL, migration SQL applied)', () => {
   let db: TestDb;
@@ -17,18 +19,55 @@ describe('platform schema (real PostgreSQL, migration SQL applied)', () => {
     await assert.rejects(() => c.query(sql), pattern);
   });
 
-  it('creates all 16 platform tables and no tenant operational tables', async () => {
+  it('creates all 17 platform tables and no tenant operational tables', async () => {
     const rows = await withClient(db.url, (c) => c.query("select table_name from information_schema.tables where table_schema='public' order by 1"));
     const names = rows.rows.map((r) => r.table_name as string);
-    assert.equal(names.length, 16);
+    assert.equal(names.length, 17);
     for (const forbidden of ['patients', 'employees', 'visits', 'payroll_runs']) assert.ok(!names.includes(forbidden));
   });
 
-  it('matches the Prisma schema: every model can be queried (column drift check)', async () => {
+  it('smoke: every Prisma model is queryable (does NOT prove column/constraint parity — see parity tests below)', async () => {
     const models = ['tenant', 'tenantDatabaseConnection', 'subscriptionPlan', 'planFeature', 'subscription', 'subscriptionEvent', 'subscriptionInvoice',
-      'subscriptionPayment', 'platformUser', 'platformRole', 'platformPermission', 'platformRolePermission', 'platformUserRole', 'tenantProvisioningJob',
+      'subscriptionPayment', 'platformUser', 'platformRole', 'platformPermission', 'platformRolePermission', 'platformUserRole', 'tenantProvisioningJob', 'tenantProvisioningEvent',
       'platformAuditLog', 'platformSession'] as const;
     for (const m of models) assert.equal(await (prisma[m] as unknown as { count(): Promise<number> }).count(), 0, m);
+  });
+
+  // NOT `prisma migrate diff`. Table/column names are checked against Prisma's own runtime model; types, nullability, defaults,
+  // indexes and foreign keys against a text parser of schema.prisma. `migrate diff` itself is Not Verified (see prisma-migrate.engine-spec.ts).
+  it('parity: live database vs schema.prisma (columns, types, nullability, defaults, indexes, foreign keys, enums)', async () => {
+    const problems = await schemaParityProblems({
+      schemaPath: 'prisma/platform/schema.prisma',
+      runtimeModel: (prisma as unknown as { _runtimeDataModel: RuntimeDataModel })._runtimeDataModel,
+      url: db.url,
+      allowedExtraIndexes: ['subscriptions_one_live_per_tenant', 'tenant_provisioning_jobs_one_open_per_tenant'],
+    });
+    assert.deepEqual(problems, []);
+  });
+
+  it('parity self-test: the checker detects a dropped column, a changed type and a missing index', async () => {
+    const scratch = await createTestDb();
+    try {
+      await withClient(scratch.url, async (c) => {
+        await c.query('ALTER TABLE tenants DROP COLUMN locale');
+        await c.query('ALTER TABLE tenants ALTER COLUMN name TYPE VARCHAR(50)');
+        await c.query('DROP INDEX subscriptions_tenant_id_idx');
+      });
+      const problems = await schemaParityProblems({ schemaPath: 'prisma/platform/schema.prisma', runtimeModel: (prisma as unknown as { _runtimeDataModel: RuntimeDataModel })._runtimeDataModel, url: scratch.url, allowedExtraIndexes: ['subscriptions_one_live_per_tenant', 'tenant_provisioning_jobs_one_open_per_tenant'] });
+      assert.ok(problems.some((p) => p.includes('tenants.locale')), problems.join('\n'));
+      assert.ok(problems.some((p) => p.includes('tenants.name')), problems.join('\n'));
+      assert.ok(problems.some((p) => p.includes('subscriptions_tenant_id_idx')), problems.join('\n'));
+    } finally { await scratch.drop(); }
+  });
+
+  it('the generated part of the Phase 3 migration equals the generator output for the Phase 3 schema snapshot', () => {
+    const sql = readFileSync('prisma/platform/migrations/20261221000000_init/migration.sql', 'utf8');
+    assert.equal(generatedSectionDiffers('test/fixtures/platform-init.schema.prisma', sql), false);
+  });
+
+  it('a migration applied with psql leaves NO _prisma_migrations table (history must be baselined before using prisma migrate)', async () => {
+    const r = await withClient(db.url, (c) => c.query("select to_regclass('public._prisma_migrations') as t"));
+    assert.equal(r.rows[0].t, null);
   });
 
   it('enforces unique slug, slug format and tenant defaults', async () => {

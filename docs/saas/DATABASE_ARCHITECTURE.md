@@ -4,7 +4,7 @@
 
 - **Platform DB** (`clinic_platform`): platform-level data only. Never contains patients, employees, payroll, or any tenant operational data.
 - **Tenant DB** (`clinic_t_<shortid>`): one PostgreSQL database per organisation, same server or different servers (`tenant_database_connections.host` allows moving a tenant). Branches are **rows** inside the tenant DB, not separate databases.
-- A dedicated PostgreSQL role per tenant (`t_<shortid>_app`) owns only its database; the platform provisioning role holds `CREATEDB`/`CREATEROLE` and is never used by request handling.
+- **As implemented:** per tenant an `…_owner` role (migrations, owns objects) and an `…_app` role (DML only); PUBLIC has no privileges on tenant databases; the provisioning role holds `CREATEDB`/`CREATEROLE` (not superuser) and is never used by request handling. See `TENANT_DATABASE_DESIGN.md`.
 
 ## 2. Naming and conventions
 
@@ -13,7 +13,7 @@
 ## 3. Migrations
 
 - Two independent Prisma migration histories: `prisma/platform/migrations`, `prisma/tenant/migrations`.
-- Tenant migrations are applied with `prisma migrate deploy` against each tenant DB: at provisioning, and by a **fleet migrator** command (`tenants:migrate --all`, resumable, one tenant at a time, records `schema_version` per tenant in the platform DB; a tenant whose migration fails is flagged and blocked from the new code version rather than half-migrated).
+- **As implemented in Phase 4:** tenant migrations are applied by `TenantMigrator` (ordered SQL folders in Prisma layout, per-migration transaction, checksum bookkeeping in `tenant_meta.migrations`, advisory lock). Prisma Migrate adoption path: `PRISMA_MIGRATION_BASELINE.md`. Original plan, for reference: tenant migrations applied with `prisma migrate deploy` against each tenant DB: at provisioning, and by a **fleet migrator** command (`tenants:migrate --all`, resumable, one tenant at a time, records `schema_version` per tenant in the platform DB; a tenant whose migration fails is flagged and blocked from the new code version rather than half-migrated).
 - Migrations are forward-only and backward-compatible for one release (expand → migrate → contract), so a rolling deploy cannot break tenants not yet migrated.
 
 ## 4. Numbering and concurrency

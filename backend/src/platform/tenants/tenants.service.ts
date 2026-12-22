@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { TenantStatus } from '../../generated/platform/enums.js';
+import { ProvisioningService } from '../../provisioning/provisioning.service.js';
 import { PlatformAuditService } from '../audit/platform-audit.service.js';
 import { PlatformPrismaService } from '../prisma/platform-prisma.service.js';
 import type { ChangeTenantStatusDto, CreateTenantDto, UpdateTenantDto } from './tenants.dto.js';
@@ -14,7 +15,11 @@ const SUSPENDABLE: TenantStatus[] = ['trial', 'active', 'grace'];
 
 @Injectable()
 export class TenantsService {
-  constructor(private readonly prisma: PlatformPrismaService, private readonly audit: PlatformAuditService) {}
+  constructor(
+    private readonly prisma: PlatformPrismaService,
+    private readonly audit: PlatformAuditService,
+    private readonly provisioning: ProvisioningService,
+  ) {}
 
   async list(page = 1, pageSize = 25, status?: TenantStatus) {
     const take = Math.min(Math.max(pageSize, 1), 100);
@@ -33,14 +38,24 @@ export class TenantsService {
     return tenant;
   }
 
-  /** Creates the central record only. It stays `provisioning` (inactive) until the provisioning workflow (Phase 5) completes. */
+  /**
+   * Creates the central record, and with `registration` also the provisioning job (atomically). The tenant stays
+   * `provisioning` (inactive) until the workflow completes.
+   */
   async create(dto: CreateTenantDto, actorId: string) {
-    const tenant = await this.prisma.client.tenant.create({
-      data: { slug: dto.slug, name: dto.name, ownerEmail: dto.ownerEmail.toLowerCase(), country: dto.country, timezone: dto.timezone, locale: dto.locale, status: 'provisioning' },
-      select: publicSelect,
+    const { registration } = dto;
+    if (registration) this.provisioning.assertAvailable();
+    const payload = registration ? await this.provisioning.buildPayload(registration) : undefined;
+    const { tenant, job } = await this.prisma.client.$transaction(async (tx) => {
+      const tenant = await tx.tenant.create({
+        data: { slug: dto.slug, name: dto.name, ownerEmail: dto.ownerEmail.toLowerCase(), country: dto.country, timezone: dto.timezone, locale: dto.locale, status: 'provisioning' },
+        select: publicSelect,
+      });
+      await tx.platformAuditLog.create({ data: { actorId, tenantId: tenant.id, action: 'platform.tenant.create', detail: { slug: tenant.slug } } });
+      return { tenant, job: payload ? await this.provisioning.createJob(tx, tenant.id, payload, actorId) : null };
     });
-    await this.audit.record({ actorId, tenantId: tenant.id, action: 'platform.tenant.create', detail: { slug: tenant.slug } });
-    return tenant;
+    if (!job) return tenant;
+    return { ...tenant, provisioning: { jobId: job.id, state: job.state, scheduled: await this.provisioning.schedule(job.id) } };
   }
 
   async update(id: string, dto: UpdateTenantDto, actorId: string) {
