@@ -30,3 +30,6 @@ clinic-backup-*.json
 .env
 .env.*
 !.env.example
+
+_.git/
+.env
