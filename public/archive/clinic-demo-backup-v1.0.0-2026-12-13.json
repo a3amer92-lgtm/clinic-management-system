@@ -1,0 +1,1237 @@
+{
+  "app": "clinic-management-system",
+  "version": "1.0.0",
+  "createdAt": "2026-12-13T18:00:00.000Z",
+  "data": {
+    "clinic.hr.permissionSystems.v1": [
+      {
+        "id": "once-2h",
+        "name": "إذن واحد شهرياً لمدة ساعتين",
+        "monthlyCount": 0
+      },
+      {
+        "id": "once-6h",
+        "name": "إذن واحد شهرياً 6 ساعات",
+        "monthlyCount": 0
+      },
+      {
+        "id": "twice-1h",
+        "name": "إذنان شهرياً مدة الإذن ساعة واحدة",
+        "monthlyCount": 0
+      },
+      {
+        "id": "four-1h",
+        "name": "4 أذونات شهرياً مدة الإذن ساعة واحدة",
+        "monthlyCount": 4
+      },
+      {
+        "id": "none",
+        "name": "لا يوجد",
+        "monthlyCount": 0
+      },
+      {
+        "id": "twice-2h",
+        "name": "إذنان شهرياً مدة الإذن ساعتين",
+        "monthlyCount": 0
+      }
+    ],
+    "clinic.hr.salarySystems.legacy.v1": [
+      {
+        "at": "2026-12-11T14:33:13.578Z",
+        "systems": [
+          {
+            "id": "sal_mxj25manark60",
+            "code": "1",
+            "name": "اساسى وتأخير",
+            "active": true,
+            "basicAmount": "0.00",
+            "hourlyRate": "0.00",
+            "monthlyWorkDays": "30",
+            "dailyWorkHours": "8",
+            "shifts": [
+              {
+                "code": "A",
+                "name": "شيفت ليلي",
+                "rate": "100"
+              },
+              {
+                "code": "B",
+                "name": "شيفت صباحي",
+                "rate": "100"
+              },
+              {
+                "code": "C",
+                "name": "شيفت عصر",
+                "rate": "100"
+              }
+            ],
+            "createdAt": "2026-12-11T14:06:08.898Z",
+            "updatedAt": "2026-12-11T14:09:51.672Z"
+          },
+          {
+            "id": "sal_mxj271y7d8nwt",
+            "code": "2",
+            "name": "شيفتات وتأخير",
+            "active": true,
+            "basicAmount": "0.00",
+            "hourlyRate": "0.00",
+            "monthlyWorkDays": "30",
+            "dailyWorkHours": "8",
+            "shifts": [
+              {
+                "code": "A",
+                "name": "شيفت ليلي",
+                "rate": "0.00"
+              },
+              {
+                "code": "B",
+                "name": "شيفت صباحي",
+                "rate": "0.00"
+              },
+              {
+                "code": "C",
+                "name": "شيفت عصر",
+                "rate": "0.00"
+              }
+            ],
+            "createdAt": "2026-12-11T14:06:38.353Z",
+            "updatedAt": "2026-12-11T14:06:38.353Z"
+          },
+          {
+            "id": "sal_mxj27ojvlawaz",
+            "code": "3",
+            "name": "عدد ساعات",
+            "active": true,
+            "basicAmount": "0.00",
+            "hourlyRate": "0.00",
+            "monthlyWorkDays": "26",
+            "dailyWorkHours": "8",
+            "shifts": [
+              {
+                "code": "A",
+                "name": "شيفت ليلي",
+                "rate": "0.00"
+              },
+              {
+                "code": "B",
+                "name": "شيفت صباحي",
+                "rate": "0.00"
+              },
+              {
+                "code": "C",
+                "name": "شيفت عصر",
+                "rate": "0.00"
+              }
+            ],
+            "createdAt": "2026-12-11T14:09:08.055Z",
+            "updatedAt": "2026-12-11T14:09:08.055Z"
+          }
+        ]
+      }
+    ],
+    "clinic.seq.governorates.v1": 2,
+    "clinic.hr.employees.v1": [
+      {
+        "id": "emp_mx6qbafl",
+        "name": "موظف تجريبي 1",
+        "zkCode": "101",
+        "shiftStart": "00:30",
+        "shiftEnd": "05:00",
+        "createdAt": "2026-12-02T23:00:21.009Z",
+        "shiftAssignments": [
+          {
+            "shiftId": "sh_mxabjdtj0f8",
+            "days": [
+              1,
+              4,
+              5
+            ]
+          },
+          {
+            "shiftId": "sh_mx6qj86w04g",
+            "days": [
+              2,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "id": "emp_mx6ta05o",
+        "name": "موظف تجريبي 2",
+        "zkCode": "102",
+        "createdAt": "2026-12-03T00:23:19.884Z",
+        "shiftAssignments": [
+          {
+            "shiftId": "sh_mx6qj86w04g",
+            "days": [
+              1,
+              2,
+              4,
+              5
+            ]
+          },
+          {
+            "shiftId": "sh_mxabjdtj0f8",
+            "days": [
+              2,
+              3
+            ]
+          }
+        ]
+      }
+    ],
+    "clinic.hr.salarySystems.v1": [
+      {
+        "id": "sal_mxj25manark60",
+        "code": "1",
+        "name": "اساسى وتأخير",
+        "active": true,
+        "createdAt": "2026-12-11T14:06:08.898Z",
+        "updatedAt": "2026-12-11T14:09:51.672Z"
+      },
+      {
+        "id": "sal_mxj271y7d8nwt",
+        "code": "2",
+        "name": "شيفتات وتأخير",
+        "active": true,
+        "createdAt": "2026-12-11T14:06:38.353Z",
+        "updatedAt": "2026-12-11T14:06:38.353Z"
+      },
+      {
+        "id": "sal_mxj27ojvlawaz",
+        "code": "3",
+        "name": "عدد ساعات",
+        "active": true,
+        "createdAt": "2026-12-11T14:09:08.055Z",
+        "updatedAt": "2026-12-11T14:09:08.055Z"
+      },
+      {
+        "id": "sal_mxj36w09gnh60",
+        "code": "4",
+        "name": "عدد ايام",
+        "active": true,
+        "createdAt": "2026-12-11T14:34:22.495Z",
+        "updatedAt": "2026-12-11T14:34:22.495Z"
+      }
+    ],
+    "clinic.master.governorates.v1": [
+      {
+        "id": "md_mxi5jes44vj7kb",
+        "code": "1",
+        "name": "القاهرة",
+        "active": true
+      },
+      {
+        "id": "md_mxi5jnzvs1h21f",
+        "code": "2",
+        "name": "الجيزة",
+        "active": true
+      }
+    ],
+    "clinic.hr.attendance.conn.v1": {
+      "ip": "192.0.2.10",
+      "port": "4370",
+      "deviceModel": "Demo Device"
+    },
+    "clinic.hr.leaveSystems.v1": [
+      {
+        "id": "ls_mxewt1orpuap",
+        "active": true,
+        "code": "",
+        "renewable": false,
+        "name": "21 يوم سنويا",
+        "notes": "المومن عليهم أقل من 10 سنوات",
+        "balance": {
+          "active": false,
+          "day": "1",
+          "month": "1",
+          "lastRun": "2026-12-01",
+          "balanceDays": "21"
+        }
+      },
+      {
+        "id": "ls_mxewy4nzi081",
+        "active": true,
+        "code": "",
+        "renewable": false,
+        "name": "30 يوم سنويا",
+        "notes": "المومن عليهم أكثر من 10 سنوات",
+        "balance": {
+          "active": false,
+          "day": "1",
+          "month": "1",
+          "lastRun": "2026-12-01",
+          "balanceDays": "30"
+        }
+      },
+      {
+        "id": "ls_mxj1k61z5lkx",
+        "active": false,
+        "code": "",
+        "renewable": false,
+        "name": "",
+        "notes": "",
+        "balance": {
+          "active": false,
+          "day": "",
+          "month": "",
+          "lastRun": "",
+          "balanceDays": ""
+        }
+      }
+    ],
+    "clinic.hr.movements.v1": [
+      {
+        "id": "mv_mxgcium7k7sdb",
+        "enteredAt": "2026-12-09T18:32",
+        "enteredBy": "demo",
+        "type": "اهمال",
+        "kind": "deduction",
+        "eventDate": "2026-12-09",
+        "employeeId": "emp_mx6qbafl",
+        "employeeName": "موظف تجريبي 1",
+        "shift": "الصباحية",
+        "unit": 0,
+        "quantity": 1,
+        "total": 0,
+        "status": "طلب",
+        "notes": ""
+      }
+    ],
+    "clinic.hr.employeeCards.v1": {
+      "emp_mx6qbafl": {
+        "code": "",
+        "active": true,
+        "monthlyName": "",
+        "kind": "report",
+        "reportOnly": false,
+        "attendanceCard": "",
+        "fingerCode": "",
+        "attendAndLeave": true,
+        "address": "",
+        "mobile": "",
+        "birthDate": "",
+        "age": "",
+        "nationalId": "",
+        "nationalIdDate": "",
+        "qualification": "",
+        "qualificationDate": "",
+        "misya": "",
+        "khariya": "",
+        "field1": "",
+        "field2": "",
+        "field3": "",
+        "insuranceNumber": "",
+        "judicialOrder": "",
+        "workStart": "",
+        "workEnd": "",
+        "insuranceStart": "",
+        "unit": "",
+        "section": "",
+        "jobTitle": "",
+        "jobTitleId": "",
+        "parentDept": "",
+        "directManager": "",
+        "otherWorkplace": "",
+        "salaryDue": "",
+        "email": "",
+        "sectionSystem": "",
+        "attendanceSystem": "",
+        "leaveSystem": "",
+        "lateSystem": "",
+        "dueSystem": "",
+        "salarySystemId": "sal_mxj25manark60",
+        "salaryBasis": "basic",
+        "salaryAmount": "6,000.00",
+        "hourlyRate": "25.00",
+        "shiftValueA": "200.00",
+        "shiftValueB": "200.00",
+        "shiftValueC": "200.00",
+        "shiftRateA": "25.00",
+        "shiftRateB": "25.00",
+        "shiftRateC": "25.00",
+        "shiftA": "شيفت ليلى ",
+        "shiftB": "شيفت صباحي",
+        "shiftC": "شيفت عصر",
+        "monthlyWorkDays": "30",
+        "dailyWorkHours": "8",
+        "factorOfficialLeave": "1.00",
+        "factorHoliday": "1.00",
+        "maariya": "",
+        "deductFromSalary": false,
+        "insuranceLabelField": "",
+        "deductInsurance": false,
+        "fixedTimeFactor": "0.00",
+        "normalLeaveBalance": "0",
+        "forcedLeaveBalance": "0",
+        "sickDays": "0",
+        "privateSystemCode": false,
+        "group": "",
+        "groupAmount": "0.00",
+        "receptionRole": "",
+        "leaveDays": "0",
+        "autoLoginMin": "0",
+        "loginUser": "",
+        "loginPassword": "",
+        "dateFrom": "",
+        "dateTo": "",
+        "spcc": "",
+        "topMngm": false,
+        "siteKeyPerson": false,
+        "lines": [
+          {
+            "id": "line.basicSalary",
+            "reason": "مرتب أساسى",
+            "amount": "3,000.00",
+            "checked": true
+          },
+          {
+            "id": "line.shift1",
+            "reason": "وردية أولي",
+            "amount": "1.00",
+            "checked": true
+          },
+          {
+            "id": "line.shift2",
+            "reason": "وردية ثانية",
+            "amount": "0.00",
+            "checked": true
+          },
+          {
+            "id": "line.shift3",
+            "reason": "وردية تالتة",
+            "amount": "0.00",
+            "checked": true
+          },
+          {
+            "id": "line.variableSalary",
+            "reason": "مرتب متغيير",
+            "amount": "0.00",
+            "checked": true
+          },
+          {
+            "id": "line.extraShiftWeekly",
+            "reason": "شيفت اضافى ج اسبوعية",
+            "amount": "0.00",
+            "checked": true
+          },
+          {
+            "id": "line.extraShiftOfficial",
+            "reason": "شيفت اضافى ج رسمية",
+            "amount": "0.00",
+            "checked": true
+          },
+          {
+            "id": "line.incentives",
+            "reason": "حوافز",
+            "amount": "0.00",
+            "checked": true
+          },
+          {
+            "id": "line.bonuses",
+            "reason": "مكافأت",
+            "amount": "0.00",
+            "checked": true
+          },
+          {
+            "id": "line.officialLeaveAllowance",
+            "reason": "بدل اجازة رسمية",
+            "amount": "0.00",
+            "checked": true
+          },
+          {
+            "id": "line.overtime",
+            "reason": "اوفرتايم",
+            "amount": "0.00",
+            "checked": true
+          }
+        ],
+        "notes": "",
+        "salaryBeforeMigration": {
+          "salaryAmount": "0.00",
+          "shiftA": "شيفت ليلى ",
+          "shiftB": "شيفت صباحى ",
+          "shiftC": "شيفت سهر ",
+          "monthlyWorkDays": "30",
+          "dailyWorkHours": "8"
+        },
+        "shiftIds": [
+          "sh_mx6qj86w04g",
+          "",
+          ""
+        ]
+      }
+    },
+    "clinic.org.departments.v1": [
+      {
+        "id": "dp_mxi3qfst6ivn",
+        "code": "1",
+        "name": "نظم ومعلومات",
+        "branchId": "",
+        "active": true
+      }
+    ],
+    "clinic.servicesCatalog.v1": {
+      "services": [
+        {
+          "code": "1",
+          "name": "رفع اسلاك معدنية",
+          "specialty": "عظام",
+          "category": "خدمات عيادة",
+          "basePrice": 300,
+          "vatPct": 0,
+          "priceNature": "fixed",
+          "isConsultation": true,
+          "egsCode": "",
+          "active": true,
+          "id": "svc_mwsgbexw0",
+          "categoryPrices": {
+            "pc_mwsgsmm01": 255,
+            "pc_mwsgss4g2": 280
+          },
+          "createdAt": "2026-11-22T23:11:44.228Z"
+        }
+      ],
+      "categories": [
+        {
+          "id": "pc_mwsgsen10",
+          "name": "عميل كاش"
+        },
+        {
+          "id": "pc_mwsgsmm01",
+          "name": "نقابة الاطباء"
+        },
+        {
+          "id": "pc_mwsgss4g2",
+          "name": "نقابة المهندسين"
+        }
+      ]
+    },
+    "clinic.hr.leaves.v1": [
+      {
+        "id": "lv_mxgcfvw9ghhao",
+        "requestDate": "2026-12-09",
+        "enteredBy": "demo",
+        "employeeId": "emp_mx6qbafl",
+        "employeeName": "موظف تجريبي 1",
+        "leaveType": "أجازة من الرصيد",
+        "from": "2026-12-10",
+        "to": "2026-12-15",
+        "days": 6,
+        "balanceBefore": 21,
+        "balanceAfter": 15,
+        "officialHoliday": "",
+        "shift": "الصباحية",
+        "reason": "سبب تجريبي",
+        "status": "طلب",
+        "decidedBy": "demo",
+        "comment": ""
+      }
+    ],
+    "clinic.master.nationalities.v1": [
+      {
+        "id": "md_mxi5k1dnukspun",
+        "code": "1",
+        "name": "المصرية",
+        "active": true
+      },
+      {
+        "id": "md_mxi5vf939rzrgf",
+        "code": "2",
+        "name": "التونسية",
+        "active": true
+      },
+      {
+        "id": "md_mxi5vptpgty1c2",
+        "code": "3",
+        "name": "الليبية",
+        "active": true
+      }
+    ],
+    "clinic.hr.employeeProfiles.v1": {
+      "emp_mx6qbafl": {
+        "nationalId": "",
+        "birthDate": "1990-01-01",
+        "gender": "male",
+        "maritalStatus": "single",
+        "address": "",
+        "phone": "",
+        "email": "",
+        "photo": "",
+        "emergencyName": "",
+        "emergencyPhone": "",
+        "emergencyRelation": "",
+        "employeeCode": "1",
+        "fileNumber": "1",
+        "hireDate": "2026-01-01",
+        "startDate": "2026-01-02",
+        "department": "",
+        "jobTitle": "",
+        "grade": "",
+        "managerId": "",
+        "contractType": "",
+        "contractDuration": "",
+        "contractStart": "",
+        "contractEnd": "",
+        "status": "active",
+        "baseSalary": 6000,
+        "allowances": 0,
+        "incentives": 500,
+        "bonuses": 0,
+        "fixedDeductions": 0,
+        "payMethod": "cash",
+        "bankName": "",
+        "bankAccount": "",
+        "annualLeaveTotal": 21,
+        "sickLeaveTotal": 5,
+        "leaves": [],
+        "lateSystem": "",
+        "graceMinutes": 15,
+        "lateMethod": "minutes",
+        "lateFactor1": 1,
+        "lateFactor2": 1,
+        "penalties": [],
+        "primaryShiftId": "",
+        "shiftAssignStart": "",
+        "shiftAssignEnd": "",
+        "breakStart": "",
+        "breakEnd": "",
+        "shiftLog": [],
+        "biometricActive": true,
+        "username": "",
+        "userRole": "",
+        "updatedAt": "2026-12-06T18:20:24"
+      }
+    },
+    "clinic.hr.shifts.v1": [
+      {
+        "id": "sh_mx6qj86w04g",
+        "name": "شيفت ليلى ",
+        "approved": true,
+        "autoDirection": false,
+        "days": [
+          {
+            "day": 1,
+            "shiftName": "السهر",
+            "checkIn": "00:00",
+            "checkOut": "05:00",
+            "checkOutNextDay": false,
+            "autoOvertime": false,
+            "overtimeFactor": 1
+          },
+          {
+            "day": 2,
+            "shiftName": "السهر",
+            "checkIn": "00:00",
+            "checkOut": "05:00",
+            "checkOutNextDay": false,
+            "autoOvertime": false,
+            "overtimeFactor": 1
+          },
+          {
+            "day": 3,
+            "shiftName": "السهر",
+            "checkIn": "00:00",
+            "checkOut": "05:00",
+            "checkOutNextDay": false,
+            "autoOvertime": false,
+            "overtimeFactor": 1
+          },
+          {
+            "day": 4,
+            "shiftName": "السهر",
+            "checkIn": "00:00",
+            "checkOut": "05:00",
+            "checkOutNextDay": false,
+            "autoOvertime": false,
+            "overtimeFactor": 1
+          },
+          {
+            "day": 5,
+            "shiftName": "السهر",
+            "checkIn": "00:00",
+            "checkOut": "05:00",
+            "checkOutNextDay": false,
+            "autoOvertime": false,
+            "overtimeFactor": 1
+          }
+        ]
+      },
+      {
+        "id": "sh_mxabjdtj0f8",
+        "name": "شيفت صباحى ",
+        "approved": true,
+        "autoDirection": false,
+        "days": [
+          {
+            "day": 1,
+            "shiftName": "الصباحية",
+            "checkIn": "13:00",
+            "checkOut": "17:00",
+            "checkOutNextDay": false,
+            "autoOvertime": false,
+            "overtimeFactor": 1
+          },
+          {
+            "day": 2,
+            "shiftName": "الصباحية",
+            "checkIn": "13:00",
+            "checkOut": "17:00",
+            "checkOutNextDay": false,
+            "autoOvertime": false,
+            "overtimeFactor": 1
+          },
+          {
+            "day": 3,
+            "shiftName": "الصباحية",
+            "checkIn": "13:00",
+            "checkOut": "17:00",
+            "checkOutNextDay": false,
+            "autoOvertime": false,
+            "overtimeFactor": 1
+          },
+          {
+            "day": 4,
+            "shiftName": "الصباحية",
+            "checkIn": "13:00",
+            "checkOut": "17:00",
+            "checkOutNextDay": false,
+            "autoOvertime": false,
+            "overtimeFactor": 1
+          },
+          {
+            "day": 5,
+            "shiftName": "الصباحية",
+            "checkIn": "13:00",
+            "checkOut": "17:00",
+            "checkOutNextDay": false,
+            "autoOvertime": false,
+            "overtimeFactor": 1
+          }
+        ]
+      },
+      {
+        "id": "sh_mxacuhypl0g",
+        "name": "شيفت سهر ",
+        "approved": true,
+        "autoDirection": false,
+        "days": [
+          {
+            "day": 1,
+            "shiftName": "السهر",
+            "checkIn": "18:00",
+            "checkOut": "23:00",
+            "checkOutNextDay": false,
+            "autoOvertime": false,
+            "overtimeFactor": 1
+          },
+          {
+            "day": 2,
+            "shiftName": "السهر",
+            "checkIn": "18:00",
+            "checkOut": "23:00",
+            "checkOutNextDay": false,
+            "autoOvertime": false,
+            "overtimeFactor": 1
+          },
+          {
+            "day": 3,
+            "shiftName": "السهر",
+            "checkIn": "18:00",
+            "checkOut": "23:00",
+            "checkOutNextDay": false,
+            "autoOvertime": false,
+            "overtimeFactor": 1
+          },
+          {
+            "day": 4,
+            "shiftName": "السهر",
+            "checkIn": "18:00",
+            "checkOut": "23:00",
+            "checkOutNextDay": false,
+            "autoOvertime": false,
+            "overtimeFactor": 1
+          },
+          {
+            "day": 5,
+            "shiftName": "السهر",
+            "checkIn": "18:00",
+            "checkOut": "23:00",
+            "checkOutNextDay": false,
+            "autoOvertime": false,
+            "overtimeFactor": 1
+          }
+        ]
+      }
+    ],
+    "clinic.contracts.v1": [
+      {
+        "name": "نقابة المهندسين",
+        "patientShareType": "percent",
+        "patientShareValue": 30,
+        "active": true,
+        "id": "ct_mwsgrj2x2",
+        "createdAt": "2026-11-22T23:24:16.089Z"
+      },
+      {
+        "name": "نقابة الاطباء",
+        "patientShareType": "percent",
+        "patientShareValue": 20,
+        "active": true,
+        "id": "ct_mwsgr0pb1",
+        "createdAt": "2026-11-22T23:23:52.271Z"
+      },
+      {
+        "name": "عميل كاش",
+        "patientShareType": "percent",
+        "patientShareValue": 100,
+        "active": true,
+        "id": "ct_mwsgqesb0",
+        "createdAt": "2026-11-22T23:23:23.867Z"
+      }
+    ],
+    "clinic.seq.salarySystems.v1": 4,
+    "clinic.hr.attendance.v1": {
+      "records": [
+        {
+          "key": "192.0.2.10:4370|101|2026-12-01T00:00:07",
+          "zkCode": "101",
+          "recordTime": "2026-12-01T00:00:07",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6qbafl",
+          "employeeName": "موظف تجريبي 1",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|101|2026-12-01T05:05:07",
+          "zkCode": "101",
+          "recordTime": "2026-12-01T05:05:07",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6qbafl",
+          "employeeName": "موظف تجريبي 1",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|102|2026-12-01T13:05:20",
+          "zkCode": "102",
+          "recordTime": "2026-12-01T13:05:20",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6ta05o",
+          "employeeName": "موظف تجريبي 2",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|102|2026-12-01T17:08:20",
+          "zkCode": "102",
+          "recordTime": "2026-12-01T17:08:20",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6ta05o",
+          "employeeName": "موظف تجريبي 2",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|102|2026-12-02T00:01:00",
+          "zkCode": "102",
+          "recordTime": "2026-12-02T00:01:00",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6ta05o",
+          "employeeName": "موظف تجريبي 2",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|102|2026-12-02T05:04:27",
+          "zkCode": "102",
+          "recordTime": "2026-12-02T05:04:27",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6ta05o",
+          "employeeName": "موظف تجريبي 2",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|101|2026-12-02T13:03:14",
+          "zkCode": "101",
+          "recordTime": "2026-12-02T13:03:14",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6qbafl",
+          "employeeName": "موظف تجريبي 1",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|101|2026-12-02T17:01:14",
+          "zkCode": "101",
+          "recordTime": "2026-12-02T17:01:14",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6qbafl",
+          "employeeName": "موظف تجريبي 1",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|102|2026-12-03T00:00:34",
+          "zkCode": "102",
+          "recordTime": "2026-12-03T00:00:34",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6ta05o",
+          "employeeName": "موظف تجريبي 2",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|102|2026-12-03T05:00:34",
+          "zkCode": "102",
+          "recordTime": "2026-12-03T05:00:34",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6ta05o",
+          "employeeName": "موظف تجريبي 2",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|101|2026-12-03T13:06:21",
+          "zkCode": "101",
+          "recordTime": "2026-12-03T13:06:21",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6qbafl",
+          "employeeName": "موظف تجريبي 1",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|101|2026-12-03T17:06:21",
+          "zkCode": "101",
+          "recordTime": "2026-12-03T17:06:21",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6qbafl",
+          "employeeName": "موظف تجريبي 1",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|102|2026-12-06T00:01:00",
+          "zkCode": "102",
+          "recordTime": "2026-12-06T00:01:00",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6ta05o",
+          "employeeName": "موظف تجريبي 2",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|102|2026-12-06T05:06:55",
+          "zkCode": "102",
+          "recordTime": "2026-12-06T05:06:55",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6ta05o",
+          "employeeName": "موظف تجريبي 2",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|101|2026-12-06T13:04:42",
+          "zkCode": "101",
+          "recordTime": "2026-12-06T13:04:42",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6qbafl",
+          "employeeName": "موظف تجريبي 1",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|101|2026-12-06T17:03:42",
+          "zkCode": "101",
+          "recordTime": "2026-12-06T17:03:42",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6qbafl",
+          "employeeName": "موظف تجريبي 1",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|102|2026-12-07T00:01:02",
+          "zkCode": "102",
+          "recordTime": "2026-12-07T00:01:02",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6ta05o",
+          "employeeName": "موظف تجريبي 2",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|101|2026-12-07T00:07:49",
+          "zkCode": "101",
+          "recordTime": "2026-12-07T00:07:49",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6qbafl",
+          "employeeName": "موظف تجريبي 1",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|102|2026-12-07T05:02:02",
+          "zkCode": "102",
+          "recordTime": "2026-12-07T05:02:02",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6ta05o",
+          "employeeName": "موظف تجريبي 2",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|101|2026-12-07T05:08:49",
+          "zkCode": "101",
+          "recordTime": "2026-12-07T05:08:49",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6qbafl",
+          "employeeName": "موظف تجريبي 1",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|102|2026-12-07T13:01:02",
+          "zkCode": "102",
+          "recordTime": "2026-12-07T13:01:02",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6ta05o",
+          "employeeName": "موظف تجريبي 2",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|102|2026-12-07T17:02:02",
+          "zkCode": "102",
+          "recordTime": "2026-12-07T17:02:02",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6ta05o",
+          "employeeName": "موظف تجريبي 2",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|101|2026-12-08T00:01:00",
+          "zkCode": "101",
+          "recordTime": "2026-12-08T00:01:00",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6qbafl",
+          "employeeName": "موظف تجريبي 1",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|101|2026-12-08T05:04:56",
+          "zkCode": "101",
+          "recordTime": "2026-12-08T05:04:56",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6qbafl",
+          "employeeName": "موظف تجريبي 1",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|102|2026-12-08T13:04:09",
+          "zkCode": "102",
+          "recordTime": "2026-12-08T13:04:09",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6ta05o",
+          "employeeName": "موظف تجريبي 2",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|102|2026-12-08T17:07:09",
+          "zkCode": "102",
+          "recordTime": "2026-12-08T17:07:09",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6ta05o",
+          "employeeName": "موظف تجريبي 2",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|102|2026-12-09T00:07:16",
+          "zkCode": "102",
+          "recordTime": "2026-12-09T00:07:16",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6ta05o",
+          "employeeName": "موظف تجريبي 2",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|102|2026-12-09T05:03:16",
+          "zkCode": "102",
+          "recordTime": "2026-12-09T05:03:16",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6ta05o",
+          "employeeName": "موظف تجريبي 2",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|101|2026-12-09T13:02:03",
+          "zkCode": "101",
+          "recordTime": "2026-12-09T13:02:03",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6qbafl",
+          "employeeName": "موظف تجريبي 1",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|101|2026-12-09T17:00:03",
+          "zkCode": "101",
+          "recordTime": "2026-12-09T17:00:03",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6qbafl",
+          "employeeName": "موظف تجريبي 1",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|102|2026-12-10T00:01:00",
+          "zkCode": "102",
+          "recordTime": "2026-12-10T00:01:00",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6ta05o",
+          "employeeName": "موظف تجريبي 2",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|102|2026-12-10T05:08:23",
+          "zkCode": "102",
+          "recordTime": "2026-12-10T05:08:23",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6ta05o",
+          "employeeName": "موظف تجريبي 2",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|101|2026-12-10T13:05:10",
+          "zkCode": "101",
+          "recordTime": "2026-12-10T13:05:10",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6qbafl",
+          "employeeName": "موظف تجريبي 1",
+          "note": "",
+          "isDemo": false
+        },
+        {
+          "key": "192.0.2.10:4370|101|2026-12-10T17:05:10",
+          "zkCode": "101",
+          "recordTime": "2026-12-10T17:05:10",
+          "readAt": "2026-12-11T09:00:00",
+          "punch": "unknown",
+          "deviceLabel": "Demo Device",
+          "employeeId": "emp_mx6qbafl",
+          "employeeName": "موظف تجريبي 1",
+          "note": "",
+          "isDemo": false
+        }
+      ],
+      "lastUpdate": "2026-12-11T09:00:00"
+    },
+    "clinic.hr.movementTypes.v1": [
+      {
+        "id": "mt_default_1",
+        "name": "خصم جزاءات",
+        "kind": "deduction"
+      },
+      {
+        "id": "mt_default_2",
+        "name": "عجز عهدة",
+        "kind": "deduction"
+      },
+      {
+        "id": "mt_default_3",
+        "name": "مكافآت",
+        "kind": "addition"
+      },
+      {
+        "id": "mt_default_4",
+        "name": "حوافز",
+        "kind": "addition"
+      },
+      {
+        "id": "mt_mxgcjlxcv49c",
+        "name": "اهمال",
+        "kind": "deduction"
+      }
+    ],
+    "clinic.seq.nationalities.v1": 3
+  }
+}
