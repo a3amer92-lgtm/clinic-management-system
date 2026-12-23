@@ -15,6 +15,7 @@ export interface SchemaDef { enums: Record<string, string[]>; models: ModelDef[]
 const mapOf = (attrs: string): string | undefined => /@map\("(\w+)"\)/.exec(attrs)?.[1];
 
 export function parseSchema(text: string): SchemaDef {
+  text = text.replace(/\r\n?/g, '\n');
   const enums: Record<string, string[]> = {};
   for (const m of text.matchAll(/^enum (\w+) \{\n([\s\S]*?)\n\}/gm)) {
     enums[m[1]!] = m[2]!.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('//'));

@@ -91,7 +91,7 @@ docker compose up --build
 
 - المتغيرات الإلزامية: `POSTGRES_PASSWORD` و`PLATFORM_MIGRATOR_PASSWORD` و`PLATFORM_API_PASSWORD` و`TENANT_PROVISIONER_PASSWORD` و`SESSION_SECRET` (32 حرفاً على الأقل) و`TENANT_DB_ENCRYPTION_KEY` (ناتج `openssl rand -base64 32`). `CORS_ORIGINS` اختياري.
 - كلمات سر قاعدة البيانات تُدمج داخل روابط الاتصال، فاستخدم حروفاً وأرقاماً و`-_.~` فقط.
-- **لم يتم التحقق من تشغيل Docker Compose فعلياً حتى 2026-12-23** (انظر `docs/saas/NEXT_STEPS.md`).
+- **تم التحقق من Docker Compose بتاريخ 2026-12-23** في مشروع معزول (`clinic-phase5-verify`): PostgreSQL وRedis والـ backend بحالة سليمة، ونجحت الـ migrations، وتم التحقق من فصل الأدوار وقيود `CONNECT`، وتجهيز منشأة حتى `activated`. Phase 5 مكتملة (التنفيذ والتحقق المعزول) وPhase 6 لم تبدأ. **هذا لا يعني الجاهزية للإنتاج**: قاعدة بياناتك الحالية لم يتم الوصول إليها أو تعديلها أو تقويتها (انظر `docs/saas/NEXT_STEPS.md`).
 - **لا تشارك ملف `.env` ولا ترفعه إلى Git** (مُتجاهَل في `.gitignore`)؛ الملف المُرفوع هو `.env.example` فقط.
 - ملف `backend/.env.example` مخصّص لتشغيل الـ backend خارج Docker (`cd backend && npm start`)، وCompose لا يقرأ `backend/.env`.
 

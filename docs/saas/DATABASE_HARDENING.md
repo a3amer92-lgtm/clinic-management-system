@@ -3,11 +3,13 @@
 ## Status (2026-12-23)
 | Level | State |
 |---|---|
-| Tenant databases | Implemented, verified by tests |
-| New volumes (`docker/postgres-init`, Compose) | Implemented; init script and result verified on a fresh local PostgreSQL 16 cluster; **not verified in Docker** |
+| Tenant database hardening and role separation | Implemented and verified |
+| New volumes (`docker/postgres-init`, Compose) | Implemented; **verified in Docker** in the isolated Compose project `clinic-phase5-verify` |
 | Existing database upgrade | Core commands rehearsed on an old-style replica with data; later additions are not (see *What has been rehearsed*) |
 | Applied to your existing database | **No** (not accessed) |
 | Verified against your existing database | **Not verified** |
+| Backup and restore procedures | **Not fully rehearsed** |
+| Production readiness | **Not claimed** |
 
 `docker/postgres-init` does **not** run on a volume that already holds data.
 
@@ -193,7 +195,7 @@ The chain stops at the first failure; without `DONE`, find out which step failed
 
 Keep `-v ON_ERROR_STOP=1` on every command that runs a file: `runtime-grants.sql` does not set it itself, and without it `psql` reports success after a failure. Add your backup/monitoring roles to `roles=`.
 
-Compose volume: replace `psql "$ADMIN/<db>"` with `docker compose exec -T postgres psql -U clinic_admin -d <db>` (keep every `-v` option, including `ON_ERROR_STOP=1`), and feed files on stdin (`< file.sql`). For the grants: `(echo "SELECT set_config('app.runtime_role','clinic_api',false);"; cat backend/prisma/platform/security/runtime-grants.sql) | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U clinic_admin -d clinic_platform`. Set the passwords to the values in `.env`. **The Compose forms are not verified** (no Docker daemon).
+Compose volume: replace `psql "$ADMIN/<db>"` with `docker compose exec -T postgres psql -U clinic_admin -d <db>` (keep every `-v` option, including `ON_ERROR_STOP=1`), and feed files on stdin (`< file.sql`). For the grants: `(echo "SELECT set_config('app.runtime_role','clinic_api',false);"; cat backend/prisma/platform/security/runtime-grants.sql) | docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U clinic_admin -d clinic_platform`. Set the passwords to the values in `.env`. **These Compose forms of the existing-database upgrade are not verified.**
 
 ### 4. Reconfigure and verify
 `DATABASE_URL_PLATFORM` = `clinic_api`; `DATABASE_URL_PLATFORM_MIGRATE` = `clinic_migrator` (migration job only); `TENANT_DB_ADMIN_URL` = `clinic_provisioner` on `postgres`.
@@ -223,6 +225,15 @@ DATABASE_URL_PLATFORM_MIGRATE=... node tools/apply-runtime-grants.mjs
 New tables are not readable by the API until this runs. A database built with psql must be baselined first (`PRISMA_MIGRATION_BASELINE.md`); until then `migrate` fails before the grants, so apply them by hand.
 
 ## Verification history
+### 2026-12-23 — isolated Docker Compose, new volume (`clinic-phase5-verify`; not your database)
+- Built and started; PostgreSQL 16, Redis 7 and the backend healthy.
+- Platform migrations completed; runtime privileges applied to `clinic_api`.
+- Role separation and database `CONNECT` restrictions verified.
+- Redis `maxmemory-policy` = `noeviction`.
+- A real tenant was provisioned: `pending → db_created → migrated → seeded → admin_created → activated`.
+- Tenant credentials were encrypted; the tenant database and tenant-specific roles were verified.
+- The original database was not used or modified.
+
 ### 2026-12-23 — role split (local replicas, not your database)
 - Fresh cluster with the real init script: `clinic_api` and `clinic_migrator` have no administrative attribute; the CONNECT matrix matched the table above for those roles, the provisioner and a real tenant's owner and app roles.
 - API in production mode: refused as superuser and as migration role; as `clinic_api` provisioned a tenant to `active`.
@@ -238,9 +249,10 @@ New tables are not readable by the API until this runs. A database built with ps
 ### 2026-12-23 — Part 2 (substitute verification, not Docker)
 - Fresh disposable cluster, init script run by BusyBox `sh`: the three service roles have no superuser or replication; only `clinic_provisioner` has CREATEDB/CREATEROLE; `PUBLIC` has no CONNECT on `clinic_platform` or `postgres`.
 - Exact `migrate` image command (`prisma migrate deploy` as `clinic_migrator`, then grants), run twice; pruned runtime folder started as `clinic_api`, `/health` 200; a tenant was provisioned to `active`; CONNECT matrix as in the role table.
-- Docker runtime: **blocked** (image registries do not resolve).
+- Docker runtime was blocked at the time of this run (image registries did not resolve). Superseded by the isolated Docker Compose verification above.
 
 ## Remaining
-- Nothing has been applied to or verified on the owner's database; Docker is not verified.
+- The owner's existing database has not been accessed or modified; hardening is not applied or verified there.
+- Backup and restore procedures have not been fully rehearsed.
 - `template1` still allows PUBLIC CONNECT (holds no application data; left unchanged).
 - The Compose files send passwords through environment variables; use a secret store in production. TLS between services is not configured.

@@ -6,10 +6,10 @@ Status values: **Pending · In Progress · Completed · Blocked · Not Verified*
 |---|---|
 | 1 Repository audit | **Completed** (documentation phase) |
 | 2 Backend foundation | **Completed**; Docker image build and `docker compose up` **Not Verified** |
-| 3 Central platform database | **Completed**; `migrate deploy` and drift check passed on disposable databases with a source-built engine; official engine **Not Verified**; owner's database **not baselined** |
-| 4 Tenant database | **Completed**; `migrate deploy` and `migrate diff` passed on disposable databases with a source-built engine; official engine **Not Verified** |
-| 5 Tenant provisioning | **Blocked** (not Completed): implementation done; Docker Compose runtime and existing-database hardening not verified |
-| 6 Tenant connection manager | Pending |
+| 3 Central platform database | **Completed**; `migrate deploy` and drift check passed on disposable databases with a source-built engine; the official engine test passed migration deploy and migration diff for both the Platform and Tenant schemas (this does not verify every Phase 3 requirement); owner's database **not baselined** |
+| 4 Tenant database | **Completed**; `migrate deploy` and `migrate diff` passed on disposable databases with a source-built engine; the official engine test passed migration deploy and migration diff for both the Platform and Tenant schemas (this does not verify every Phase 4 requirement) |
+| 5 Tenant provisioning | **Completed**: implementation and isolated verification. Not production-ready; see *Production prerequisites* |
+| 6 Tenant connection manager | Pending / Not Started |
 | 7 Authentication | Pending |
 | 8 Authorization & branches | Pending (needs owner answer Q1) |
 | 9 Subscriptions | Pending |
@@ -20,29 +20,38 @@ Status values: **Pending · In Progress · Completed · Blocked · Not Verified*
 | 14 Production readiness | Pending |
 
 ## Latest authoritative results (2026-12-23)
-These supersede earlier counts and Blocked entries in the dated sections below, which are kept as history.
+These supersede earlier counts and Blocked or Not Verified entries about Docker and the Prisma engine in the dated sections below, which are kept as history. The Phase 5 Compose run does not change Phase 2's Docker status.
 
 | Check | Result |
 |---|---|
 | `prisma:validate`, `prisma:generate`, `typecheck`, `build` | exit 0 |
 | `npm test` / `test:e2e` | 20 passed / 5 passed |
-| `npm run test:db` | **112 passed, 0 failed, 0 skipped** (with `TEST_SUPERUSER_URL`; without it one test is skipped) |
-| `npm run test:engine` | **4 passed, 0 failed, 0 skipped**, source-built Prisma 7.10.1 schema engine |
-| Official engine download | **Not Verified** (`binaries.prisma.sh` unreachable) |
+| Complete database suite (rebuilt current test image) | 112 tests: **111 passed, 0 failed, 1 skipped** (superuser URL not initially supplied) |
+| Provisioning database test file, all required variables set | 44 tests: **44 passed, 0 failed, 0 cancelled, 0 skipped**, including superuser rejection |
+| Prisma engine suite, official downloaded engine | 4 tests: **4 passed, 0 failed, 0 skipped** |
+| Official engine download | **Verified** |
 | `docker compose config` | exit 0 |
 | Init script against local PostgreSQL | exit 0 |
-| Docker Compose runtime | **Blocked** (image pulls fail DNS) |
-| Owner's database: hardening, baseline, drift check | **Not Verified** (not accessed) |
+| Isolated Docker Compose (`clinic-phase5-verify`) | **Passed**: PostgreSQL, Redis and backend healthy; migrations successful; role separation and `CONNECT` restrictions verified; a tenant was provisioned through `activated` |
+| Owner's database | **Not accessed, modified or hardened**; baseline and drift check not run |
+
+The test counts overlap (the provisioning tests are also in the database suite): do not add them together as unique tests.
 
 Earlier database totals were 103 (first Phase 5 delivery) and 108 (compliance audit); 58 was Phase 4.
 
 **Migration checks, scope:** run only on disposable local PostgreSQL databases: deploy to empty databases and migrations-vs-`schema.prisma` diff (platform and tenant), and the baseline steps on a psql-built platform database. No migration, baseline or comparison has been run on the owner's database.
 
 ## Phase gates and owner decisions (review of 2026-12-23)
-- The completion gate in `IMPLEMENTATION_PLAN.md` (build, tests, Prisma validate, migrations applied, TypeScript, integration, security review, docs) and Phase 5's key verification have local evidence; "migrations applied" means to disposable databases. Docker runtime and existing-database hardening are **not** named by that gate: they keep Phase 5 open because the owner's blocker-closure instructions require them.
-- The same instructions require an actually downloaded engine: that item stays open unless the owner accepts the source-built result.
+- The completion gate in `IMPLEMENTATION_PLAN.md` (build, tests, Prisma validate, migrations applied, TypeScript, integration, security review, docs) and Phase 5's key verification have evidence; "migrations applied" means to disposable databases.
+- The Docker Compose runtime and downloaded-engine requirements from the blocker-closure instructions are now met. Existing-database hardening is a production prerequisite, not part of Phase 5 implementation or its isolated verification.
 - **Q1** (permission matrix, further default roles) belongs to Phase 8. It does not block Phase 5; Phase 5 seeds the administrator role only.
 - The "approval document" mentioned on 2026-12-22 was never received. No requirement for it is established in the plan or the continuation prompt, so it is not a gate. The original master prompt is not in the repository and was not re-checked.
+
+## Production prerequisites (owner)
+Isolated verification is **not** production readiness. Still required:
+- **Backup and restore:** back up the existing database, tenant databases, global roles and encryption key, and rehearse the restore. These procedures have not been fully rehearsed.
+- **Existing database:** upgrade, baseline, split the roles and harden it, then verify and record the output (`DATABASE_HARDENING.md`, `PRISMA_MIGRATION_BASELINE.md`). It has not been accessed, modified or hardened.
+- **Security:** keep a separate backup of `TENANT_DB_ENCRYPTION_KEY`, use a secret store instead of environment-variable passwords, configure TLS between services, add a re-encryption command for key rotation (Phase 14) and re-check the `npm audit` findings.
 
 ## Phase 1 — Repository audit: detail
 
@@ -132,7 +141,7 @@ Not added because compose does not read or forward them: `LOG_LEVEL`, `SWAGGER_E
 
 ## Phase 3 — Central platform database (2026-12-21)
 
-*Update 2026-12-23: the engine checks listed as Blocked below have since passed with a source-built engine on disposable databases (see Latest authoritative results).*
+*Update 2026-12-23: `migrate deploy` and `migrate diff`, listed as Blocked below, have since passed with a source-built engine; later, the official engine test passed migration deploy and migration diff for both the Platform and Tenant schemas. This does not verify every Phase 3 requirement.*
 
 **Description:** Prisma platform schema (16 tables), initial migration applied to a real PostgreSQL 16, single platform Prisma client service, readiness probe, platform-admin API (login/logout/me, plans, tenants, audit log), seed CLI, DB-backed tests.
 
@@ -179,7 +188,7 @@ Not added because compose does not read or forward them: `LOG_LEVEL`, `SWAGGER_E
 
 ## Phase 4 — Tenant database (2026-12-21)
 
-*Update 2026-12-23: as above, `test:engine` now passes 4/4 with a source-built engine.*
+*Update 2026-12-23: `test:engine` passed 4/4 with a source-built engine; later, the official engine test passed migration deploy and migration diff for both the Platform and Tenant schemas. This does not verify every Phase 4 requirement.*
 
 **Description:** independent tenant Prisma schema (B1), one PostgreSQL database per organisation with separate owner/app roles, ordered re-runnable tenant migrations, database administration primitives, DB-enforced branch-access rule and safe numbering. Design: `TENANT_DATABASE_DESIGN.md`.
 
@@ -295,7 +304,7 @@ A	docs/saas/TENANT_PROVISIONING.md
 
 ## Phase 5 compliance audit (2026-12-22)
 
-*Historical. Superseded since: engine tests (now 4 passed, source-built), database total (now 112), the Compose superuser finding (fixed in part 1), Q1 and the approval document (not Phase 5 gates).*
+*Historical. Superseded since: engine tests (now 4 passed with the official engine), database suite (112 tests: 111 passed, 1 skipped; superuser rejection passed in the 44-test provisioning run), Docker Compose runtime and new-volume `CONNECT` (verified in isolation), the Compose superuser finding (fixed in part 1), Q1 and the approval document (not Phase 5 gates).*
 
 Audited against the Phase 5 continuation prompt and the follow-up review instructions. **The separate "approval document" mentioned there was not received**, so nothing is verified against it.
 
@@ -323,6 +332,8 @@ Audited against the Phase 5 continuation prompt and the follow-up review instruc
 
 ## Phase 5 blockers closure, part 1 (2026-12-23)
 
+*Historical. Blocked and Not Verified entries for Docker and the official engine are superseded by the Latest authoritative results. The existing database remains not accessed or hardened.*
+
 **Task 1, PUBLIC CONNECT on the existing database: BLOCKED.** No database access, connection settings or Docker daemon. Nothing was applied to or verified on it.
 
 **Task 2, API permissions: PASS for code and local verification; Docker NOT VERIFIED; existing deployment not yet switched.**
@@ -335,6 +346,8 @@ Audited against the Phase 5 continuation prompt and the follow-up review instruc
 No Phase 6 work, no frontend change, no migration added or edited.
 
 ## Phase 5 blockers closure, part 2 (2026-12-23)
+
+*Historical. Blocked and Not Verified entries for Docker and the official engine are superseded by the Latest authoritative results. The existing database remains not accessed or hardened.*
 
 | Item | Status |
 |---|---|

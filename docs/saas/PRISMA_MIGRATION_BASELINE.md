@@ -2,6 +2,8 @@
 
 **Status (2026-12-23):** section A and section B steps 1–4 were run on disposable PostgreSQL 16 databases, and an earlier form of the schema dump comparison was tested separately, with a schema engine **built from Prisma's source** at the pinned commit (the official download is unreachable here). Not run on the owner's database. The detection queries, the decision table, the revised dump comparison and section C have not been run.
 
+**Note (2026-12-23, later):** the engine test suite subsequently passed with the officially downloaded Prisma engine (4 passed, 0 failed, 0 skipped; platform and tenant deploy and diff). This does not extend to the baseline steps or the dump comparison above, which are not recorded as re-run with it.
+
 ## Current state (observed 2026-12-21)
 *This describes the authoring environment's development database, not the owner's. Inspect yours before acting.*
 - **Platform database**: migration `20261221000000_init` was applied with `psql -1`. Read-only check on the development database: `to_regclass('public._prisma_migrations')` is `NULL`, i.e. **Prisma has no migration history** there; 16 tables exist. A test asserts this state for any psql-applied database.

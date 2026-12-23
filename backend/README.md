@@ -2,6 +2,8 @@
 
 NestJS 12 (ESM-only) · TypeScript 6.0.2 · Node >= 22. Phase 2 = foundation (config, logging, validation, errors, Swagger, health). Phase 3 = central platform database (Prisma 7.10.1 + PostgreSQL), platform-admin API. Phase 4 = tenant database. Phase 5 = tenant provisioning (status: `../docs/saas/IMPLEMENTATION_PROGRESS.md`).
 
+**Status (2026-12-23):** Phase 5 implementation and isolated verification are complete. Phase 6 is Pending / Not Started; Q1 (permission matrix) is a decision needed before Phase 8. This is **not** production readiness: the owner's existing database has not been accessed, modified or hardened. Before production, back up and rehearse restore, upgrade and harden that database (`../docs/saas/DATABASE_HARDENING.md`) and complete the security prerequisites listed in the progress document.
+
 ```bash
 cp .env.example .env     # local only
 npm ci
@@ -38,7 +40,7 @@ Without the Prisma schema engine, apply each migration once, in order, with `psq
 
 **Database that already has tables:** run nothing yet. Back up, then pick the method in `../docs/saas/PRISMA_MIGRATION_BASELINE.md` (*Which method applies*).
 
-- The initial migration SQL was written from `schema.prisma` by a script plus hand-authored constraints. On 2026-12-23 deploy and drift checks passed with a source-built schema engine on disposable databases; the official engine download is not verified.
+- The initial migration SQL was written from `schema.prisma` by a script plus hand-authored constraints. On 2026-12-23 deploy and drift checks passed on disposable databases, including with the officially downloaded Prisma engine (4 passed, 0 failed, 0 skipped).
 - `prisma generate`/`validate` print a failed engine download when offline; setting `PRISMA_SCHEMA_ENGINE_BINARY` to any executable path skips that for these two commands only (migrations need a real engine).
 - Platform admin endpoints live under `/platform/*` (cookie `psid`, httpOnly, SameSite=Strict); tenant data never goes through them.
 
@@ -51,7 +53,7 @@ npm run test:db                # real PostgreSQL: needs a role with CREATEDB + C
 npm run test:engine            # prisma migrate deploy/diff; needs a real schema engine (skipped as BLOCKED if it cannot be downloaded)
 npm run schema:sql:tenant      # prints the generated DDL for prisma/tenant/schema.prisma
 ```
-Design and guarantees: `docs/saas/TENANT_DATABASE_DESIGN.md`. Baseline procedure for databases created with psql: `docs/saas/PRISMA_MIGRATION_BASELINE.md`.
+Design and guarantees: `../docs/saas/TENANT_DATABASE_DESIGN.md`. Baseline procedure for databases created with psql: `../docs/saas/PRISMA_MIGRATION_BASELINE.md`.
 
 ## Tenant provisioning (Phase 5)
 

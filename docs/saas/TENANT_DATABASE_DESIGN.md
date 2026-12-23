@@ -65,7 +65,7 @@ Request-time branch filtering (`WHERE branch_id IN (allowed)`) is Phase 8.
 | Schema parity (names/types/nullability/defaults/indexes/FKs/enums) | «parity: tenant database vs schema.prisma» — **not** `prisma migrate diff` |
 
 ## 7. Known limitations / hardening backlog
-- `prisma migrate deploy/diff` against these schemas: **Passed** on 2026-12-23 with a source-built Prisma 7.10.1 engine on disposable databases (`npm run test:engine`, 4/4; earlier BLOCKED). The officially downloaded engine is **Not Verified**. `migrate diff` does not compare triggers, functions or CHECK constraints.
+- `prisma migrate deploy/diff` against these schemas: **Passed** on 2026-12-23 with a source-built Prisma 7.10.1 engine on disposable databases (`npm run test:engine`, 4/4; earlier BLOCKED). The suite with the officially downloaded engine later **passed** on 2026-12-23 (4 passed, 0 failed, 0 skipped; platform and tenant deploy and diff). `migrate diff` does not compare triggers, functions or CHECK constraints.
 - The provisioning administrator can `SET ROLE` to a tenant owner, hence read tenant data: protect `TENANT_DB_ADMIN_URL`, use it only from the provisioning/migration workflow, never from request handling.
 - Tenant roles can `CONNECT` to databases that grant CONNECT to PUBLIC by default (the platform DB, `postgres`, `template1`) though they can read nothing there. Deployment hardening: `REVOKE CONNECT ON DATABASE <platform db> FROM PUBLIC` (and for `postgres`). New Docker volumes get this from `docker/postgres-init`; existing databases need the manual procedure in `DATABASE_HARDENING.md`.
 - `users.employee_id` has no foreign key until Phase 12.
