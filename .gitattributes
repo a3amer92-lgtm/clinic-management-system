@@ -1,0 +1,4 @@
+# Shell scripts run inside Linux containers: a CRLF checkout (Windows, core.autocrlf=true) breaks them.
+*.sh text eol=lf
+# Migration files are checksummed byte for byte (TenantMigrator, Prisma).
+backend/prisma/**/migrations/**/*.sql text eol=lf

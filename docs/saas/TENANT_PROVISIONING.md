@@ -50,6 +50,8 @@
 
 Cleanup records the reset before dropping anything, so a crash or concurrent retry leaves a resumable job. A superuser `TENANT_DB_ADMIN_URL` is refused (`ADMIN_IS_SUPERUSER`). Database privileges of existing servers: `DATABASE_HARDENING.md`.
 
+It needs a built backend (`npm run build`) and the same environment as the API. Back up the tenant database first if anything in it might matter.
+
 Cleanup is destructive, CLI only, and refused unless the job is `failed`, the tenant was never activated, and the tenant database holds at most one user. Ordinary retries never drop anything. After cleanup the tenant record and history remain; a retry starts from `pending`.
 
 `lastError` is `<step>: <CODE>` only (PostgreSQL SQLSTATE, Node errno, Prisma or application code). The server log has a secret-scrubbed message for the same attempt.
@@ -79,10 +81,12 @@ Cleanup is destructive, CLI only, and refused unless the job is `failed`, the te
 Slug is trimmed and lower-cased. There is **no public self-service registration**: it would let anonymous callers create databases and needs its own decision (email verification, rate limits, approval).
 
 ## 7. Environment
-`DATABASE_URL_PLATFORM`, `TENANT_DB_ADMIN_URL` (CREATEDB + CREATEROLE, not superuser; its `sslmode`/`sslrootcert` are reused for tenant connections), `REDIS_URL`, `TENANT_DB_ENCRYPTION_KEY`, optional `TENANT_DB_ENCRYPTION_KEYS_PREVIOUS` and `PROVISIONING_*` (see `backend/.env.example`).
+In production `DATABASE_URL_PLATFORM` must be the unprivileged API role; migrations use `DATABASE_URL_PLATFORM_MIGRATE` (`DATABASE_HARDENING.md`).
+
+`DATABASE_URL_PLATFORM`, `TENANT_DB_ADMIN_URL` (CREATEDB + CREATEROLE, not superuser; its `sslmode`, `sslrootcert`, `sslcert` and `sslkey` are reused for tenant connections), `REDIS_URL`, `TENANT_DB_ENCRYPTION_KEY`, optional `TENANT_DB_ENCRYPTION_KEYS_PREVIOUS` and `PROVISIONING_*` (see `backend/.env.example`).
 
 ## 8. Testing
-`npm run test:db` needs PostgreSQL 16 (role with CREATEDB + CREATEROLE) **and Redis** (`TEST_REDIS_URL`, default `redis://127.0.0.1:6379`). Phase 5 files: `test/provisioning.db-spec.ts`, `test/provisioning-queue.db-spec.ts` (includes a SIGKILLed worker; slow). Set `TEST_SUPERUSER_URL` to also run the superuser-refusal test (otherwise it is reported as skipped), `src/provisioning/*.spec.ts`.
+`npm run test:db` needs PostgreSQL 16 (role with CREATEDB + CREATEROLE) **and Redis** (`TEST_REDIS_URL`, default `redis://127.0.0.1:6379`). Phase 5 files: `test/provisioning.db-spec.ts`, `test/provisioning-queue.db-spec.ts` (includes a SIGKILLed worker; slow). Unit tests: `src/provisioning/*.spec.ts`. Set `TEST_SUPERUSER_URL` to also run the superuser-refusal test (otherwise it is reported as skipped).
 
 ## 9. Open points
 - Default roles: only the system administrator. Others, and the final permission keys, need decision **Q1**; the current catalogue is provisional.

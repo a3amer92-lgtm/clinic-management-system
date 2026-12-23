@@ -5,6 +5,7 @@
 - **Platform DB** (`clinic_platform`): platform-level data only. Never contains patients, employees, payroll, or any tenant operational data.
 - **Tenant DB** (`clinic_t_<shortid>`): one PostgreSQL database per organisation, same server or different servers (`tenant_database_connections.host` allows moving a tenant). Branches are **rows** inside the tenant DB, not separate databases.
 - **As implemented:** per tenant an `…_owner` role (migrations, owns objects) and an `…_app` role (DML only); PUBLIC has no privileges on tenant databases; the provisioning role holds `CREATEDB`/`CREATEROLE` (not superuser) and is never used by request handling. See `TENANT_DATABASE_DESIGN.md`.
+- **Platform database roles (2026-12-23):** a migration role that owns it and an unprivileged API role; see `DATABASE_HARDENING.md`.
 
 ## 2. Naming and conventions
 

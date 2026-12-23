@@ -1,14 +1,14 @@
 # IMPLEMENTATION_PROGRESS.md
 
-Status values: **Pending · In Progress · Completed · Blocked · Not Verified**. A phase is Completed only after the gate in `IMPLEMENTATION_PLAN.md`. Last updated: 2026-12-22.
+Status values: **Pending · In Progress · Completed · Blocked · Not Verified**. A phase is Completed only after the gate in `IMPLEMENTATION_PLAN.md`. Last updated: 2026-12-23.
 
 | Phase | Status |
 |---|---|
-| 1 Repository audit | **Completed** (documentation phase; see evidence below) |
-| 2 Backend foundation | **Completed** with one item **Not Verified**: Docker image build and `docker compose up` (no Docker in the sandbox) |
-| 3 Central platform database | **Completed** with two items **Blocked / Not Verified**: `prisma migrate deploy|dev` and the schema-vs-migrations drift check (Prisma schema-engine binary cannot be downloaded in the sandbox) |
-| 4 Tenant database | **Completed** with open items **Blocked / Not Verified**: `prisma migrate deploy` and `prisma migrate diff` for both schemas (Prisma schema engine unavailable) |
-| 5 Tenant provisioning | **Implemented; NOT fully approved** — existing-database hardening, Prisma engine and Docker checks outstanding; approval document not received (audit section below) |
+| 1 Repository audit | **Completed** (documentation phase) |
+| 2 Backend foundation | **Completed**; Docker image build and `docker compose up` **Not Verified** |
+| 3 Central platform database | **Completed**; `migrate deploy` and drift check passed on disposable databases with a source-built engine; official engine **Not Verified**; owner's database **not baselined** |
+| 4 Tenant database | **Completed**; `migrate deploy` and `migrate diff` passed on disposable databases with a source-built engine; official engine **Not Verified** |
+| 5 Tenant provisioning | **Blocked** (not Completed): implementation done; Docker Compose runtime and existing-database hardening not verified |
 | 6 Tenant connection manager | Pending |
 | 7 Authentication | Pending |
 | 8 Authorization & branches | Pending (needs owner answer Q1) |
@@ -18,6 +18,31 @@ Status values: **Pending · In Progress · Completed · Blocked · Not Verified*
 | 12 HR & payroll | Pending |
 | 13 Remaining modules | Pending (needs requirements Q5) |
 | 14 Production readiness | Pending |
+
+## Latest authoritative results (2026-12-23)
+These supersede earlier counts and Blocked entries in the dated sections below, which are kept as history.
+
+| Check | Result |
+|---|---|
+| `prisma:validate`, `prisma:generate`, `typecheck`, `build` | exit 0 |
+| `npm test` / `test:e2e` | 20 passed / 5 passed |
+| `npm run test:db` | **112 passed, 0 failed, 0 skipped** (with `TEST_SUPERUSER_URL`; without it one test is skipped) |
+| `npm run test:engine` | **4 passed, 0 failed, 0 skipped**, source-built Prisma 7.10.1 schema engine |
+| Official engine download | **Not Verified** (`binaries.prisma.sh` unreachable) |
+| `docker compose config` | exit 0 |
+| Init script against local PostgreSQL | exit 0 |
+| Docker Compose runtime | **Blocked** (image pulls fail DNS) |
+| Owner's database: hardening, baseline, drift check | **Not Verified** (not accessed) |
+
+Earlier database totals were 103 (first Phase 5 delivery) and 108 (compliance audit); 58 was Phase 4.
+
+**Migration checks, scope:** run only on disposable local PostgreSQL databases: deploy to empty databases and migrations-vs-`schema.prisma` diff (platform and tenant), and the baseline steps on a psql-built platform database. No migration, baseline or comparison has been run on the owner's database.
+
+## Phase gates and owner decisions (review of 2026-12-23)
+- The completion gate in `IMPLEMENTATION_PLAN.md` (build, tests, Prisma validate, migrations applied, TypeScript, integration, security review, docs) and Phase 5's key verification have local evidence; "migrations applied" means to disposable databases. Docker runtime and existing-database hardening are **not** named by that gate: they keep Phase 5 open because the owner's blocker-closure instructions require them.
+- The same instructions require an actually downloaded engine: that item stays open unless the owner accepts the source-built result.
+- **Q1** (permission matrix, further default roles) belongs to Phase 8. It does not block Phase 5; Phase 5 seeds the administrator role only.
+- The "approval document" mentioned on 2026-12-22 was never received. No requirement for it is established in the plan or the continuation prompt, so it is not a gate. The original master prompt is not in the repository and was not re-checked.
 
 ## Phase 1 — Repository audit: detail
 
@@ -107,6 +132,8 @@ Not added because compose does not read or forward them: `LOG_LEVEL`, `SWAGGER_E
 
 ## Phase 3 — Central platform database (2026-12-21)
 
+*Update 2026-12-23: the engine checks listed as Blocked below have since passed with a source-built engine on disposable databases (see Latest authoritative results).*
+
 **Description:** Prisma platform schema (16 tables), initial migration applied to a real PostgreSQL 16, single platform Prisma client service, readiness probe, platform-admin API (login/logout/me, plans, tenants, audit log), seed CLI, DB-backed tests.
 
 **Files created/modified (all under `backend/` plus docs):** `prisma/platform/schema.prisma`, `prisma/platform/migrations/20261221000000_init/{migration.sql,…}` + `migration_lock.toml`, `prisma.platform.config.ts`, `src/platform/**` (prisma, audit, auth, plans, tenants), `src/cli/platform-seed.ts`, `src/core/health/health.controller.ts` (+`/health/ready`), `src/core/http/all-exceptions.filter.ts` (Prisma P2002/P2003/P2025 → 409/409/404), `src/core/config/env.validation.ts` (`DATABASE_URL_PLATFORM` now required in production), `test/schema.db-spec.ts`, `test/platform.db-spec.ts`, `test/helpers/*`, `Dockerfile` (generate step, ships migrations), `.gitignore` (generated client ignored), READMEs. Frontend files modified: **none**.
@@ -151,6 +178,8 @@ Not added because compose does not read or forward them: `LOG_LEVEL`, `SWAGGER_E
 3. **`migrate deploy` on a fresh database** kept as an independent open test (`npm run test:engine`): 4 tests, **0 passed, 4 skipped — BLOCKED** (platform/tenant × deploy/diff). They fail loudly if the engine IS available and the result is wrong.
 
 ## Phase 4 — Tenant database (2026-12-21)
+
+*Update 2026-12-23: as above, `test:engine` now passes 4/4 with a source-built engine.*
 
 **Description:** independent tenant Prisma schema (B1), one PostgreSQL database per organisation with separate owner/app roles, ordered re-runnable tenant migrations, database administration primitives, DB-enforced branch-access rule and safe numbering. Design: `TENANT_DATABASE_DESIGN.md`.
 
@@ -266,6 +295,8 @@ A	docs/saas/TENANT_PROVISIONING.md
 
 ## Phase 5 compliance audit (2026-12-22)
 
+*Historical. Superseded since: engine tests (now 4 passed, source-built), database total (now 112), the Compose superuser finding (fixed in part 1), Q1 and the approval document (not Phase 5 gates).*
+
 Audited against the Phase 5 continuation prompt and the follow-up review instructions. **The separate "approval document" mentioned there was not received**, so nothing is verified against it.
 
 | Requirement | Status | Evidence / remaining |
@@ -302,3 +333,22 @@ Audited against the Phase 5 continuation prompt and the follow-up review instruc
 - The finding in the audit above ("Compose API uses a superuser") is closed in the files; it stays open on any deployment not yet upgraded.
 
 No Phase 6 work, no frontend change, no migration added or edited.
+
+## Phase 5 blockers closure, part 2 (2026-12-23)
+
+| Item | Status |
+|---|---|
+| Prisma engine tests | **PASS with a source-built engine** — 4 passed, 0 failed, 0 skipped. Official binary download not verified |
+| Docker Compose runtime, init script on a fresh volume | **BLOCKED** — daemon 29.1.3 starts; `postgres:16-alpine`, `redis:7-alpine`, `node:22-alpine` fail DNS on pull |
+| Compose volume isolation | STATIC REVIEW — only `pgdata`, `redisdata`; no `name:`/`external:`; `-p <name>` yields `<name>_pgdata`, `<name>_redisdata` |
+| Dockerfile stages, init script, Redis settings, provisioning | SUBSTITUTE VERIFICATION passed (native Ubuntu; not Alpine, not containers) |
+| Windows line endings | Fixed: `.gitattributes` (shell scripts and migration SQL stay LF) |
+
+**Engine:** Prisma 7.10.1; `schema-engine-cli d1b3f377ca835d73fd50954a5e22128b9ebdd6b8`, built from `codeload.github.com/prisma/prisma-engines` at that commit with rustc 1.97.1, `cargo build --release --locked -p schema-engine-cli` (LTO off, lower optimisation; affects speed, not the dependency versions). Installed as `node_modules/@prisma/engines/schema-engine-debian-openssl-3.0.x`; Prisma accepted it through its own `--version` check. No cache/checksum file written, no override variable, test harness unchanged. Ran on a disposable cluster: `npm run test:engine`.
+
+**Found:** `prisma migrate diff` misses triggers and CHECK constraints; the baseline procedure now requires a schema dump comparison. Baseline steps verified on a disposable psql-built database. This closes the "engine verification outstanding" note on Phases 3–5 for the source-built engine only.
+
+**Rest of the final run:** `prisma:validate`, `prisma:generate`, `typecheck`, `build` exit 0; `npm test` 20, `test:e2e` 5, `test:db` 112 passed (0 failed, 0 skipped); `test:engine` 4 passed.
+
+## Documentation consistency audit (2026-12-23)
+Documentation only; no tests, database or container runs, so the results above are unchanged. Corrected setup, migration and backup instructions that no longer matched the role split, and outdated engine notes, in both READMEs and the `docs/saas` design, baseline, hardening and provisioning documents. The reworded procedures have not been re-run.

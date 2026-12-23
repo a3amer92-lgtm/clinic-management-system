@@ -5,6 +5,7 @@ Legend: PK = primary key, FK = foreign key, UQ = unique, `★` = snapshot/immuta
 # A. Platform database
 
 > **Implemented in Phase 3** as `backend/prisma/platform/schema.prisma` + migration `20261221000000_init`. Differences from the proposal below: added `platform_sessions`; `subscription_plans` has no `plan_id` self reference; audit FKs are RESTRICT; partial unique indexes, CHECK constraints and append-only triggers are in the migration SQL.
+> **Added in Phase 5** (migration `20261222000000_tenant_provisioning`): owner credential columns on `tenant_database_connections`, progress and locking columns on `tenant_provisioning_jobs`, table `tenant_provisioning_events`, and a CHECK that live tenants have `provisioned_at`. `schema.prisma` and the migrations are authoritative.
 
 | Table | Key columns / constraints |
 |---|---|

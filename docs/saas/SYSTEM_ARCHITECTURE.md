@@ -50,6 +50,8 @@ One NestJS deployable (modular monolith) at first. Platform and tenant code are 
 
 ## 5. Provisioning workflow (Phase 5)
 
+*As implemented (2026-12-23): tenant migrations run through `TenantMigrator`, not `prisma migrate deploy`; retries and recovery are described in `TENANT_PROVISIONING.md`, which prevails over this proposal.*
+
 State machine in `tenant_provisioning_jobs`: `pending → db_created → migrated → seeded → admin_created → activated` (or `failed`, resumable). Every step is idempotent (check-then-act, `CREATE DATABASE` guarded, `prisma migrate deploy` is idempotent, seed uses upserts with natural keys). The tenant stays `provisioning` until the last step commits; a failed job leaves the tenant non-active and is retried by BullMQ with backoff or manually from platform admin. A database created for a failed job is reused on retry or dropped by an explicit cleanup action — never silently.
 
 ## 6. Subscriptions (Phase 9)
@@ -65,6 +67,8 @@ Helmet, strict CORS allow-list, cookie flags above, CSRF token, class-validator 
 Per-tenant `pg_dump` (custom format) on a schedule + WAL archiving for point-in-time recovery; platform DB backed up separately; restore drill scripted and tested on a scratch instance. Nothing is claimed until the restore has actually been executed.
 
 ## 9. Repository layout
+
+*As implemented: Prisma clients are generated into `backend/src/generated/{platform,tenant}`; Compose also has a one-shot `migrate` service.*
 
 ```
 / (existing frontend: src/, public/, zk-bridge/ …  — unchanged)

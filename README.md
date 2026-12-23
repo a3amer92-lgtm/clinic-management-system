@@ -74,7 +74,7 @@ src/
 
 ## ملاحظات مهمة
 
-- لا يوجد Backend حقيقي أو قاعدة بيانات — التوثيق (Auth) بالكامل Mock ويُخزَّن فقط في `sessionStorage` أثناء الجلسة.
+- الواجهة غير متصلة بالـ Backend بعد (مجلد `backend/` موجود، والربط في Phase 10) — التوثيق (Auth) في الواجهة بالكامل Mock ويُخزَّن فقط في `sessionStorage` أثناء الجلسة.
 - كل بيانات الـ Dashboard (Cards + Charts) بيانات وهمية في `src/modules/dashboard/data/mockData.ts`.
 - لا توجد استدعاءات API خارجية في أي مكان بالمشروع.
 
@@ -89,15 +89,15 @@ docker compose up --build
 #   docker compose exec -e PLATFORM_ADMIN_EMAIL=... -e PLATFORM_ADMIN_PASSWORD=... backend node dist/cli/platform-seed.js
 ```
 
-- المتغيرات الإلزامية: `POSTGRES_PASSWORD` و`SESSION_SECRET` و`TENANT_DB_ENCRYPTION_KEY` (الأخيران 32 حرفاً على الأقل). `CORS_ORIGINS` اختياري.
-- كلمة سر PostgreSQL تُدمج داخل رابط الاتصال، فاستخدم حروفاً وأرقاماً و`-_.~` فقط.
+- المتغيرات الإلزامية: `POSTGRES_PASSWORD` و`PLATFORM_MIGRATOR_PASSWORD` و`PLATFORM_API_PASSWORD` و`TENANT_PROVISIONER_PASSWORD` و`SESSION_SECRET` (32 حرفاً على الأقل) و`TENANT_DB_ENCRYPTION_KEY` (ناتج `openssl rand -base64 32`). `CORS_ORIGINS` اختياري.
+- كلمات سر قاعدة البيانات تُدمج داخل روابط الاتصال، فاستخدم حروفاً وأرقاماً و`-_.~` فقط.
+- **لم يتم التحقق من تشغيل Docker Compose فعلياً حتى 2026-12-23** (انظر `docs/saas/NEXT_STEPS.md`).
 - **لا تشارك ملف `.env` ولا ترفعه إلى Git** (مُتجاهَل في `.gitignore`)؛ الملف المُرفوع هو `.env.example` فقط.
 - ملف `backend/.env.example` مخصّص لتشغيل الـ backend خارج Docker (`cd backend && npm start`)، وCompose لا يقرأ `backend/.env`.
 
 
 ### تجهيز المنشآت (Phase 5)
-- `TENANT_DB_ENCRYPTION_KEY` يجب أن يكون ناتج `openssl rand -base64 32`، ومتغير `TENANT_PROVISIONER_PASSWORD` مطلوب.
-- سكربت `docker/postgres-init` يعمل فقط عند إنشاء قاعدة البيانات لأول مرة؛ مع volume قديم أنشئ دور `clinic_provisioner` يدويًا بنفس أوامر السكربت.
 - التفاصيل: `docs/saas/TENANT_PROVISIONING.md`.
-- قاعدة بيانات موجودة مسبقًا: طبّق خطوات `docs/saas/DATABASE_HARDENING.md` يدويًا.
-- كلمات مرور قاعدة البيانات في `.env`: `PLATFORM_MIGRATOR_PASSWORD` و`PLATFORM_API_PASSWORD` مطلوبة، ولا تعمل أي خدمة بحساب superuser.
+- لا يعمل أي service بحساب superuser؛ الحساب `clinic_admin` للتهيئة والصيانة اليدوية فقط.
+- سكربت `docker/postgres-init` يعمل فقط عند إنشاء قاعدة البيانات لأول مرة، **ولا تشغّله يدوياً على قاعدة موجودة**.
+- قاعدة بيانات موجودة مسبقاً: خذ نسخة احتياطية وتأكد من إمكانية استرجاعها، ثم اتبع `docs/saas/DATABASE_HARDENING.md` كاملاً (ينشئ الأدوار `clinic_migrator` و`clinic_api` و`clinic_provisioner`).
